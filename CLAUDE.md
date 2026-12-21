@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+Code of clearsound, clearpods and clearbooks. Planning (features, decisions, changelog) lives in the project folders `C:\Users\localuser\Koofr\05 Projects\clearsound` (and `clearpods`, `clearbooks`), not here. Chat in German, code and comments in English.
+
+## Build and test
+
+Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to connect.
+
+```powershell
+.\gradlew.bat :apps:clearsound:assembleDebug
+.\gradlew.bat test
+.\gradlew.bat :apps:clearsound:installDebug
+```
+
+Debug build: package `eu.clearsound.app.debug`, label `sounddev`. Install and test in the emulator `emulator-5580` (always `adb -s emulator-5580`), with freely licensed test music only, never bought files.
+
+## Layout
+
+- `apps/clearsound`: the clearsound app (`eu.clearsound.app`). Later `apps/clearpods` (`eu.clearpods.app`) and `apps/clearbooks` (`eu.clearbooks.app`).
+- `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
+- `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
+- Planned: `core/library` (folders via SAF, own tag reading, Room).
+
+A module is created when it gets code, not ahead of time. Domain terms: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr](docs/adr).
+
+## Rules
+
+- Music folders only via the system folder picker (SAF), no media permission (ADR 0001).
+- Lyrics only from files on the device, never online.
+- Android Auto stays off until after the MVP: no `automotive_app_desc.xml` (ADR 0002).
+- Not built: widget, tag editing, Chromecast/DLNA, online lyrics.
+- Every string in English (`values`) and German (`values-de`).

@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "clearsound"
+
+// Apps: one module per app, each with its own package id.
+include(":apps:clearsound")
+
+// Shared by all apps (ADR 0003).
+include(":core:design")
+include(":core:player")
