@@ -10,13 +10,16 @@ Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to 
 .\gradlew.bat :apps:clearsound:assembleDebug
 .\gradlew.bat test
 .\gradlew.bat :apps:clearsound:installDebug
+.\gradlew.bat :apps:clearbooks:assembleDebug
 ```
 
 Debug build: package `eu.clearsound.app.debug`, label `sounddev`. Install and test in the emulator `emulator-5580` (always `adb -s emulator-5580`), with freely licensed test music only, never bought files.
 
 ## Layout
 
-- `apps/clearsound`: the clearsound app (`eu.clearsound.app`). Later `apps/clearpods` (`eu.clearpods.app`) and `apps/clearbooks` (`eu.clearbooks.app`).
+- `apps/clearsound`: the clearsound app (`eu.clearsound.app`).
+- `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `booksdev`), so far only the start screen and icon. No `INTERNET` permission.
+- Later `apps/clearpods` (`eu.clearpods.app`).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
 - `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
 - Planned: `core/library` (folders via SAF, own tag reading, Room).

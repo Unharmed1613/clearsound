@@ -16,6 +16,7 @@ rootProject.name = "clearsound"
 
 // Apps: one module per app, each with its own package id.
 include(":apps:clearsound")
+include(":apps:clearbooks")
 
 // Shared by all apps (ADR 0003).
 include(":core:design")

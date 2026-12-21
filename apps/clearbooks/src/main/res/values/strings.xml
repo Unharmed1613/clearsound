@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">clearbooks</string>
+    <string name="empty_library">No book folders yet</string>
+</resources>

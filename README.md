@@ -6,7 +6,7 @@ A calm music player for Android, later also for podcasts and audiobooks. No ads,
 - Lyrics only from files on your phone, never from online services
 - Light and dark, English and German
 
-This repository builds three apps from shared modules: **clearsound** (music, podcasts and audiobooks), **clearpods** (podcasts only) and **clearbooks** (audiobooks and e-books). Only clearsound exists so far.
+This repository builds three apps from shared modules: **clearsound** (music, podcasts and audiobooks), **clearpods** (podcasts only) and **clearbooks** (audiobooks and e-books). clearsound and clearbooks have a module so far; clearbooks is only a start screen with its icon.
 
 Kotlin, Jetpack Compose and Media3, Android 8.0 and newer.
 
