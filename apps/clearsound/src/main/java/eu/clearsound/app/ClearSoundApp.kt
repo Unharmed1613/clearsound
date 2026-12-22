@@ -6,13 +6,18 @@ import android.net.Uri
 import android.os.SystemClock
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import eu.clearsound.app.player.ClearSoundPlaybackService
 import eu.clearsound.app.ui.CoverFetcher
 import eu.clearsound.app.ui.CoverKeyer
 import eu.clearsound.app.ui.CoverLoader
 import eu.clearsound.core.library.Library
+import eu.clearsound.core.player.PlayerConnection
+import kotlinx.coroutines.MainScope
 
 class ClearSoundApp : Application(), SingletonImageLoader.Factory {
     val musicCheck by lazy { MusicCheck(Library.repository(this), SystemClock::elapsedRealtime) }
+
+    val player by lazy { PlayerConnection(this, ClearSoundPlaybackService::class.java, MainScope()) }
 
     /** For the screens and for the notification. */
     val covers by lazy {

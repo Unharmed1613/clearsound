@@ -1,6 +1,7 @@
 package eu.clearsound.app.ui
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,13 +69,16 @@ fun ListRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    playing: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val c = LocalClearColors.current
+    val playingNow = stringResource(R.string.playing_now)
     Row(
         modifier
             .fillMaxWidth()
+            .then(if (playing) Modifier.background(c.tint).semantics { stateDescription = playingNow } else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
             .heightIn(min = 56.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -81,7 +87,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.heading, fontWeight = if (playing) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrEmpty()) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.body, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
@@ -135,24 +141,29 @@ fun AlbumListRow(album: AlbumRow, showArtist: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Not clickable until there is playback. */
+/** [playing] marks the current title, for eyes and for TalkBack. */
 @Composable
-fun TrackListRow(track: TrackRow, subtitle: String, number: Int? = null) {
+fun TrackListRow(track: TrackRow, subtitle: String, playing: Boolean, number: Int? = null, onClick: () -> Unit) {
     val c = LocalClearColors.current
     ListRow(
         track.title,
         subtitle = subtitle,
+        onClick = onClick,
+        playing = playing,
         leading = number?.let { { Text("$it", style = MaterialTheme.typography.bodyMedium, color = c.body) } },
         trailing = {
             if (track.durationMs > 0) {
                 Text(
-                    DateUtils.formatElapsedTime((track.durationMs + 500) / 1000).removePrefix("0").ifEmpty { "0" },
+                    formatTime(track.durationMs + 500),
                     style = MaterialTheme.typography.bodyMedium, color = c.body,
                 )
             }
         },
     )
 }
+
+/** "4:12" */
+fun formatTime(ms: Long): String = DateUtils.formatElapsedTime(ms / 1000).removePrefix("0").ifEmpty { "0" }
 
 /** "Björk, B · Debut" */
 fun TrackRow.artistsAndAlbum(): String =

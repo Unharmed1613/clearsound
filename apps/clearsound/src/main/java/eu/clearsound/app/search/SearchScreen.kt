@@ -37,6 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearsound.app.R
+import eu.clearsound.app.player.LocalPlayer
+import eu.clearsound.app.player.PlayFrom
+import eu.clearsound.app.player.currentTrack
+import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.AlbumListRow
 import eu.clearsound.app.ui.ArtistListRow
 import eu.clearsound.app.ui.BackButton
@@ -54,6 +58,8 @@ fun SearchScreen(onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onBack: () -
     val library = library()
     val model = viewModel { SearchViewModel(library, createSavedStateHandle()) }
     val state by model.state.collectAsStateWithLifecycle()
+    val player = LocalPlayer.current
+    val current by currentTrack()
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     // Only when the search is opened, not when coming back to the results.
@@ -112,7 +118,12 @@ fun SearchScreen(onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onBack: () -
                 }
                 if (found.tracks.isNotEmpty()) {
                     item { SectionTitle(stringResource(R.string.tracks)) }
-                    items(found.tracks, key = { "t${it.id}" }) { TrackListRow(it, it.artistsAndAlbum()) }
+                    items(found.tracks, key = { "t${it.id}" }) { 
+                        TrackListRow(it, it.artistsAndAlbum(), it.id == current) {
+                            keyboard?.hide()
+                            player.play(playRequest(PlayFrom.SINGLE, found.tracks, it.id))
+                        }
+                    }
                 }
             }
         }

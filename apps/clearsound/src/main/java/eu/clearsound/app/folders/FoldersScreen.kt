@@ -17,6 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.player.LocalPlayer
+import eu.clearsound.app.player.PlayFrom
+import eu.clearsound.app.player.currentTrack
+import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.settings.problem
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.ListRow
@@ -30,6 +34,8 @@ fun FolderContent(path: String?, onFolder: (String) -> Unit) {
     val c = LocalClearColors.current
     val state by libraryState("folder") { folder(path) }
     val musicFolders by libraryState("musicFolders") { folders }
+    val player = LocalPlayer.current
+    val current by currentTrack()
     val listing = state?.value ?: return
     Column(Modifier.fillMaxSize()) {
         if (path != null) {
@@ -53,7 +59,11 @@ fun FolderContent(path: String?, onFolder: (String) -> Unit) {
                     leading = { Icon(Icons.Outlined.Folder, contentDescription = null, tint = c.mark) },
                 )
             }
-            items(listing.tracks, key = { it.id }) { TrackListRow(it, it.artists.joinToString(", ")) }
+            items(listing.tracks, key = { it.id }) { 
+                TrackListRow(it, it.artists.joinToString(", "), it.id == current) {
+                    player.play(playRequest(PlayFrom.LIST, listing.tracks, it.id))
+                }
+            }
         }
     }
 }

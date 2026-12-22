@@ -1,0 +1,223 @@
+package eu.clearsound.app.player
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import eu.clearsound.app.R
+import eu.clearsound.app.ui.formatTime
+import eu.clearsound.core.design.LocalClearColors
+import eu.clearsound.core.player.NowPlaying
+import eu.clearsound.core.player.PlayerState
+import eu.clearsound.core.player.Repeat
+import kotlinx.coroutines.delay
+
+private val SMALLEST_COVER = 96.dp
+
+@Composable
+fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
+    val current = state.current ?: return
+    var showList by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Header(current.album, onClose) { showList = true }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val scroll = rememberScrollState()
+            // Without anything to scroll, a pull belongs to the sheet.
+            val scrolling = Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0)
+            if (maxWidth > maxHeight) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
+                    NowPlayingCover(current, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
+                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, state) }
+                }
+            } else {
+                val room = constraints.maxHeight
+                CoverAbove(room, scrolling.padding(horizontal = 24.dp), { NowPlayingCover(current, Modifier.fillMaxSize()) }) {
+                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, state) }
+                }
+            }
+        }
+    }
+    if (showList) QueueSheet(state.currentIndex) { showList = false }
+}
+
+/** The cover takes what the controls leave of [room]; when that is too little, everything scrolls. */
+@Composable
+private fun CoverAbove(room: Int, modifier: Modifier, cover: @Composable () -> Unit, controls: @Composable () -> Unit) {
+    Layout(listOf(cover, controls), modifier) { (coverPart, controlPart), constraints ->
+        val width = constraints.maxWidth
+        val below = controlPart.first().measure(Constraints.fixedWidth(width))
+        val side = (room - below.height).coerceIn(minOf(SMALLEST_COVER.roundToPx(), width), width)
+        val above = coverPart.first().measure(Constraints.fixed(side, side))
+        val height = maxOf(room, side + below.height)
+        layout(width, height) {
+            val top = (height - side - below.height) / 2
+            above.place((width - side) / 2, top)
+            below.place(0, top + side)
+        }
+    }
+}
+
+@Composable
+private fun Header(album: String, onClose: () -> Unit, onList: () -> Unit) {
+    val c = LocalClearColors.current
+    val colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)
+    Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClose, colors = colors) {
+            Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.close_player), Modifier.size(32.dp))
+        }
+        Text(
+            album, Modifier.weight(1f), color = c.body, style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        IconButton(onList, colors = colors) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list)) }
+    }
+}
+
+@Composable
+private fun Controls(current: NowPlaying, state: PlayerState) {
+    val c = LocalClearColors.current
+    val player = LocalPlayer.current
+    Text(current.title, style = MaterialTheme.typography.headlineSmall, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (current.artist.isNotEmpty()) {
+        Text(current.artist, style = MaterialTheme.typography.bodyLarge, color = c.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    SeekBar(current)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ModeButton(
+            Icons.Rounded.Shuffle, stringResource(R.string.shuffle), state.shuffle,
+            stringResource(if (state.shuffle) R.string.shuffle_on else R.string.shuffle_off),
+        ) { player.setShuffle(!state.shuffle) }
+        val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading, disabledContentColor = c.body.copy(alpha = 0.38f))
+        IconButton(player::previous, Modifier.size(56.dp), colors = colors) {
+            Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous_track), Modifier.size(40.dp))
+        }
+        FilledIconButton(
+            player::togglePlay, Modifier.size(72.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.action, contentColor = c.onAction),
+        ) { PlayIcon(state.isPlaying, Modifier.size(40.dp)) }
+        IconButton(player::next, Modifier.size(56.dp), enabled = state.hasNext, colors = colors) {
+            Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(40.dp))
+        }
+        ModeButton(
+            if (state.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            stringResource(R.string.repeat), state.repeat != Repeat.OFF,
+            stringResource(
+                when (state.repeat) {
+                    Repeat.OFF -> R.string.repeat_off
+                    Repeat.LIST -> R.string.repeat_list
+                    Repeat.ONE -> R.string.repeat_one
+                },
+            ),
+            player::cycleRepeat,
+        )
+    }
+}
+
+/** Shuffle and repeat: a filled circle when on, so color is not the only sign. */
+@Composable
+private fun ModeButton(icon: ImageVector, label: String, on: Boolean, state: String, onClick: () -> Unit) {
+    val c = LocalClearColors.current
+    IconButton(
+        onClick, Modifier.semantics { stateDescription = state },
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = if (on) c.tint else androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = if (on) c.heading else c.mark,
+        ),
+    ) { Icon(icon, label) }
+}
+
+/** While the finger is down the time shows where it would go; the jump follows on release. */
+@Composable
+private fun SeekBar(current: NowPlaying) {
+    val c = LocalClearColors.current
+    val player = LocalPlayer.current
+    val position by positionMs()
+    var target by remember(current.id) { mutableStateOf<Long?>(null) }
+    var released by remember(current.id) { mutableStateOf(false) }
+    // Until the player reports from the new place.
+    LaunchedEffect(released) {
+        if (!released) return@LaunchedEffect
+        delay(600)
+        target = null
+        released = false
+    }
+    val duration = current.durationMs?.takeIf { it > 0 }
+    val shown = (target ?: position).coerceIn(0, duration ?: Long.MAX_VALUE)
+    val label = stringResource(R.string.position)
+    val spoken = if (duration == null) formatTime(shown) else stringResource(R.string.position_of, formatTime(shown), formatTime(duration))
+    val slider = remember { SliderState() }
+    SideEffect { slider.value = if (duration == null) 0f else shown.toFloat() / duration }
+    Slider(
+        slider,
+        onValueChange = {
+            released = false
+            target = (it * (duration ?: 0)).toLong()
+        },
+        onValueChangeFinished = {
+            target?.let(player::seekTo)
+            released = true
+        },
+        enabled = duration != null,
+        modifier = Modifier.padding(top = 12.dp).semantics {
+            contentDescription = label
+            stateDescription = spoken
+        },
+        colors = SliderDefaults.colors(
+            thumbColor = c.mark, activeTrackColor = c.mark, inactiveTrackColor = c.tint,
+            disabledThumbColor = c.tint, disabledInactiveTrackColor = c.tint, disabledActiveTrackColor = c.tint,
+        ),
+    )
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Text(formatTime(shown), style = MaterialTheme.typography.bodyMedium, color = c.body)
+        if (duration != null) Text(formatTime(duration), style = MaterialTheme.typography.bodyMedium, color = c.body)
+    }
+}

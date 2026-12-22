@@ -51,7 +51,11 @@ android {
 
     androidResources { generateLocaleConfig = true }
 
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Test classes share nothing, so two processes halve the wait.
+        unitTests.all { it.maxParallelForks = 2 }
+    }
 }
 
 dependencies {

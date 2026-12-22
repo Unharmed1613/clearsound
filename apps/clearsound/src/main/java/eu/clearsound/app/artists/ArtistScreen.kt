@@ -10,6 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eu.clearsound.app.R
+import eu.clearsound.app.player.LocalPlayer
+import eu.clearsound.app.player.PlayFrom
+import eu.clearsound.app.player.currentTrack
+import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.AlbumListRow
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.SectionTitle
@@ -23,6 +27,8 @@ import eu.clearsound.core.design.LocalClearColors
 fun ArtistScreen(id: Long, onAlbum: (Long) -> Unit, onBack: () -> Unit) {
     val state by libraryState("artist") { artist(id) }
     val detail = state?.value
+    val player = LocalPlayer.current
+    val current by currentTrack()
     // The last track may go while this is open.
     LaunchedEffect(state) { if (state != null && detail == null) onBack() }
     Scaffold(
@@ -37,7 +43,11 @@ fun ArtistScreen(id: Long, onAlbum: (Long) -> Unit, onBack: () -> Unit) {
             }
             if (detail.alsoOn.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.also_on)) }
-                items(detail.alsoOn, key = { "t${it.id}" }) { TrackListRow(it, it.artistsAndAlbum()) }
+                items(detail.alsoOn, key = { "t${it.id}" }) { 
+                    TrackListRow(it, it.artistsAndAlbum(), it.id == current) {
+                        player.play(playRequest(PlayFrom.SINGLE, detail.alsoOn, it.id))
+                    }
+                }
             }
         }
     }
