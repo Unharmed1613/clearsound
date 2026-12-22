@@ -1,0 +1,274 @@
+package eu.clearsound.core.library.scan
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.core.library.db.FolderStatus
+import eu.clearsound.core.library.db.LibraryDao
+import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.db.MusicFolder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ScannerTest {
+    private val source = FakeFolderSource()
+    private val reader = FakeTagReader()
+    private var clock = 100L
+    private lateinit var db: LibraryDatabase
+    private lateinit var dao: LibraryDao
+    private lateinit var scanner: Scanner
+
+    @Before fun open() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
+        dao = db.dao()
+        scanner = Scanner(dao, source, reader) { clock++ }
+    }
+
+    @After fun close() = db.close()
+
+    private suspend fun addFolder(id: String = "p:M") =
+        dao.insertFolder(MusicFolder(treeUri = "tree:$id", documentId = id, name = id))
+
+    private suspend fun scan() = scanner.scanAll {}
+    private suspend fun titles(folder: Long) = dao.tracksOfFolder(folder).map { it.fileName }.toSet()
+    private suspend fun requestFullScan(id: Long) = dao.updateFolder(dao.folder(id)!!.copy(fullScanRequestedAt = clock++))
+
+    @Test fun firstScanStoresTracksAndReportsProgress() = runTest {
+        val f = addFolder()
+        repeat(60) { source.put("p:M/$it.mp3") }
+        val progress = mutableListOf<ScanProgress>()
+        scanner.scanAll { progress += it }
+        assertEquals(60, titles(f).size)
+        assertTrue(progress.any { it == ScanProgress(true, 50, 60) })
+        assertEquals(ScanProgress(false, 60, 60), progress.last())
+        assertNotNull(dao.folder(f)!!.lastScanAt)
+    }
+
+    @Test fun secondScanReadsNothing() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        scan()
+        assertEquals(1, reader.readCount)
+    }
+
+    @Test fun changedSizeOrTimeIsReadAgain() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3")
+        source.put("p:M/2.mp3")
+        source.put("p:M/3.mp3")
+        scan()
+        source.put("p:M/1.mp3", size = 2)
+        source.put("p:M/2.mp3", modified = 2)
+        scan()
+        assertEquals(5, reader.readCount)
+    }
+
+    @Test fun missingTimeComparesSizeOnly() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        source.put("p:M/1.mp3", modified = null)
+        scan()
+        assertEquals(1, reader.readCount)
+        source.put("p:M/1.mp3", size = 2, modified = null)
+        scan()
+        assertEquals(2, reader.readCount)
+    }
+
+    @Test fun deletedFileDisappearsAfterCompleteListing() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        source.put("p:M/2.mp3")
+        scan()
+        source.files.remove("p:M/1.mp3")
+        scan()
+        assertEquals(setOf("2.mp3"), titles(f))
+    }
+
+    @Test fun partialListingDeletesNothing() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        source.put("p:M/2.mp3")
+        scan()
+        source.files.remove("p:M/1.mp3")
+        source.put("p:M/3.mp3")
+        source.answers["tree:p:M"] = { Listing.Partial(it.files, it.coverByParent) }
+        scan()
+        assertEquals(setOf("1.mp3", "2.mp3", "3.mp3"), titles(f))
+    }
+
+    @Test fun unreachableFolderKeepsTracksAndSetsStatus() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        for ((answer, status) in listOf(
+            Listing.Unreachable to FolderStatus.UNREACHABLE,
+            Listing.NoPermission to FolderStatus.NO_PERMISSION,
+        )) {
+            source.answers["tree:p:M"] = { answer }
+            requestFullScan(f)
+            scan()
+            assertEquals(setOf("1.mp3"), titles(f))
+            assertEquals(status, dao.folder(f)!!.status)
+        }
+        source.answers.clear()
+        scan()
+        assertEquals(FolderStatus.OK, dao.folder(f)!!.status)
+    }
+
+    @Test fun suddenlyEmptyFolderKeepsTracks() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        source.files.clear()
+        scan()
+        assertEquals(setOf("1.mp3"), titles(f))
+        assertEquals(FolderStatus.SUDDENLY_EMPTY, dao.folder(f)!!.status)
+    }
+
+    @Test fun fullScanWhileUnreachableDoesNotLaterEmptyTheLibrary() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        source.answers["tree:p:M"] = { Listing.Unreachable }
+        requestFullScan(f)
+        scan()
+        source.answers.clear()
+        source.files.clear()
+        scan()
+        assertEquals(setOf("1.mp3"), titles(f))
+    }
+
+    @Test fun fullScanRemovesTracksOfAnEmptyFolder() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        source.files.clear()
+        requestFullScan(f)
+        scan()
+        assertTrue(titles(f).isEmpty())
+        assertEquals(FolderStatus.OK, dao.folder(f)!!.status)
+    }
+
+    @Test fun fullScanReadsUnchangedFilesAndKeepsIds() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        val id = dao.tracksOfFolder(f).single().id
+        requestFullScan(f)
+        scan()
+        assertEquals(2, reader.readCount)
+        assertEquals(id, dao.tracksOfFolder(f).single().id)
+        assertNull(dao.folder(f)!!.fullScanRequestedAt)
+        scan()
+        assertEquals(2, reader.readCount)
+    }
+
+    private suspend fun scanCancelledAtRead(number: Int) {
+        reader.onRead = { if (reader.readCount == number) throw CancellationException("stopped") }
+        try {
+            scan()
+            error("not cancelled")
+        } catch (_: CancellationException) {
+        }
+        reader.onRead = {}
+    }
+
+    @Test fun cancelledScanKeepsFinishedBatchesAndContinues() = runTest {
+        val f = addFolder()
+        repeat(120) { source.put("p:M/$it.mp3") }
+        scanCancelledAtRead(61)
+        assertEquals(50, titles(f).size)
+        reader.readCount = 0
+        scan()
+        assertEquals(120, titles(f).size)
+        assertEquals(70, reader.readCount)
+    }
+
+    @Test fun cancelledFullScanContinues() = runTest {
+        val f = addFolder()
+        repeat(120) { source.put("p:M/$it.mp3") }
+        scan()
+        requestFullScan(f)
+        reader.readCount = 0
+        scanCancelledAtRead(61)
+        reader.readCount = 0
+        scan()
+        assertEquals(70, reader.readCount)
+    }
+
+    @Test fun unreadableFileIsListedByFileName() = runTest {
+        val f = addFolder()
+        source.put("p:M/broken.flac")
+        reader.unreadable += "uri:p:M/broken.flac"
+        scan()
+        assertEquals("broken", dao.tracksOfFolder(f).single().title)
+    }
+
+    @Test fun unreadableFileDoesNotBlockDeletion() = runTest {
+        val f = addFolder()
+        source.put("p:M/broken.flac")
+        source.put("p:M/1.mp3")
+        reader.unreadable += "uri:p:M/broken.flac"
+        scan()
+        source.files.remove("p:M/1.mp3")
+        scan()
+        assertEquals(setOf("broken.flac"), titles(f))
+    }
+
+    @Test fun fileThatVanishesWhileScanningIsSkipped() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        source.put("p:M/2.mp3")
+        reader.unreadable += "uri:p:M/1.mp3"
+        reader.onRead = { if (it == "uri:p:M/1.mp3") source.files.remove("p:M/1.mp3") }
+        scan()
+        assertEquals(setOf("2.mp3"), titles(f))
+    }
+
+    @Test fun knownTrackKeepsItsTagsWhenReadingFails() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        scan()
+        reader.unreadable += "uri:p:M/1.mp3"
+        requestFullScan(f)
+        scan()
+        assertEquals("T 1.mp3", dao.tracksOfFolder(f).single().title)
+    }
+
+    @Test fun folderRemovedWhileScanningLeavesNoTracks() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        source.answers["tree:p:M"] = { listing -> kotlinx.coroutines.runBlocking { dao.removeFolder(f) }; listing }
+        scan()
+        assertNull(dao.trackByDocument("p:M/1.mp3"))
+        assertNull(dao.folder(f))
+    }
+
+    @Test fun coverFilePrefersCoverOverFolderAndFallsBackToDiscParent() = runTest {
+        addFolder()
+        source.put("p:M/X/CD1/1.mp3")
+        source.covers["p:M/X/folder.jpg"] = 1
+        source.covers["p:M/X/Cover.PNG"] = 1
+        source.covers["p:M/X/back.jpg"] = 1
+        scan()
+        assertEquals("p:M/X/Cover.PNG", dao.allAlbums().single().coverDocumentId)
+        val version = dao.allAlbums().single().coverVersion
+        source.covers["p:M/X/Cover.PNG"] = 2
+        scan()
+        assertTrue(dao.allAlbums().single().coverVersion > version)
+        source.covers.clear()
+        scan()
+        assertNull(dao.allAlbums().single().coverDocumentId)
+    }
+}

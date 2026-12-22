@@ -13,6 +13,9 @@ private const val MAX_IDS = 900
 
 data class ArtistAndYear(val firstArtistId: Long?, val year: Int?)
 
+/** An album and one of the folders its tracks are in. */
+data class AlbumFolder(val albumId: Long, val parentPath: String, val coverDocumentId: String?, val coverStamp: Long?)
+
 @Dao
 abstract class LibraryDao {
     // Folders
@@ -21,6 +24,14 @@ abstract class LibraryDao {
     @Update abstract suspend fun updateFolder(folder: MusicFolder)
     @Query("SELECT * FROM music_folder ORDER BY id") abstract suspend fun allFolders(): List<MusicFolder>
     @Query("SELECT * FROM music_folder WHERE id = :id") abstract suspend fun folder(id: Long): MusicFolder?
+
+    /** Keeps a full scan that was requested while this one was running. */
+    @Query(
+        """UPDATE music_folder SET status = :status, lastScanAt = :lastScanAt,
+           fullScanRequestedAt = CASE WHEN fullScanRequestedAt IS :handledRequest THEN NULL ELSE fullScanRequestedAt END
+           WHERE id = :id""",
+    )
+    abstract suspend fun finishScan(id: Long, status: FolderStatus, lastScanAt: Long?, handledRequest: Long?)
 
     // Reading
 
@@ -32,14 +43,24 @@ abstract class LibraryDao {
     @Query("SELECT a.* FROM artist a JOIN album_artist l ON l.artistId = a.id WHERE l.albumId = :albumId ORDER BY l.position")
     abstract suspend fun albumArtists(albumId: Long): List<Artist>
 
+    @Query(
+        """SELECT DISTINCT t.albumId, t.parentPath, a.coverDocumentId, a.coverStamp
+           FROM track t JOIN album a ON a.id = t.albumId WHERE t.folderId = :folderId""",
+    )
+    abstract suspend fun albumFolders(folderId: Long): List<AlbumFolder>
+
     // Writing
 
-    /** Adds or updates by document id. A track that is already known keeps its id. */
+    /**
+     * Adds or updates by document id. A track that is already known keeps its id.
+     * Tracks of a music folder that was removed in the meantime are left out.
+     */
     @Transaction
     open suspend fun writeTracks(batch: List<TrackWrite>) {
         val touched = mutableSetOf<Long>()
         var replacedAny = false
-        for (write in batch) {
+        val folders = allFolders().mapTo(HashSet()) { it.id }
+        for (write in batch.filter { it.folderId in folders }) {
             val before = trackByDocument(write.file.documentId)
             val artistIds = write.artists.map { artistId(it) }
             val albumId = albumId(write)
