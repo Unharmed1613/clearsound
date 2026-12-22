@@ -9,6 +9,7 @@ import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.CoverSource
 import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.LibraryRepository
+import eu.clearsound.core.library.PlayableTrack
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
@@ -32,6 +33,8 @@ open class FakeLibrary : LibraryRepository {
         searches += query
         return flowOf(results(query))
     }
+    var playable: List<PlayableTrack> = emptyList()
+    override suspend fun playable(ids: List<Long>) = ids.mapNotNull { id -> playable.firstOrNull { it.id == id } }
     override suspend fun coverSource(albumId: Long): CoverSource = cover
     override suspend fun addFolder(treeUri: Uri): AddFolderResult = AddFolderResult.Added
     override suspend fun removeFolder(id: Long) = Unit

@@ -32,6 +32,17 @@ data class TrackRow(
     val durationMs: Long,
 )
 
+/** What the player needs. [uri] works as long as the music folder stays shared as it is. */
+data class PlayableTrack(
+    val id: Long,
+    val uri: String,
+    val title: String,
+    val artists: List<String>,
+    val albumTitle: String,
+    val durationMs: Long,
+    val cover: CoverRef,
+)
+
 /** [alsoOn]: tracks on albums that are not the artist's own. */
 data class ArtistDetail(val artist: ArtistRow, val albums: List<AlbumRow>, val alsoOn: List<TrackRow>)
 data class AlbumDetail(val album: AlbumRow, val tracks: List<TrackRow>)
@@ -56,5 +67,8 @@ interface LibraryViews {
 
     /** Every word must occur; case and accents do not matter. */
     fun search(query: String): Flow<SearchResult>
+
+    /** In the order of [ids]; tracks that are gone are left out. */
+    suspend fun playable(ids: List<Long>): List<PlayableTrack>
     suspend fun coverSource(albumId: Long): CoverSource
 }

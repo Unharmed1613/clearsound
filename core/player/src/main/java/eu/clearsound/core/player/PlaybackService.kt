@@ -13,6 +13,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
@@ -31,6 +33,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 /** Tells the app's own screens that a title was skipped; its name is in [UNPLAYABLE_TITLE]. */
@@ -62,8 +65,14 @@ open class PlaybackService : MediaLibraryService() {
     protected open fun trackSource(): TrackSource = TrackSource.Empty
 
     protected open fun buildPlayer(): ExoPlayer = ExoPlayer.Builder(this)
-        // Files on the device do not get better by trying again.
-        .setMediaSourceFactory(DefaultMediaSourceFactory(this).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(0)))
+        .setMediaSourceFactory(
+            // Asked by the loading thread, just before a title is opened.
+            DefaultMediaSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
+                spec.withUri(runBlocking { source.locate(spec.uri) })
+            })
+                // Files on the device do not get better by trying again.
+                .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(0)),
+        )
         .build()
 
     override fun onCreate() {

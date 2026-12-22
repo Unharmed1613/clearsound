@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import eu.clearsound.core.library.ArtistRow
 
 data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String)
+data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class TrackArtistName(val trackId: Long, val name: String)
 
 private const val COUNTED_ARTIST = """SELECT a.id, a.name,
@@ -41,6 +42,11 @@ abstract class QueryDao {
     abstract suspend fun albumsWithoutArtist(): List<Album>
 
     @Query("$TRACK WHERE t.albumId = :albumId") abstract suspend fun tracksOfAlbum(albumId: Long): List<TrackInAlbum>
+    @Query(
+        """SELECT t.*, al.title AS albumTitle, al.coverVersion AS coverVersion
+           FROM track t JOIN album al ON al.id = t.albumId WHERE t.id IN (:ids)""",
+    )
+    abstract suspend fun tracksToPlay(ids: List<Long>): List<TrackToPlay>
     @Query("$TRACK WHERE t.parentPath = :path") abstract suspend fun tracksIn(path: String): List<TrackInAlbum>
     @Query(
         """$TRACK JOIN track_artist x ON x.trackId = t.id WHERE x.artistId = :artistId

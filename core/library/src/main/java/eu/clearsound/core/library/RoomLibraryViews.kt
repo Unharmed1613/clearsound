@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.Locale
 
@@ -78,6 +79,20 @@ internal class RoomLibraryViews(
         }
     }
 
+    override suspend fun playable(ids: List<Long>): List<PlayableTrack> = withContext(Dispatchers.Default) {
+        val trees = dao.musicFolders().associate { it.id to Uri.parse(it.treeUri) }
+        val found = ids.distinct().chunked(MAX_IDS).flatMap { dao.tracksToPlay(it) }.associateBy { it.track.id }
+        val names = artistNames(found.keys)
+        ids.mapNotNull { id ->
+            val (track, albumTitle, coverVersion) = found[id] ?: return@mapNotNull null
+            val tree = trees[track.folderId] ?: return@mapNotNull null
+            PlayableTrack(
+                id, DocumentsContract.buildDocumentUriUsingTree(tree, track.documentId).toString(), track.title,
+                names[id].orEmpty(), albumTitle, track.durationMs, CoverRef(track.albumId, coverVersion),
+            )
+        }
+    }
+
     override suspend fun coverSource(albumId: Long): CoverSource {
         val trees = dao.musicFolders().associate { it.id to Uri.parse(it.treeUri) }
         val tracks = dao.tracksOfAlbum(albumId).inAlbumOrder().take(MAX_COVER_TRACKS).mapNotNull { (track, _) ->
@@ -121,8 +136,11 @@ internal class RoomLibraryViews(
         ),
     )
 
+    private suspend fun artistNames(trackIds: Collection<Long>): Map<Long, List<String>> =
+        trackIds.chunked(MAX_IDS).flatMap { dao.artistNames(it) }.groupBy({ it.trackId }, { it.name })
+
     private suspend fun List<TrackInAlbum>.toRows(): List<TrackRow> {
-        val names = map { it.track.id }.chunked(MAX_IDS).flatMap { dao.artistNames(it) }.groupBy({ it.trackId }, { it.name })
+        val names = artistNames(map { it.track.id })
         return map { (track, albumTitle) ->
             TrackRow(
                 track.id, track.title, names[track.id].orEmpty(), albumTitle,

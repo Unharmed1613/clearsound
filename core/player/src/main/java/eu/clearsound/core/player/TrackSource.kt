@@ -17,6 +17,9 @@ interface TrackSource {
      */
     suspend fun items(ids: List<Long>): List<MediaItem>
 
+    /** Where the title with the address [uri] can be read right now. */
+    suspend fun locate(uri: Uri): Uri = uri
+
     /** The list a tap in the browsing tree starts, null if [mediaId] is a plain track id. */
     suspend fun listFor(mediaId: String): PlayRequest?
     suspend fun children(parentId: String): List<MediaItem>

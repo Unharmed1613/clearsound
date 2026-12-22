@@ -14,19 +14,21 @@ import eu.clearsound.core.library.Library
 class ClearSoundApp : Application(), SingletonImageLoader.Factory {
     val musicCheck by lazy { MusicCheck(Library.repository(this), SystemClock::elapsedRealtime) }
 
-    override fun newImageLoader(context: Context): ImageLoader {
-        val covers = CoverLoader(Library.repository(this), Library.tagReader(this)) { uri ->
+    /** For the screens and for the notification. */
+    val covers by lazy {
+        CoverLoader(Library.repository(this), Library.tagReader(this)) { uri ->
             try {
                 contentResolver.openInputStream(Uri.parse(uri))?.use { it.readBytes() }
             } catch (_: Exception) {
                 null
             }
         }
-        return ImageLoader.Builder(context)
-            .components {
-                add(CoverKeyer())
-                add(CoverFetcher.Factory(covers))
-            }
-            .build()
     }
+
+    override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
+        .components {
+            add(CoverKeyer())
+            add(CoverFetcher.Factory(covers))
+        }
+        .build()
 }
