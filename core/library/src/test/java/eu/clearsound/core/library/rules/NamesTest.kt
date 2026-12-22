@@ -23,6 +23,12 @@ class NamesTest {
         assertEquals("motorhead ode aether lodz dorde", searchKey("Motörhead Øde Æther Łódź Đorđe"))
     }
 
+    @Test fun searchKeyTreatsTypographicMarksLikeTypedOnes() {
+        assertEquals("don't", searchKey("Don\u2019t"))
+        assertEquals("a-ha", searchKey("a\u2010ha"))
+        assertEquals("live - 1999", searchKey("Live \u2013 1999"))
+    }
+
     @Test fun variousNames() {
         for (name in listOf("Various Artists", "various", "Verschiedene Interpreten", " VERSCHIEDENE ")) {
             assertTrue(name, isVarious(name))

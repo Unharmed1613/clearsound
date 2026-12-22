@@ -12,4 +12,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { ClearTheme { AppNavigation() } }
     }
+
+    override fun onStart() {
+        super.onStart()
+        (application as ClearSoundApp).musicCheck.onOpen()
+    }
 }

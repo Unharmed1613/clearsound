@@ -35,6 +35,9 @@ open class FakeLibrary : LibraryRepository {
     override suspend fun coverSource(albumId: Long): CoverSource = cover
     override suspend fun addFolder(treeUri: Uri): AddFolderResult = AddFolderResult.Added
     override suspend fun removeFolder(id: Long) = Unit
-    override fun scanChanges() = Unit
+    var scans = 0
+    override fun scanChanges() {
+        scans++
+    }
     override suspend fun rescanAll() = Unit
 }

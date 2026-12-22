@@ -40,7 +40,7 @@ fun AlbumScreen(id: Long, onBack: () -> Unit) {
     LaunchedEffect(state) { if (state != null && detail == null) onBack() }
     Scaffold(containerColor = LocalClearColors.current.page, topBar = { ClearTopBar("", onBack) }) { padding ->
         if (detail == null) return@Scaffold
-        val severalDiscs = detail.tracks.mapNotNull { it.discNumber }.distinct().size > 1
+        val severalDiscs = detail.tracks.map { it.discNumber ?: 1 }.distinct().size > 1
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item { Header(detail.album) }
             detail.tracks.groupBy { if (severalDiscs) it.discNumber ?: 1 else 0 }.forEach { (disc, tracks) ->

@@ -73,24 +73,28 @@ fun AppNavigation() {
         ) {
             val id = listOf(navArgument("id") { type = NavType.LongType })
             fun NavBackStackEntry.id() = requireNotNull(arguments).getLong("id")
-            val onArtist = { artist: Long -> nav.navigate("artist/$artist") }
-            val onAlbum = { album: Long -> nav.navigate("album/$album") }
-            val onBack: () -> Unit = { nav.popBackStack() }
+            // Only the current screen navigates: a second quick tap still reaches the one that is leaving.
+            fun NavBackStackEntry.ifCurrent(navigate: () -> Unit) {
+                if (nav.currentBackStackEntry?.id == this.id) navigate()
+            }
+            fun NavBackStackEntry.onArtist() = { artist: Long -> ifCurrent { nav.navigate("artist/$artist") } }
+            fun NavBackStackEntry.onAlbum() = { album: Long -> ifCurrent { nav.navigate("album/$album") } }
+            fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
 
-            composable(Tab.ARTISTS.route) { TabScreen(nav) { ArtistsTab(onArtist) } }
-            composable(Tab.ALBUMS.route) { TabScreen(nav) { AlbumsTab(onAlbum) } }
+            composable(Tab.ARTISTS.route) { TabScreen(nav) { ArtistsTab(it.onArtist()) } }
+            composable(Tab.ALBUMS.route) { TabScreen(nav) { AlbumsTab(it.onAlbum()) } }
             composable(Tab.FOLDERS.route, listOf(navArgument("path") { nullable = true; defaultValue = null })) {
                 val path = it.arguments?.getString("path")
-                TabScreen(nav, path?.let(::folderName), onBack.takeIf { path != null }) {
-                    FolderContent(path) { inner -> nav.navigate("folders?path=${Uri.encode(inner)}") }
+                TabScreen(nav, path?.let(::folderName), if (path != null) it.onBack() else null) {
+                    FolderContent(path) { inner -> it.ifCurrent { nav.navigate("folders?path=${Uri.encode(inner)}") } }
                 }
             }
-            composable("artist/{id}", id) { ArtistScreen(it.id(), onAlbum, onBack) }
-            composable("album/{id}", id) { AlbumScreen(it.id(), onBack) }
-            composable("search") { SearchScreen(onArtist, onAlbum, onBack) }
-            composable("settings") { SettingsScreen({ nav.navigate("info") }, onBack) }
-            composable("info") { InfoScreen({ file -> nav.navigate("license/$file") }, onBack) }
-            composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), onBack) }
+            composable("artist/{id}", id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
+            composable("album/{id}", id) { AlbumScreen(it.id(), it.onBack()) }
+            composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
+            composable("settings") { SettingsScreen({ it.ifCurrent { nav.navigate("info") } }, it.onBack()) }
+            composable("info") { InfoScreen({ file -> it.ifCurrent { nav.navigate("license/$file") } }, it.onBack()) }
+            composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
         }
         if (tab != null) TabBar(tab) { nav.openTab(it) }
     }

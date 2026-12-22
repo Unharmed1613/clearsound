@@ -99,6 +99,14 @@ class LibraryViewsTest {
         assertEquals(listOf("alpha", "Ärzte", "Beta", "Zebra"), views.albums.first().map { it.title })
     }
 
+    @Test fun discFolderCountsAsDiscWithoutTag() = runTest {
+        add("CD1/a.mp3")
+        add("CD2/b.mp3")
+        add("CD2/c.mp3", disc = 3)
+        val album = views.albums.first().single()
+        assertEquals(listOf(1, 2, 3), views.album(album.id).first()!!.tracks.map { it.discNumber })
+    }
+
     @Test fun albumTracksSortByDiscNumberThenFileName() = runTest {
         add("CD2/a.mp3", number = 1)
         add("CD1/c.mp3", number = 2)

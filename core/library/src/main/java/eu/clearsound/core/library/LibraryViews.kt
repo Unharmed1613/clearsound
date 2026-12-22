@@ -21,6 +21,7 @@ data class AlbumRow(
     val cover: CoverRef,
 )
 
+/** [discNumber]: from the tag, else from a folder like CD2. */
 data class TrackRow(
     val id: Long,
     val title: String,

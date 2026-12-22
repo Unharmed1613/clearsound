@@ -6,6 +6,7 @@ import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.db.LibraryDao
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.rules.rawTags
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -270,5 +271,22 @@ class ScannerTest {
         source.covers.clear()
         scan()
         assertNull(dao.allAlbums().single().coverDocumentId)
+    }
+
+    @Test fun albumFindsAnotherCoverAfterItsFolderIsRemoved() = runTest {
+        val old = addFolder("p:M")
+        for (path in listOf("p:M/X", "card:M/X")) {
+            source.put("$path/1.mp3")
+            source.covers["$path/cover.jpg"] = 1
+            reader.tags["uri:$path/1.mp3"] = rawTags("T", listOf("A"), albumArtists = listOf("A"), album = "X")
+        }
+        scan()
+        addFolder("card:M")
+        scan()
+        assertEquals("p:M/X/cover.jpg", dao.allAlbums().single().coverDocumentId)
+        dao.removeFolder(old)
+        assertNull(dao.allAlbums().single().coverDocumentId)
+        scan()
+        assertEquals("card:M/X/cover.jpg", dao.allAlbums().single().coverDocumentId)
     }
 }

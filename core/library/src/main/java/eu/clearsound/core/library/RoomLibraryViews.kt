@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import eu.clearsound.core.library.db.Album
 import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.db.Track
 import eu.clearsound.core.library.db.TrackInAlbum
 import eu.clearsound.core.library.rules.AlbumGrouping
 import eu.clearsound.core.library.rules.folderName
@@ -109,10 +110,13 @@ internal class RoomLibraryViews(
 
     private suspend fun List<TrackInAlbum>.byTitle() = sortedByName { it.track.title }.toRows()
 
-    /** The folder CD2 counts as disc 2 if the tag is missing. Tracks without a number come last. */
+    /** The folder CD2 counts as disc 2 if the tag is missing. */
+    private fun Track.disc(): Int? = discNumber ?: AlbumGrouping.discOfFolder(parentPath)
+
+    /** Tracks without a number come last. */
     private fun List<TrackInAlbum>.inAlbumOrder() = sortedByName { it.track.fileName }.sortedWith(
         compareBy(
-            { it.track.discNumber ?: AlbumGrouping.discOfFolder(it.track.parentPath) ?: 1 },
+            { it.track.disc() ?: 1 },
             { it.track.trackNumber ?: Int.MAX_VALUE },
         ),
     )
@@ -122,7 +126,7 @@ internal class RoomLibraryViews(
         return map { (track, albumTitle) ->
             TrackRow(
                 track.id, track.title, names[track.id].orEmpty(), albumTitle,
-                track.discNumber, track.trackNumber, track.durationMs,
+                track.disc(), track.trackNumber, track.durationMs,
             )
         }
     }

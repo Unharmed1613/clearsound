@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import eu.clearsound.core.library.rules.isInsideFolder
 import eu.clearsound.core.library.rules.nameKey
 import eu.clearsound.core.library.rules.searchKey
 import kotlinx.coroutines.flow.Flow
@@ -120,10 +121,14 @@ abstract class LibraryDao {
         return id
     }
 
+    /** Albums that go on in another folder give up a picture from this one, so that the next scan finds theirs. */
     @Transaction
     open suspend fun removeFolder(id: Long) {
+        val folder = folder(id) ?: return
+        val albums = albumFolders(id).filter { it.coverDocumentId?.isInsideFolder(folder.documentId) == true }
         removeTracks(tracksOfFolder(id).map { it.id })
         deleteFolder(id)
+        albums.map { it.albumId }.distinct().forEach { setCover(it, null, null) }
     }
 
     /** [stamp] tells two versions of the same picture file apart. */
