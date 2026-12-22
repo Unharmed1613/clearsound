@@ -15,16 +15,16 @@ Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to 
 
 If a test run dies with "Unable to establish loopback connection", Java cannot create its socket in the temp folder. Point it to a short, existing folder for that call: `$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\localuser\.gradle\sock"`.
 
-The tag reader needs a real Android (native code): `.\gradlew.bat :core:library:connectedDebugAndroidTest`, with `$env:ANDROID_SERIAL = "emulator-5580"`, otherwise it also runs on every other connected device.
+The tag reader needs a real Android (native code): `.\gradlew.bat :core:library:connectedDebugAndroidTest`, with `$env:ANDROID_SERIAL = "emulator-5582"`, otherwise it also runs on every other connected device.
 
 Test music: `python tools/make-test-music.py <folder>` generates a small library with all special cases, `--many 5000` a large one. Generated tones only; the result is not committed.
 
-Debug build: package `eu.clearsound.app.debug`, label `sounddev`. Install and test in the emulator `emulator-5580` (always `adb -s emulator-5580`), with freely licensed test music only, never bought files.
+Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install and test in the emulator `emulator-5582` (always `adb -s emulator-5582`), with freely licensed test music only, never bought files.
 
 ## Layout
 
 - `apps/clearsound`: the clearsound app (`eu.clearsound.app`).
-- `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `booksdev`), so far only the start screen and icon. No `INTERNET` permission.
+- `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `dev clearbooks`), so far only the start screen and icon. No `INTERNET` permission.
 - Later `apps/clearpods` (`eu.clearpods.app`).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
 - `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
