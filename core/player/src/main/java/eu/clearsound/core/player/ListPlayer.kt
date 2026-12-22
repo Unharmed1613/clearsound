@@ -6,6 +6,7 @@ import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -154,10 +155,8 @@ class ListPlayer(
 fun Player.mediaIds(): List<String> = (0 until mediaItemCount).map { getMediaItemAt(it).mediaId }
 
 /** The indices of the list in the order they are really played, shuffled or not. */
-fun Player.playingOrder(): List<Int> {
-    val timeline = currentTimeline
-    val shuffle = shuffleModeEnabled
-    return generateSequence(timeline.getFirstWindowIndex(shuffle)) {
-        timeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle)
-    }.takeWhile { it != C.INDEX_UNSET }.toList()
-}
+fun Player.playingOrder(): List<Int> = currentTimeline.playingOrder(shuffleModeEnabled)
+
+fun Timeline.playingOrder(shuffle: Boolean): List<Int> =
+    generateSequence(getFirstWindowIndex(shuffle)) { getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle) }
+        .takeWhile { it != C.INDEX_UNSET }.toList()

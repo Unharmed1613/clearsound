@@ -1,0 +1,176 @@
+package eu.clearsound.core.player
+
+import android.content.Context
+import androidx.media3.common.Player
+import androidx.media3.test.utils.FakeClock
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ServiceController
+
+@RunWith(RobolectricTestRunner::class)
+class PlayerConnectionTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private lateinit var running: ServiceController<TestService>
+    private lateinit var service: TestService
+    private lateinit var connection: PlayerConnection
+
+    @Before fun start() {
+        TestService.source = FakeSource()
+        TestService.tracks = FakeTracks(seconds = 3_600)
+        TestService.clock = FakeClock(false)
+        PlaybackStore(context.noBackupFilesDir).clear()
+        running = Robolectric.buildService(TestService::class.java).create()
+        service = running.get()
+        connection = PlayerConnection(context, scope) { service.sessions.single().token }
+    }
+
+    @After fun stop() {
+        connection.release()
+        scope.cancel()
+        running.destroy()
+    }
+
+    private val state get() = connection.state.value
+
+    /** Connected, with [ids] playing. */
+    private fun playing(vararg ids: Long, start: Int = 0) {
+        connection.connect()
+        connection.play(PlayRequest(ids.toList(), start))
+        waitUntil { service.exo.isPlaying && state.isPlaying && state.current?.id == ids[start] }
+    }
+
+    @Test fun noListMeansNoCurrentTitle() {
+        connection.connect()
+        connection.togglePlay()
+        waitUntil { service.sessions.single().connectedControllers.isNotEmpty() }
+        assertNull(state.current)
+        assertFalse(state.isPlaying)
+    }
+
+    @Test fun showsTheCurrentTitle() {
+        playing(1, 2, start = 1)
+        assertEquals("Title 2" to "Artist 2", state.current!!.let { it.title to it.artist })
+        assertEquals(1, state.currentIndex)
+        assertFalse(state.hasNext)
+        connection.previous()
+        waitUntil { state.current?.id == 1L && state.hasNext }
+    }
+
+    @Test fun queueFollowsTheShuffledOrder() {
+        playing(1, 2, 3, 4, 5, start = 2)
+        waitUntil { connection.queue.value.map { it.id } == listOf(1L, 2L, 3L, 4L, 5L) }
+        connection.setShuffle(true)
+        waitUntil { state.shuffle && connection.queue.value.firstOrNull()?.id == 3L }
+        waitUntil { connection.queue.value.map { it.index } == service.exo.playingOrder() }
+        val third = connection.queue.value[2]
+        assertEquals("Title ${third.id}", third.title)
+        connection.jumpTo(third.index)
+        waitUntil { state.current?.id == third.id }
+    }
+
+    @Test fun cycleRepeatGoesOffListOne() {
+        playing(1)
+        val seen = (1..3).map {
+            val before = state.repeat
+            connection.cycleRepeat()
+            waitUntil { state.repeat != before }
+            state.repeat
+        }
+        assertEquals(listOf(Repeat.LIST, Repeat.ONE, Repeat.OFF), seen)
+        waitUntil { service.exo.repeatMode == Player.REPEAT_MODE_OFF }
+    }
+
+    @Test fun commandsBeforeTheConnectionAreKept() {
+        connection.play(PlayRequest(listOf(1, 2), 0))
+        connection.play(PlayRequest(listOf(5, 6), 1))
+        connection.setShuffle(true)
+        connection.connect()
+        waitUntil { service.exo.isPlaying && service.exo.shuffleModeEnabled }
+        assertEquals(listOf("5", "6"), service.exo.mediaIds())
+        assertEquals("6", service.exo.currentMediaItem!!.mediaId)
+    }
+
+    @Test fun playRequestCanSwitchShuffle() {
+        connection.connect()
+        connection.play(PlayRequest(listOf(1, 2, 3), 1, shuffle = true))
+        waitUntil { service.exo.isPlaying && service.exo.shuffleModeEnabled }
+        assertEquals(1, service.exo.playingOrder().first())
+        connection.play(PlayRequest(listOf(4, 5, 6), 0, shuffle = false))
+        waitUntil { service.exo.mediaIds() == listOf("4", "5", "6") && !service.exo.shuffleModeEnabled }
+    }
+
+    @Test fun seekAndPause() {
+        playing(1)
+        connection.seekTo(60_000)
+        waitUntil { service.exo.currentPosition >= 60_000 && connection.positionMs() >= 60_000 }
+        connection.togglePlay()
+        waitUntil { !service.exo.playWhenReady && !state.isPlaying }
+    }
+
+    /** Until the title is loaded nobody knows how long it is. */
+    @Test fun unknownDurationIsNull() {
+        PlaybackStore(context.noBackupFilesDir).saveList(SavedPlayback(listOf(1), null, 0, 0, false, Player.REPEAT_MODE_OFF))
+        running.destroy()
+        running = Robolectric.buildService(TestService::class.java).create()
+        service = running.get()
+        connection.connect()
+        waitUntil { state.current != null }
+        assertNull(state.current!!.durationMs)
+        connection.togglePlay()
+        waitUntil { state.current!!.durationMs == 3_600_000L }
+    }
+
+    @Test fun pressingPlayWhilePausedByErrorTriesAgain() {
+        TestService.tracks.broken += 1
+        val seen = mutableListOf<String>()
+        scope.launch { connection.unplayable.collect { seen += it } }
+        connection.connect()
+        connection.play(PlayRequest(listOf(1), 0))
+        waitUntil { seen == listOf("Title 1") && !state.isPlaying }
+        TestService.tracks.broken.clear()
+        connection.togglePlay()
+        waitUntil { service.exo.isPlaying && state.isPlaying }
+    }
+
+    @Test fun releasedConnectionLetsThePausedServiceEnd() {
+        playing(1, 2)
+        val withApp = service.sessions.single().connectedControllers.size
+        connection.release()
+        waitUntil { service.sessions.single().connectedControllers.size == withApp - 1 }
+        assertEquals("keeps its last value", 1L, state.current?.id)
+    }
+
+    @Test fun connectingAgainShowsTheCurrentState() {
+        playing(1, 2)
+        connection.release()
+        service.exo.seekToNext()
+        connection.connect()
+        waitUntil { state.current?.id == 2L }
+        assertTrue(state.isPlaying)
+    }
+
+    /** The controller guesses ahead with bare ids; the screens must not show an empty title. */
+    @Test fun neverShowsATitleWithoutAName() {
+        playing(1, 2)
+        val names = mutableListOf<String?>()
+        scope.launch { connection.state.collect { names += it.current?.title } }
+        connection.play(PlayRequest(listOf(5, 6), 0))
+        waitUntil { state.current?.id == 5L }
+        assertEquals(setOf("Title 1", "Title 5"), names.toSet())
+    }
+}

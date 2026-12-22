@@ -101,18 +101,6 @@ class PlaybackServiceTest {
 
     private fun start(): TestService = Robolectric.buildService(TestService::class.java).create().also { running = it }.get()
 
-    /** Lets the player's clock run in small steps until [condition] holds. */
-    private fun waitUntil(condition: () -> Boolean) {
-        val limit = System.nanoTime() + 5_000_000_000
-        while (true) {
-            idle()
-            if (condition()) return
-            check(System.nanoTime() < limit) { "Waited in vain" }
-            TestService.clock.advanceTime(10)
-            Thread.sleep(1)
-        }
-    }
-
     private fun <T> ListenableFuture<T>.await(): T {
         waitUntil { this.isDone }
         return Futures.getDone(this)
