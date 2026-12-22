@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">clearpods</string>
+    <string name="no_podcasts">No podcasts yet</string>
+</resources>

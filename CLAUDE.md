@@ -11,6 +11,7 @@ Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to 
 .\gradlew.bat test
 .\gradlew.bat :apps:clearsound:installDebug
 .\gradlew.bat :apps:clearbooks:assembleDebug
+.\gradlew.bat :apps:clearpods:assembleDebug
 ```
 
 If a test run dies with "Unable to establish loopback connection", Java cannot create its socket in the temp folder. Point it to a short, existing folder for that call: `$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\localuser\.gradle\sock"`.
@@ -25,7 +26,7 @@ Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install 
 
 - `apps/clearsound`: the clearsound app (`eu.clearsound.app`).
 - `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `dev clearbooks`), so far only the start screen and icon. No `INTERNET` permission.
-- Later `apps/clearpods` (`eu.clearpods.app`).
+- `apps/clearpods`: the clearpods app (`eu.clearpods.app`, debug label `dev clearpods`), so far only the start screen and icon.
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
 - `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
 - `core/library`: the library. The apps only use `Library.repository(context)` (`LibraryRepository`, `LibraryViews`). Inside: `tags` (TagLib behind `TagReader`), `rules` (pure functions: names, artists, albums, folders), `db` (Room, schema in `schemas/`), `scan` (`Scanner`, `ScanWorker`, SAF listing).
