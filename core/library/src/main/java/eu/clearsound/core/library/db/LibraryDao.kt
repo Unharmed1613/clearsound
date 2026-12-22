@@ -7,6 +7,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import eu.clearsound.core.library.rules.nameKey
 import eu.clearsound.core.library.rules.searchKey
+import kotlinx.coroutines.flow.Flow
 
 /** SQLite on old Android versions takes at most 999 values in one statement. */
 private const val MAX_IDS = 900
@@ -24,6 +25,9 @@ abstract class LibraryDao {
     @Update abstract suspend fun updateFolder(folder: MusicFolder)
     @Query("SELECT * FROM music_folder ORDER BY id") abstract suspend fun allFolders(): List<MusicFolder>
     @Query("SELECT * FROM music_folder WHERE id = :id") abstract suspend fun folder(id: Long): MusicFolder?
+
+    @Query("SELECT * FROM music_folder ORDER BY id") abstract fun watchFolders(): Flow<List<MusicFolder>>
+    @Query("UPDATE music_folder SET fullScanRequestedAt = :at") abstract suspend fun requestFullScan(at: Long)
 
     /** Keeps a full scan that was requested while this one was running. */
     @Query(

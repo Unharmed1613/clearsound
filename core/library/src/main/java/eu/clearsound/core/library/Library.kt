@@ -1,0 +1,27 @@
+package eu.clearsound.core.library
+
+import android.content.Context
+import androidx.room.Room
+import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.scan.SafFolderSource
+import eu.clearsound.core.library.scan.Scanner
+import eu.clearsound.core.library.tags.TagLibReader
+
+/** The one library of the process. */
+object Library {
+    @Volatile private var database: LibraryDatabase? = null
+    @Volatile private var repository: LibraryRepository? = null
+
+    fun repository(context: Context): LibraryRepository = repository ?: synchronized(this) {
+        repository ?: RoomLibraryRepository(context.applicationContext, database(context), System::currentTimeMillis)
+            .also { repository = it }
+    }
+
+    internal fun scanner(context: Context): Scanner =
+        Scanner(database(context).dao(), SafFolderSource(context), TagLibReader(context), System::currentTimeMillis)
+
+    private fun database(context: Context): LibraryDatabase = database ?: synchronized(this) {
+        database ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "library.db").build()
+            .also { database = it }
+    }
+}
