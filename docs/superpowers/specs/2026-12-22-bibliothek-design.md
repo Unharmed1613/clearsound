@@ -101,7 +101,7 @@ Erster Start                 Interpreten                  Interpret
 |  Noch keine Musikordner|   | 120 von 800 gelesen    |   | Alben                  |
 |  Wähle den Ordner, in  |   |------------------------|   | [#] Album 1      2019  |
 |  dem deine Musik liegt.|   | A             3 Alben  |   | [#] Album 2      2022  |
-|  [Musikordner wählen]  |   | B       1 Album, 2 auf |   | Auch auf               |
+|  [Musikordner wählen]  |   | B       1 Album, 2 auf |   | Titel auf anderen Alben|
 |                        |   |         anderen        |   | Song X       A, Album 3|
 |                        |   |------------------------|   |                        |
 |                        |   | Interpr. | Alben | Ordn.|  |                        |
@@ -116,7 +116,7 @@ Alben                        Ordner                       Suche
 +------------------------+   +------------------------+   +------------------------+
 ```
 
-- „Alben“ beim Interpreten sind die, bei denen er Album-Interpret ist oder die ohne Album-Interpret ganz von ihm stammen. „Auch auf“ zeigt seine übrigen Titel (V).
+- „Alben“ beim Interpreten sind die, bei denen er Album-Interpret ist oder die ohne Album-Interpret ganz von ihm stammen. „Titel auf anderen Alben“ zeigt seine übrigen Titel (V).
 - Album: Cover, Titel, Interpret, Jahr, Titelliste mit Dauer.
 - Sortiert wird nach den Regeln der eingestellten Sprache; Artikel wie „The“ zählen mit (V).
 - Suche ab dem ersten Zeichen über Interpreten, Alben und Titel. Jedes Wort muss vorkommen, Akzente und Großschreibung sind egal (V).

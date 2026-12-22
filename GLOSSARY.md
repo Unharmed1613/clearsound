@@ -29,7 +29,7 @@ Wer an einem **Titel** beteiligt ist, auch als Gast („feat.“) oder auf einem
 _Avoid_: Künstler, Band
 
 **Album-Interpret** (`albumArtist`):
-Der **Interpret**, unter dem ein **Album** einsortiert ist. Auf Alben anderer erscheint ein Interpret unter „Auch auf“.
+Der **Interpret**, unter dem ein **Album** einsortiert ist. Auf Alben anderer erscheint ein Interpret unter „Titel auf anderen Alben“.
 
 **Sampler** (`isVarious`):
 Ein **Album** mit Titeln verschiedener Interpreten ohne gemeinsamen **Album-Interpreten**; angezeigt als „Verschiedene Interpreten“.
@@ -44,7 +44,7 @@ Ein **Titel** mit Herz. Alle Favoriten bilden eine automatische Liste.
 ## Wiedergabe
 
 **Laufende Liste** (`Queue`):
-Die **Titel**, die gerade nacheinander gespielt werden, z. B. ein Album. Bearbeiten (als Nächstes einreihen, umsortieren) kommt nach dem MVP.
+Die **Titel**, die gerade nacheinander gespielt werden, z. B. ein Album. Sie liegt im Player, nicht in der **Bibliothek**. Bearbeiten (als Nächstes einreihen, umsortieren) kommt nach dem MVP.
 _Avoid_: Playlist (das ist eine gespeicherte Liste)
 
 **Playlist** (`Playlist`):
