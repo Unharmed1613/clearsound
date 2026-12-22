@@ -26,7 +26,7 @@ Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install 
 
 - `apps/clearsound`: the clearsound app (`eu.clearsound.app`).
 - `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `dev clearbooks`), so far only the start screen and icon. No `INTERNET` permission.
-- `apps/clearpods`: the clearpods app (`eu.clearpods.app`, debug label `dev clearpods`), so far only the start screen and icon.
+- `apps/clearpods`: the clearpods app (`eu.clearpods.app`, debug label `dev clearpods`), so far only the start screen and icon. Finished icon files: `docs/clearpods` (copies; the originals are made in the project folder).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
 - `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
 - `core/library`: the library. The apps only use `Library.repository(context)` (`LibraryRepository`, `LibraryViews`). Inside: `tags` (TagLib behind `TagReader`), `rules` (pure functions: names, artists, albums, folders), `db` (Room, schema in `schemas/`), `scan` (`Scanner`, `ScanWorker`, SAF listing).
