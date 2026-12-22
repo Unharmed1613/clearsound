@@ -33,6 +33,10 @@ class ListPlayer(
     /** The next list, if it is this one, gets this order instead of a new one. */
     private var expected: Pair<List<String>, List<Int>>? = null
 
+    /** What was chosen here counts more than what was saved. */
+    private var shuffleChosen = false
+    private var repeatChosen = false
+
     init {
         exo.setShuffleOrder(FixedShuffleOrder(emptyList()))
         exo.addListener(object : Player.Listener {
@@ -54,16 +58,20 @@ class ListPlayer(
         items: List<MediaItem>, order: List<Int>?, index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int,
     ) {
         exo.playWhenReady = false
-        replaceList(order) { exo.setMediaItems(items, index, positionMs) }
-        exo.shuffleModeEnabled = shuffle
-        exo.repeatMode = repeatMode
+        restoreModes(shuffle, repeatMode)
+        replaceList(order.takeIf { exo.shuffleModeEnabled }) { exo.setMediaItems(items, index, positionMs) }
+    }
+
+    /** Shuffle and repeat outlast the list they were saved with. */
+    fun restoreModes(shuffle: Boolean, repeatMode: Int) {
+        if (!shuffleChosen) exo.shuffleModeEnabled = shuffle
+        if (!repeatChosen) exo.repeatMode = repeatMode
     }
 
     /** Before the session puts [items] back itself: keeps their order, shuffle and repeat. */
     fun expect(items: List<MediaItem>, order: List<Int>?, shuffle: Boolean, repeatMode: Int) {
-        expected = order?.let { items.map(MediaItem::mediaId) to it }
-        exo.shuffleModeEnabled = shuffle
-        exo.repeatMode = repeatMode
+        restoreModes(shuffle, repeatMode)
+        expected = order?.takeIf { exo.shuffleModeEnabled }?.let { items.map(MediaItem::mediaId) to it }
     }
 
     override fun setMediaItems(items: List<MediaItem>) = replaceList { exo.setMediaItems(items) }
@@ -85,7 +93,13 @@ class ListPlayer(
         exo.setShuffleOrder(FixedShuffleOrder(new))
     }
 
+    override fun setRepeatMode(repeatMode: Int) {
+        repeatChosen = true
+        exo.repeatMode = repeatMode
+    }
+
     override fun setShuffleModeEnabled(enabled: Boolean) {
+        shuffleChosen = true
         if (enabled && !exo.shuffleModeEnabled) exo.setShuffleOrder(FixedShuffleOrder(shuffledFromCurrent()))
         exo.shuffleModeEnabled = enabled
     }

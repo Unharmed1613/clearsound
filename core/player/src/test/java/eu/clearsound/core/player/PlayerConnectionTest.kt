@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeClock
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -162,6 +163,39 @@ class PlayerConnectionTest {
         connection.connect()
         waitUntil { state.current?.id == 2L }
         assertTrue(state.isPlaying)
+    }
+
+    /** Turning the phone may start the service anew; the open player must not close for that. */
+    @Test fun keepsTheTitleWhileANewServiceLoadsTheList() {
+        playing(1, 2)
+        connection.togglePlay()
+        waitUntil { !state.isPlaying && service.store.load() != null }
+        connection.release()
+        running.destroy()
+        val loading = CompletableDeferred<Unit>()
+        TestService.source.held[1] = loading
+        running = Robolectric.buildService(TestService::class.java).create()
+        service = running.get()
+        val seen = mutableListOf<Long?>()
+        scope.launch { connection.state.collect { seen += it.current?.id } }
+        val own = service.sessions.single().connectedControllers.size
+        connection.connect()
+        waitUntil { service.sessions.single().connectedControllers.size > own }
+        repeat(20) { waitUntil { true }; Thread.sleep(5) }
+        loading.complete(Unit)
+        waitUntil { service.exo.mediaItemCount == 2 }
+        repeat(20) { waitUntil { true }; Thread.sleep(5) }
+        assertEquals(setOf<Long?>(1L), seen.toSet())
+    }
+
+    /** Music never starts just because the app is opened. */
+    @Test fun leavingBeforeTheConnectionStandsForgetsTheTap() {
+        connection.connect()
+        connection.play(PlayRequest(listOf(1, 2), 0))
+        connection.release()
+        connection.connect()
+        repeat(40) { waitUntil { true }; Thread.sleep(5) }
+        assertEquals(0, service.exo.mediaItemCount)
     }
 
     /** The controller guesses ahead with bare ids; the screens must not show an empty title. */

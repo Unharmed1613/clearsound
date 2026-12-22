@@ -67,8 +67,9 @@ class PlayerConnection(
         val connected = try {
             Futures.getDone(future)
         } catch (_: ExecutionException) {
-            // The next command tries again.
+            // The next command tries again, without the old ones.
             connecting = null
+            waiting.clear()
             return
         }
         controller = connected
@@ -80,9 +81,14 @@ class PlayerConnection(
         commands.forEach { it(connected) }
     }
 
-    /** The app is no longer visible. Only without a connection can a paused service end; the state keeps its last value. */
-    fun release() {
+    /**
+     * The app is no longer visible. Only without a connection can a paused service end; the state
+     * keeps its last value. Unless the screen only [restarts], commands still waiting are dropped,
+     * so that no music starts when the app is opened later.
+     */
+    fun release(restarts: Boolean = false) {
         visible = false
+        if (!restarts) waiting.clear()
         lastPositionMs = positionMs()
         controller = null
         connecting?.let(MediaController::releaseFuture)
@@ -126,7 +132,11 @@ class PlayerConnection(
         if (visible) connect()
     }
 
+    /** A service that just started has no list yet, which does not mean that there is none. */
+    private fun MediaController.isStillLoading() = mediaItemCount == 0 && !sessionExtras.getBoolean(RESTORED)
+
     private fun update(c: MediaController) {
+        if (c.isStillLoading()) return
         val item = c.currentMediaItem
         // Right after a tap the controller only knows the ids; the titles follow from the service.
         if (item != null && item.mediaMetadata.title == null) return
@@ -152,6 +162,7 @@ class PlayerConnection(
 
     /** The list may have thousands of titles, so it is read aside and only when it changes. */
     private fun readQueue(c: MediaController) {
+        if (c.isStillLoading()) return
         readingQueue?.cancel()
         val timeline = c.currentTimeline
         val shuffle = c.shuffleModeEnabled
@@ -200,6 +211,12 @@ class PlayerConnection(
         ): ListenableFuture<SessionResult> {
             if (command.customAction == UNPLAYABLE) mutableUnplayable.tryEmit(args.getString(UNPLAYABLE_TITLE).orEmpty())
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+            if (this@PlayerConnection.controller !== controller) return
+            update(controller)
+            readQueue(controller)
         }
 
         /** The service ended on its own. The next command starts it again. */

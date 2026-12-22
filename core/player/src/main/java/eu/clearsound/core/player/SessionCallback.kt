@@ -27,12 +27,15 @@ internal class SessionCallback(
     private val scope: CoroutineScope,
     private val source: TrackSource,
     private val player: ListPlayer,
+    private val savedModes: suspend () -> Unit,
     private val resumable: suspend () -> Resumable?,
 ) : MediaLibrarySession.Callback {
 
     override fun onSetMediaItems(
         session: MediaSession, controller: ControllerInfo, items: List<MediaItem>, startIndex: Int, startPositionMs: Long,
     ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
+        // A new list keeps shuffle and repeat, also right after the start.
+        savedModes()
         val fromTree = items.singleOrNull()?.let { source.listFor(it.mediaId) }
         val request = fromTree ?: PlayRequest(items.mapNotNull { it.mediaId.toLongOrNull() }, startIndex)
         val found = if (request.ids.isEmpty()) emptyList() else source.items(request.ids)

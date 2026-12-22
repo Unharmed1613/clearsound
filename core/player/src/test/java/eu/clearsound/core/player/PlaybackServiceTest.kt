@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
+import android.view.KeyEvent
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -100,6 +101,9 @@ class PlaybackServiceTest {
     }
 
     private fun start(): TestService = Robolectric.buildService(TestService::class.java).create().also { running = it }.get()
+
+    /** Read by the service itself: Windows cannot replace a file that somebody else has open. */
+    private fun kept() = running!!.get().store.load()
 
     private fun <T> ListenableFuture<T>.await(): T {
         waitUntil { this.isDone }
@@ -196,6 +200,57 @@ class PlaybackServiceTest {
         assertEquals(listOf(1, 2), service.exo.ids())
     }
 
+    @Test fun tapKeepsTheSavedShuffleAndRepeat() {
+        store.saveList(saved)
+        TestService.source.held[4] = CompletableDeferred()
+        val service = start()
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        assertTrue(service.exo.shuffleModeEnabled)
+        assertEquals(Player.REPEAT_MODE_ALL, service.exo.repeatMode)
+    }
+
+    @Test fun chosenShuffleIsNotUndoneByTheSavedList() {
+        store.saveList(SavedPlayback(listOf(4, 5, 6), null, 0, 0, false, Player.REPEAT_MODE_OFF))
+        TestService.source.held[4] = CompletableDeferred()
+        TestService.source.held[1] = CompletableDeferred()
+        val service = start()
+        val controller = connect(service)
+        controller.shuffleModeEnabled = true
+        controller.tap(1, 2, 3)
+        idle(100)
+        TestService.source.held.getValue(4).complete(Unit)
+        waitUntil { service.exo.ids() == listOf(4, 5, 6) }
+        TestService.source.held.getValue(1).complete(Unit)
+        waitUntil { service.exo.ids() == listOf(1, 2, 3) }
+        assertTrue(service.exo.shuffleModeEnabled)
+    }
+
+    @Test fun playDoesNotBringBackAnOlderList() {
+        store.saveList(saved)
+        val service = start()
+        val controller = connect(service)
+        waitUntil { service.exo.mediaItemCount == 4 }
+        controller.tap(1, 2)
+        waitUntil { service.exo.isPlaying && kept()?.ids == listOf(1L, 2L) }
+        TestService.source.gone.value = setOf(1, 2)
+        waitUntil { controller.mediaItemCount == 0 && kept() == null }
+        controller.play()
+        repeat(20) { idle(20); Thread.sleep(5) }
+        assertEquals(0, service.exo.mediaItemCount)
+    }
+
+    /** Otherwise Android ends the whole process, see MediaButtonTest. */
+    @Test fun headphoneKeyWithNothingToContinueEndsTheService() {
+        val service = start()
+        val key = Intent(Intent.ACTION_MEDIA_BUTTON)
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
+        service.onStartCommand(key, 0, 1)
+        waitUntil { shadowOf(service).isStoppedBySelf }
+        assertTrue("was in the foreground", shadowOf(service).lastForegroundNotificationId != 0)
+        assertTrue("and left it", shadowOf(service).isForegroundStopped)
+    }
+
     @Test fun lastOfTwoQuickTapsWins() {
         TestService.source.held[1] = CompletableDeferred()
         val service = start()
@@ -213,19 +268,19 @@ class PlaybackServiceTest {
         val service = start()
         val controller = connect(service)
         controller.tap(1, 2, 3)
-        waitUntil { store.load()?.ids == listOf(1L, 2L, 3L) && service.exo.isPlaying }
+        waitUntil { kept()?.ids == listOf(1L, 2L, 3L) && service.exo.isPlaying }
         controller.seekTo(1, 4_000)
-        waitUntil { store.load()!!.let { it.index == 1 && it.positionMs in 4_000..6_000 } }
+        waitUntil { kept()!!.let { it.index == 1 && it.positionMs in 4_000..6_000 } }
         controller.seekToNext()
-        waitUntil { store.load()!!.let { it.index == 2 && it.positionMs in 0..2_000 } }
+        waitUntil { kept()!!.let { it.index == 2 && it.positionMs in 0..2_000 } }
         waitUntil { service.exo.isPlaying }
         waitUntil { service.exo.currentPosition >= 3_000 }
-        assertTrue(store.load()!!.positionMs < 3_000)
+        assertTrue(kept()!!.positionMs < 3_000)
         idle(10_000)
-        waitUntil { store.load()!!.positionMs >= 3_000 }
+        waitUntil { kept()!!.positionMs >= 3_000 }
         waitUntil { service.exo.currentPosition >= 5_000 }
         controller.pause()
-        waitUntil { store.load()!!.positionMs >= 5_000 }
+        waitUntil { kept()!!.positionMs >= 5_000 }
     }
 
     @Test fun doesNotSaveDuringAnErrorStreakAndNamesTheBrokenTitles() {
@@ -236,7 +291,7 @@ class PlaybackServiceTest {
         waitUntil { unplayable.size == 2 && !service.exo.playWhenReady }
         idle(200)
         assertEquals(listOf("Title 2", "Title 3"), unplayable)
-        assertEquals(0, store.load()!!.index)
+        assertEquals(0, kept()!!.index)
     }
 
     @Test fun afterTheEndTheListIsSavedFromItsStart() {
@@ -245,7 +300,7 @@ class PlaybackServiceTest {
         val controller = connect(service)
         controller.tap(1, 2, start = 1)
         waitUntil { service.exo.playbackState == Player.STATE_ENDED }
-        waitUntil { store.load()?.let { it.index == 0 && it.positionMs == 0L } == true }
+        waitUntil { kept()?.let { it.index == 0 && it.positionMs == 0L } == true }
     }
 
     @Test fun removedCurrentTitleGivesWayToTheNext() {
@@ -255,7 +310,7 @@ class PlaybackServiceTest {
         TestService.source.gone.value = setOf(1, 2, 4)
         waitUntil { service.exo.ids() == listOf(3) }
         assertTrue(service.exo.playWhenReady)
-        waitUntil { store.load()?.ids == listOf(3L) }
+        waitUntil { kept()?.ids == listOf(3L) }
     }
 
     @Test fun removedLastTitleStopsThePlayer() {
@@ -271,11 +326,11 @@ class PlaybackServiceTest {
     @Test fun nothingIsLeftWhenAllTitlesAreRemoved() {
         val service = start()
         connect(service).tap(1, 2)
-        waitUntil { service.exo.isPlaying && store.load() != null }
+        waitUntil { service.exo.isPlaying && kept() != null }
         TestService.source.gone.value = setOf(1, 2)
-        waitUntil { service.exo.mediaItemCount == 0 && store.load() == null }
+        waitUntil { service.exo.mediaItemCount == 0 && kept() == null }
         idle(200)
-        assertNull(store.load())
+        assertNull(kept())
     }
 
     @Test fun swipingAwayStopsOnlyWhenPaused() {
@@ -290,7 +345,7 @@ class PlaybackServiceTest {
         waitUntil { !service.exo.playWhenReady }
         service.onTaskRemoved(null)
         assertTrue(shadowOf(service).isStoppedBySelf)
-        waitUntil { store.load()!!.let { it.index == 1 && it.positionMs in 1_234..3_000 } }
+        waitUntil { kept()!!.let { it.index == 1 && it.positionMs in 1_234..3_000 } }
     }
 
     @Test fun unpluggingHeadphonesPauses() {

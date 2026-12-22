@@ -28,7 +28,7 @@ private val FILES = listOf(
 /** Generated tones of one second. Their addresses must be resolved, like those of the library. */
 class AssetPlaybackService : PlaybackService() {
     override fun trackSource() = object : TrackSource {
-        override suspend fun items(ids: List<Long>) = ids.map { id ->
+        override suspend fun items(ids: List<Long>) = ids.filter { it in FILES.indices }.map { id ->
             MediaItem.Builder().setMediaId("$id").setUri("test-track:$id").setMediaMetadata(
                 MediaMetadata.Builder().setTitle(FILES[id.toInt()]).setIsBrowsable(false).setIsPlayable(true).build(),
             ).build()

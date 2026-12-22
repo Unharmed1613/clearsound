@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        app.player.release()
+        app.player.release(restarts = isChangingConfigurations)
         super.onStop()
     }
 }

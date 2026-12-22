@@ -2,10 +2,16 @@ package eu.clearsound.core.player
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -19,6 +25,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
@@ -40,10 +47,16 @@ import kotlinx.coroutines.withContext
 internal const val UNPLAYABLE = "eu.clearsound.core.player.UNPLAYABLE"
 internal const val UNPLAYABLE_TITLE = "title"
 
+/** Session extra: the saved list has been put back. Before that, an empty player means nothing. */
+internal const val RESTORED = "eu.clearsound.core.player.RESTORED"
+
+private const val NOTHING_TO_PLAY_ID = 1002
+
 private const val SAVE_EVERY_MS = 10_000L
 
 /** One after the other, and to the end even if the service is gone by then. */
-private val writer = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
+private val disk = Dispatchers.IO.limitedParallelism(1)
+private val writer = CoroutineScope(disk)
 
 /**
  * The one player of an app. Notification, lock screen, Bluetooth keys and later Android Auto
@@ -56,8 +69,9 @@ open class PlaybackService : MediaLibraryService() {
     private lateinit var player: ListPlayer
     private lateinit var session: MediaLibrarySession
     private lateinit var source: TrackSource
-    private lateinit var resumable: Deferred<Resumable?>
-    private val store by lazy { PlaybackStore(noBackupFilesDir) }
+    private lateinit var savedModes: Job
+    private var loading: Deferred<Resumable?>? = null
+    internal val store by lazy { PlaybackStore(noBackupFilesDir) }
     private var watchingRemovals: Job? = null
     private var savingRegularly: Job? = null
 
@@ -86,20 +100,50 @@ open class PlaybackService : MediaLibraryService() {
             setWakeMode(C.WAKE_MODE_LOCAL)
         }
         player = ListPlayer(exo, onUnplayable = ::tellUnplayable)
-        resumable = scope.async { loadSaved() }
-        session = MediaLibrarySession.Builder(this, player, SessionCallback(scope, source, player, resumable::await))
+        savedModes = scope.launch {
+            withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
+        }
+        session = MediaLibrarySession.Builder(this, player, SessionCallback(scope, source, player, savedModes::join, ::resumable))
             .setBitmapLoader(CacheBitmapLoader(Covers()))
             .apply { openApp()?.let(::setSessionActivity) }
             .build()
         addSession(session)
         player.addListener(Saver())
         scope.launch {
-            val (saved, items) = resumable.await() ?: return@launch
+            val found = resumable()
             // Whatever was tapped in the meantime wins.
-            if (player.mediaItemCount == 0) {
+            if (found != null && player.mediaItemCount == 0) {
+                val (saved, items) = found
                 player.restore(items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode)
             }
+            session.setSessionExtras(Bundle().apply { putBoolean(RESTORED, true) })
         }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val result = super.onStartCommand(intent, flags, startId)
+        if (intent?.action == Intent.ACTION_MEDIA_BUTTON) {
+            scope.launch { if (resumable() == null && player.mediaItemCount == 0) endWithNothingToPlay(startId) }
+        }
+        return result
+    }
+
+    /**
+     * A headphone key starts this service in the foreground. Without a title Media3 shows no
+     * notification, and Android would end the process for the broken promise. So one comes and goes.
+     */
+    private fun endWithNothingToPlay(startId: Int) {
+        val channel = DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID
+        NotificationManagerCompat.from(this).createNotificationChannel(
+            NotificationChannelCompat.Builder(channel, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName(getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID)).build(),
+        )
+        val notification = NotificationCompat.Builder(this, channel)
+            .setSmallIcon(androidx.media3.session.R.drawable.media3_notification_small_icon).setSilent(true).build()
+        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+        ServiceCompat.startForeground(this, NOTHING_TO_PLAY_ID, notification, type)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
@@ -131,8 +175,12 @@ open class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Reads anew each time, because the list may have changed, but never twice at once. */
+    private suspend fun resumable(): Resumable? =
+        (loading?.takeIf { it.isActive } ?: scope.async { loadSaved() }.also { loading = it }).await()
+
     private suspend fun loadSaved(): Resumable? {
-        val saved = withContext(Dispatchers.IO) { store.load() } ?: return null
+        val saved = withContext(disk) { store.load() } ?: return null
         val items = source.items(saved.ids).associateBy { it.mediaId }
         val left = saved.keepOnly(saved.ids.filterTo(HashSet()) { it.toString() in items }) ?: return null
         return Resumable(left, left.ids.map { items.getValue(it.toString()) })
