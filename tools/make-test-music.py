@@ -1,6 +1,8 @@
 """Creates tagged test music from generated sine tones. No foreign recordings.
 
-Usage: python make-test-music.py <target folder>
+Usage: python make-test-music.py <target folder> [--many 5000]
+--many creates a large collection instead: 200 artists, 10 tracks per album, with guests,
+samplers, CD folders and folder pictures.
 Needs ffmpeg on the PATH and mutagen (install it in a venv outside the repository).
 """
 import argparse
@@ -111,12 +113,47 @@ def base_set(target: Path) -> None:
     (target / "broken.flac").write_bytes(random.Random(1).randbytes(4096))
 
 
+def many(target: Path, count: int) -> None:
+    kinds = ("mp3", "flac", "ogg", "opus", "m4a")
+    target.mkdir(parents=True, exist_ok=True)
+    tones = {}
+    for kind in kinds:
+        path = target / f"tone.{kind}"
+        tone(path)
+        tones[kind] = path.read_bytes()
+        path.unlink()
+    cover = red_png()
+    for number in range(count):
+        album, track = number // 10, number % 10 + 1
+        artist = f"Artist {album % 200:03d}"
+        sampler, two_discs = album % 10 == 0, album % 7 == 0
+        folder = target / ("Samplers" if sampler else artist) / f"Album {album:03d}"
+        in_folder = album % 3 == 0
+        if two_discs:
+            folder /= f"CD{(track - 1) // 5 + 1}"
+        folder.mkdir(parents=True, exist_ok=True)
+        if in_folder and track == 1:
+            ((folder.parent if two_discs else folder) / "cover.png").write_bytes(cover)
+        kind = kinds[album % len(kinds)]
+        path = folder / f"{track:02d}.{kind}"
+        path.write_bytes(tones[kind])
+        main_artist = f"Artist {number % 200:03d}" if sampler else artist
+        guest = [f"Guest {number % 50:02d}"] if track == 3 else []
+        tag(path, f"Track {number:04d}", [main_artist, *guest], f"Album {album:03d}",
+            album_artist=None if album % 4 else ("Various Artists" if sampler else artist),
+            track=str(track), date=str(1970 + album % 50), genre="Test", cover=None if in_folder else cover)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
+    parser.add_argument("--many", type=int, default=0)
     args = parser.parse_args()
     args.target.mkdir(parents=True, exist_ok=True)
-    base_set(args.target)
+    if args.many:
+        many(args.target, args.many)
+    else:
+        base_set(args.target)
 
 
 if __name__ == "__main__":

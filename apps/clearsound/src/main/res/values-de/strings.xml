@@ -1,4 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="empty_library">Noch keine Musikordner</string>
+    <string name="empty_library_text">Wähle den Ordner, in dem deine Musik liegt.</string>
+    <string name="choose_folder">Musikordner wählen</string>
+    <string name="no_music">Keine Musik gefunden</string>
+    <string name="no_music_text">In deinen Musikordnern liegen keine Audiodateien.</string>
+    <string name="empty_folder">Keine Musik in diesem Ordner</string>
+    <string name="scan_listing">Ordner werden durchsucht …</string>
+    <string name="scan_progress">%1$d von %2$d gelesen</string>
+    <string name="tab_artists">Interpreten</string>
+    <string name="tab_albums">Alben</string>
+    <string name="tab_folders">Ordner</string>
+    <string name="search">Suchen</string>
+    <string name="search_hint">Interpret, Album oder Titel</string>
+    <string name="search_clear">Suche leeren</string>
+    <string name="search_none">Nichts gefunden zu „%1$s“.</string>
+    <string name="tracks">Titel</string>
+    <string name="settings">Einstellungen</string>
+    <string name="back">Zurück</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="next">Weiter</string>
+    <string name="unknown_artist">Unbekannter Interpret</string>
+    <string name="various_artists">Verschiedene Interpreten</string>
+    <string name="unknown_album">Unbekanntes Album</string>
+    <string name="also_on">Auch auf</string>
+    <string name="disc">CD %1$d</string>
+    <string name="music_folders">Musikordner</string>
+    <string name="folder_hint">Android gibt den ganzen Speicher und „Download“ selbst nicht frei. Unterordner gehen, zum Beispiel „Music“.</string>
+    <string name="folder_not_local">Dieser Ordner liegt nicht direkt auf dem Gerät. Wähle ihn über den Gerätespeicher oder die Speicherkarte.</string>
+    <string name="folder_covered">Dieser Ordner gehört schon zu „%1$s“.</string>
+    <string name="folder_replaced">Der neue Ordner umfasst jetzt auch: %1$s</string>
+    <string name="folder_no_picker">Auf diesem Gerät fehlt eine App zum Auswählen von Ordnern.</string>
+    <string name="add_folder">Musikordner hinzufügen</string>
+    <string name="remove_folder">„%1$s“ entfernen</string>
+    <string name="remove_folder_text">„%1$s“ aus der Bibliothek entfernen? Deine Dateien bleiben erhalten.</string>
+    <string name="remove">Entfernen</string>
+    <string name="rescan">Neu einlesen</string>
+    <string name="renew_access">Zugriff erneuern</string>
+    <string name="status_ok">OK, zuletzt gelesen %1$s</string>
+    <string name="status_new">Noch nicht gelesen</string>
+    <string name="status_unreachable">Nicht erreichbar. Die Titel bleiben in der Bibliothek.</string>
+    <string name="status_no_permission">Der Zugriff fehlt. Wähle den Ordner noch einmal.</string>
+    <string name="status_empty">Der Ordner ist leer. „Neu einlesen“ entfernt seine Titel.</string>
+    <string name="info">Info</string>
+    <string name="info_version">Version %1$s</string>
+    <string name="info_rights">© 2026 Timo Genzen. Der Quellcode ist öffentlich einsehbar, aber nicht Open Source.</string>
+    <string name="info_privacy">Keine Werbung, kein Konto. Diese Version baut keine Verbindung ins Internet auf.</string>
+    <string name="info_licenses">Verwendete Bibliotheken</string>
+    <string name="info_source">Quellcode: %1$s</string>
+    <plurals name="albums_count">
+        <item quantity="one">%d Album</item>
+        <item quantity="other">%d Alben</item>
+    </plurals>
+    <plurals name="other_albums_count">
+        <item quantity="one">auf %d anderen Album</item>
+        <item quantity="other">auf %d anderen Alben</item>
+    </plurals>
 </resources>
