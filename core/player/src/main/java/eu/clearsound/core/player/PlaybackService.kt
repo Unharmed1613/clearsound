@@ -1,51 +1,251 @@
 package eu.clearsound.core.player
 
+import android.app.PendingIntent
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.BitmapLoader
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaLibraryService
-import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Tells the app's own screens that a title was skipped; its name is in [UNPLAYABLE_TITLE]. */
+internal const val UNPLAYABLE = "eu.clearsound.core.player.UNPLAYABLE"
+internal const val UNPLAYABLE_TITLE = "title"
+
+private const val SAVE_EVERY_MS = 10_000L
+
+/** One after the other, and to the end even if the service is gone by then. */
+private val writer = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
 
 /**
  * The one player of an app. Notification, lock screen, Bluetooth keys and later Android Auto
- * all talk to this session (ADR 0002). Each app declares it in its own manifest.
+ * all talk to this session (ADR 0002). Each app declares it, or its subclass with a
+ * [trackSource], in its own manifest.
  */
+@OptIn(UnstableApi::class)
 open class PlaybackService : MediaLibraryService() {
-    private var session: MediaLibrarySession? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var player: ListPlayer
+    private lateinit var session: MediaLibrarySession
+    private lateinit var source: TrackSource
+    private lateinit var resumable: Deferred<Resumable?>
+    private val store by lazy { PlaybackStore(noBackupFilesDir) }
+    private var watchingRemovals: Job? = null
+    private var savingRegularly: Job? = null
+
+    /** Where titles, pictures and the browsing tree come from. */
+    protected open fun trackSource(): TrackSource = TrackSource.Empty
+
+    protected open fun buildPlayer(): ExoPlayer = ExoPlayer.Builder(this)
+        // Files on the device do not get better by trying again.
+        .setMediaSourceFactory(DefaultMediaSourceFactory(this).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(0)))
+        .build()
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                /* handleAudioFocus = */ true,
-            )
+        source = trackSource()
+        val exo = buildPlayer().apply {
+            val music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+            setAudioAttributes(music, /* handleAudioFocus = */ true)
             // Pause when headphones are unplugged.
-            .setHandleAudioBecomingNoisy(true)
+            setHandleAudioBecomingNoisy(true)
+            setWakeMode(C.WAKE_MODE_LOCAL)
+        }
+        player = ListPlayer(exo, onUnplayable = ::tellUnplayable)
+        resumable = scope.async { loadSaved() }
+        session = MediaLibrarySession.Builder(this, player, SessionCallback(scope, source, player, resumable::await))
+            .setBitmapLoader(CacheBitmapLoader(Covers()))
+            .apply { openApp()?.let(::setSessionActivity) }
             .build()
-        session = MediaLibrarySession.Builder(this, player, libraryCallback()).build()
+        addSession(session)
+        player.addListener(Saver())
+        scope.launch {
+            val (saved, items) = resumable.await() ?: return@launch
+            // Whatever was tapped in the meantime wins.
+            if (player.mediaItemCount == 0) {
+                player.restore(items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode)
+            }
+        }
     }
 
-    /** The browsable tree for Android Auto and other controllers. Empty until the library exists. */
-    protected open fun libraryCallback(): MediaLibrarySession.Callback = object : MediaLibrarySession.Callback {}
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
-
-    override fun onTaskRemoved(rootIntent: android.content.Intent?) {
-        val player = session?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) stopSelf()
+    /** Music goes on when the app is swiped away; a paused player has no reason to stay. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val playing = player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
+        if (playing) return
+        savePlace()
+        stopSelf()
     }
 
     override fun onDestroy() {
-        session?.run {
-            player.release()
-            release()
-        }
-        session = null
+        savePlace()
+        scope.cancel()
+        session.release()
+        player.release()
         super.onDestroy()
+    }
+
+    private fun openApp(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
+        PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun tellUnplayable(item: MediaItem) {
+        val title = Bundle().apply { putString(UNPLAYABLE_TITLE, item.mediaMetadata.title?.toString().orEmpty()) }
+        session.connectedControllers.filter { it.packageName == packageName }.forEach {
+            session.sendCustomCommand(it, SessionCommand(UNPLAYABLE, Bundle.EMPTY), title)
+        }
+    }
+
+    private suspend fun loadSaved(): Resumable? {
+        val saved = withContext(Dispatchers.IO) { store.load() } ?: return null
+        val items = source.items(saved.ids).associateBy { it.mediaId }
+        val left = saved.keepOnly(saved.ids.filterTo(HashSet()) { it.toString() in items }) ?: return null
+        return Resumable(left, left.ids.map { items.getValue(it.toString()) })
+    }
+
+    // Saving
+
+    private inner class Saver : Player.Listener {
+        private var listChanged = false
+
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) listChanged = true
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            listChanged = true
+        }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (listChanged) {
+                listChanged = false
+                saveList()
+                watchRemovals()
+            } else if (events.containsAny(
+                    Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                )
+            ) {
+                savePlace()
+            }
+            if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) saveRegularly()
+        }
+    }
+
+    private fun snapshot(): SavedPlayback {
+        val order = if (player.shuffleModeEnabled) player.order else null
+        val (index, position) = place(order)
+        return SavedPlayback(player.mediaIds().map(String::toLong), order, index, position, player.shuffleModeEnabled, player.repeatMode)
+    }
+
+    /** After the end of the list, playing begins with its first title. */
+    private fun place(order: List<Int>?): Pair<Int, Long> =
+        if (player.playbackState == Player.STATE_ENDED) (order?.first() ?: 0) to 0L
+        else player.currentMediaItemIndex to player.currentPosition
+
+    private fun saveList() {
+        if (player.mediaItemCount == 0) return
+        val list = snapshot()
+        writer.launch { store.saveList(list) }
+    }
+
+    private fun savePlace() {
+        // A streak of errors must not overwrite the place where it began.
+        if (player.mediaItemCount == 0 || player.inErrorStreak) return
+        val ended = player.playbackState == Player.STATE_ENDED && player.shuffleModeEnabled
+        val (index, position) = place(if (ended) player.order else null)
+        val shuffle = player.shuffleModeEnabled
+        val repeatMode = player.repeatMode
+        writer.launch { store.savePlace(index, position, shuffle, repeatMode) }
+    }
+
+    private fun saveRegularly() {
+        savingRegularly?.cancel()
+        if (!player.isPlaying) return
+        savingRegularly = scope.launch {
+            while (isActive) {
+                delay(SAVE_EVERY_MS)
+                savePlace()
+            }
+        }
+    }
+
+    // Titles of music folders that were taken away
+
+    private fun watchRemovals() {
+        watchingRemovals?.cancel()
+        val ids = player.mediaIds().map(String::toLong)
+        if (ids.isEmpty()) return
+        watchingRemovals = scope.launch {
+            source.removed(ids).collect { gone -> if (gone.isNotEmpty()) remove(gone) }
+        }
+    }
+
+    private fun remove(gone: Set<Long>) {
+        val left = snapshot().let { it.keepOnly(it.ids.toSet() - gone) }
+        if (left == null) {
+            player.stop()
+            player.clearMediaItems()
+            writer.launch { store.clear() }
+            return
+        }
+        val ids = player.mediaIds().map(String::toLong)
+        val current = player.currentMediaItemIndex
+        if (ids[current] in gone) {
+            val target = ids.indexOf(left.ids[left.index])
+            val order = player.order
+            val nothingFollows = order.indexOf(target) < order.indexOf(current)
+            if (nothingFollows && player.repeatMode != Player.REPEAT_MODE_ALL) player.pause()
+            player.seekTo(target, 0)
+        }
+        // From the end, whole stretches at once.
+        var end = ids.size
+        while (end > 0) {
+            if (ids[end - 1] !in gone) {
+                end--
+                continue
+            }
+            var from = end - 1
+            while (from > 0 && ids[from - 1] in gone) from--
+            player.removeMediaItems(from, end)
+            end = from
+        }
+    }
+
+    /** Only this app may read the covers, so the system gets the finished picture. */
+    private inner class Covers : BitmapLoader {
+        private val embedded = DataSourceBitmapLoader.Builder(this@PlaybackService).build()
+
+        override fun supportsMimeType(mimeType: String) = embedded.supportsMimeType(mimeType)
+        override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = embedded.decodeBitmap(data)
+        override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
+            scope.future { source.artwork(uri) ?: throw java.io.FileNotFoundException("No cover") }
     }
 }

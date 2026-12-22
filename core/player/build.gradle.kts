@@ -12,12 +12,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Test classes share nothing, so two processes halve the wait.
+        unitTests.all { it.maxParallelForks = 2 }
+    }
 }
 
 dependencies {
     api(libs.media3.exoplayer)
     api(libs.media3.session)
+    api(libs.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

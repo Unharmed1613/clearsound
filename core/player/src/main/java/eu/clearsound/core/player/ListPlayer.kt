@@ -27,14 +27,10 @@ class ListPlayer(
     val inErrorStreak: Boolean get() = streak.isRunning
 
     /** The indices in the order they are really played. */
-    val order: List<Int>
-        get() {
-            val timeline = exo.currentTimeline
-            val shuffle = exo.shuffleModeEnabled
-            return generateSequence(timeline.getFirstWindowIndex(shuffle)) {
-                timeline.getNextWindowIndex(it, REPEAT_MODE_OFF, shuffle)
-            }.takeWhile { it != C.INDEX_UNSET }.toList()
-        }
+    val order: List<Int> get() = exo.playingOrder()
+
+    /** The next list, if it is this one, gets this order instead of a new one. */
+    private var expected: Pair<List<String>, List<Int>>? = null
 
     init {
         exo.setShuffleOrder(FixedShuffleOrder(emptyList()))
@@ -62,6 +58,13 @@ class ListPlayer(
         exo.repeatMode = repeatMode
     }
 
+    /** Before the session puts [items] back itself: keeps their order, shuffle and repeat. */
+    fun expect(items: List<MediaItem>, order: List<Int>?, shuffle: Boolean, repeatMode: Int) {
+        expected = order?.let { items.map(MediaItem::mediaId) to it }
+        exo.shuffleModeEnabled = shuffle
+        exo.repeatMode = repeatMode
+    }
+
     override fun setMediaItems(items: List<MediaItem>) = replaceList { exo.setMediaItems(items) }
     override fun setMediaItems(items: List<MediaItem>, resetPosition: Boolean) =
         replaceList { exo.setMediaItems(items, resetPosition) }
@@ -75,7 +78,9 @@ class ListPlayer(
     private fun replaceList(order: List<Int>? = null, setItems: () -> Unit) {
         streak.reset()
         setItems()
-        val new = order ?: if (exo.shuffleModeEnabled) shuffledFromCurrent() else return
+        val awaited = expected?.takeIf { (ids, _) -> ids.size == exo.mediaItemCount && ids == exo.mediaIds() }?.second
+        expected = null
+        val new = order ?: awaited ?: if (exo.shuffleModeEnabled) shuffledFromCurrent() else return
         exo.setShuffleOrder(FixedShuffleOrder(new))
     }
 
@@ -144,4 +149,15 @@ class ListPlayer(
 
     /** No sound this device can decode, for example ALAC. The player itself would stay silent without an error. */
     private fun Tracks.isUnplayable() = groups.isNotEmpty() && !isTypeSupported(C.TRACK_TYPE_AUDIO)
+}
+
+fun Player.mediaIds(): List<String> = (0 until mediaItemCount).map { getMediaItemAt(it).mediaId }
+
+/** The indices of the list in the order they are really played, shuffled or not. */
+fun Player.playingOrder(): List<Int> {
+    val timeline = currentTimeline
+    val shuffle = shuffleModeEnabled
+    return generateSequence(timeline.getFirstWindowIndex(shuffle)) {
+        timeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle)
+    }.takeWhile { it != C.INDEX_UNSET }.toList()
 }

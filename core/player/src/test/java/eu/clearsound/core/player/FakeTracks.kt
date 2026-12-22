@@ -13,15 +13,15 @@ import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeTimeline
 import java.io.IOException
 
-/** Titles of ten seconds. Those in [broken] cannot be read, those in [silent] hold nothing to hear. */
-class FakeTracks(vararg broken: Int, private val silent: Set<Int> = emptySet()) : MediaSource.Factory {
+/** Titles of [seconds]. Those in [broken] cannot be read, those in [silent] hold nothing to hear. */
+class FakeTracks(vararg broken: Int, private val silent: Set<Int> = emptySet(), private val seconds: Long = 10) : MediaSource.Factory {
     val broken = broken.toMutableSet()
     var attempts = 0
 
     override fun createMediaSource(item: MediaItem): MediaSource {
         val id = item.mediaId.toInt()
         val timeline = FakeTimeline(
-            FakeTimeline.TimelineWindowDefinition.Builder().setUid(id).setDurationUs(10_000_000)
+            FakeTimeline.TimelineWindowDefinition.Builder().setUid(id).setDurationUs(seconds * 1_000_000)
                 .setWindowPositionInFirstPeriodUs(0).setMediaItem(item).build(),
         )
         val format = if (id in silent) TEXT else ExoPlayerTestRunner.AUDIO_FORMAT
