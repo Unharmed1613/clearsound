@@ -21,3 +21,4 @@ include(":apps:clearbooks")
 // Shared by all apps (ADR 0003).
 include(":core:design")
 include(":core:player")
+include(":core:library")
