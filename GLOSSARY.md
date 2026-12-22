@@ -20,8 +20,19 @@ _Avoid_: Import, Sync
 Ein Stück Musik, meist eine Datei. Später kann eine Datei mit CUE-Sheet mehrere Titel enthalten.
 _Avoid_: Song, Lied, Datei
 
-**Album** (`Album`), **Interpret** (`Artist`):
-Wie in den Tags der Dateien angegeben. Fehlt der Tag, gilt der Ordner als Album.
+**Album** (`Album`):
+**Titel** mit gleichem Album-Tag und gleichem Album-Interpreten. Fehlt der Album-Interpret, gehören nur Titel aus demselben Ordner zusammen (CD-Unterordner zählen zum Ordner darüber). Fehlt der Album-Tag, gilt der Ordner als Album.
+_Avoid_: Platte, Sammlung
+
+**Interpret** (`Artist`):
+Wer an einem **Titel** beteiligt ist, auch als Gast („feat.“) oder auf einem **Sampler**. Unterscheiden sich Namen nur in Groß- und Kleinschreibung, ist es derselbe Interpret; Akzente machen einen Unterschied, außer in der Suche.
+_Avoid_: Künstler, Band
+
+**Album-Interpret** (`albumArtist`):
+Der **Interpret**, unter dem ein **Album** einsortiert ist. Auf Alben anderer erscheint ein Interpret unter „Auch auf“.
+
+**Sampler** (`isVarious`):
+Ein **Album** mit Titeln verschiedener Interpreten ohne gemeinsamen **Album-Interpreten**; angezeigt als „Verschiedene Interpreten“.
 
 **Cover** (`Cover`):
 Das Bild zu einem Album, aus dem Tag der Datei oder aus `cover.jpg` im Ordner.

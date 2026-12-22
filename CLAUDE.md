@@ -13,6 +13,12 @@ Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to 
 .\gradlew.bat :apps:clearbooks:assembleDebug
 ```
 
+If a test run dies with "Unable to establish loopback connection", Java cannot create its socket in the temp folder. Point it to a short, existing folder for that call: `$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\localuser\.gradle\sock"`.
+
+The tag reader needs a real Android (native code): `.\gradlew.bat :core:library:connectedDebugAndroidTest`, with `$env:ANDROID_SERIAL = "emulator-5580"`, otherwise it also runs on every other connected device.
+
+Test music: `python tools/make-test-music.py <folder>` generates a small library with all special cases, `--many 5000` a large one. Generated tones only; the result is not committed.
+
 Debug build: package `eu.clearsound.app.debug`, label `sounddev`. Install and test in the emulator `emulator-5580` (always `adb -s emulator-5580`), with freely licensed test music only, never bought files.
 
 ## Layout
@@ -22,13 +28,15 @@ Debug build: package `eu.clearsound.app.debug`, label `sounddev`. Install and te
 - Later `apps/clearpods` (`eu.clearpods.app`).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
 - `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
-- Planned: `core/library` (folders via SAF, own tag reading, Room).
+- `core/library`: the library. The apps only use `Library.repository(context)` (`LibraryRepository`, `LibraryViews`). Inside: `tags` (TagLib behind `TagReader`), `rules` (pure functions: names, artists, albums, folders), `db` (Room, schema in `schemas/`), `scan` (`Scanner`, `ScanWorker`, SAF listing).
 
 A module is created when it gets code, not ahead of time. Domain terms: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr](docs/adr).
 
 ## Rules
 
 - Music folders only via the system folder picker (SAF), no media permission (ADR 0001).
+- Music files are never changed: read access only, never call `TagLib.save*`.
+- Database changes need a Room migration from the first release on; commit the exported schema.
 - Lyrics only from files on the device, never online.
 - Android Auto stays off until after the MVP: no `automotive_app_desc.xml` (ADR 0002).
 - Not built: widget, tag editing, Chromecast/DLNA, online lyrics.

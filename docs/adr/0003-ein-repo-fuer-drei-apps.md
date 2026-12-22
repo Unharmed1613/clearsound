@@ -2,7 +2,7 @@
 
 Die drei Apps entstehen aus diesem Repo. Gemeinsames liegt in `core/*` (Design, Player, später Bibliothek), jede App hat ein eigenes Modul unter `apps/` mit eigenem Paket: `eu.clearsound.app`, `eu.clearpods.app`, `eu.clearbooks.app`, jeweils mit Debug-Version `.debug`. Grund: Ein Fehler im Player wird einmal behoben und gilt in allen drei Apps.
 
-Module entstehen erst, wenn sie Code bekommen. Heute gibt es `apps/clearsound`, `apps/clearbooks` (seit 21.12.2026, Startbild und Icon), `core/design` und `core/player`; `core/library` kommt mit dem ersten Scan, `apps/clearpods` mit der App.
+Module entstehen erst, wenn sie Code bekommen. Heute gibt es `apps/clearsound`, `apps/clearbooks` (seit 21.12.2026, Startbild und Icon), `core/design`, `core/player` und `core/library` (seit 22.12.2026); `apps/clearpods` kommt mit der App.
 
 ## Considered Options
 

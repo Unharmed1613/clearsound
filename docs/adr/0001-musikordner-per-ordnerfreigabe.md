@@ -10,3 +10,5 @@ Der Nutzer gibt seine **Musikordner** über Androids Ordnerauswahl frei (Storage
 ## Consequences
 
 Der erste **Scan** dauert länger, weil jede Datei über SAF geöffnet und ihr Tag gelesen wird. Der Scan muss im Hintergrund laufen, unterbrechbar sein und beim nächsten Mal nur Geänderte lesen (Änderungszeit und Größe). Einen Tag-Leser für MP3, FLAC, Ogg/Opus und M4A braucht die App selbst oder als Bibliothek.
+
+Nachtrag 22.12.2026: Tags liest **TagLib** (`io.github.kyant0:taglib`), gekapselt hinter `TagReader`. Es liefert für alle Formate dieselben Felder, mehrere Interpreten je **Titel**, Cover und Dauer. Verworfen: Media3 (Felder je Format verschieden) und ein eigener Leser (zu viel Aufwand). Preis: nativer Code in der App und Tests des Lesers nur auf einem Gerät. TagLib kann auch schreiben; die App nutzt das nie und hält nur Leserechte. Weil das Auflisten über SAF langsam ist, liest der Scan bis zu vier Ordner und Dateien zugleich.
