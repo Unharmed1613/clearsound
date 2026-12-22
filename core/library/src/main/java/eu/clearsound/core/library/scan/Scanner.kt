@@ -40,7 +40,7 @@ class Scanner(
         onProgress(ScanProgress(true, done, total))
         for (item in work) {
             for (batch in item.toRead.chunked(BATCH)) {
-                dao.writeTracks(batch.mapNotNull { read(it, item) })
+                dao.writeTracks(batch.mapParallel { read(it, item) }.filterNotNull())
                 applyCovers(item, batch.map { it.parentPath }.toSet())
                 done += batch.size
                 onProgress(ScanProgress(true, done, total))

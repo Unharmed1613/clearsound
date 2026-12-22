@@ -146,7 +146,9 @@ private fun TabScreen(nav: NavController, title: String? = null, onBack: (() -> 
             if (known.isEmpty()) {
                 FirstStart()
             } else {
-                scan?.value?.let { ScanLine(it) }
+                // The check at every start stays quiet unless it finds something to read.
+                val firstScan = known.any { it.lastScanAt == null }
+                scan?.value?.takeIf { firstScan || it.done < it.total }?.let { ScanLine(it) }
                 content()
             }
         }

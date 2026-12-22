@@ -20,35 +20,48 @@ class SafFolderSource(context: Context) : FolderSource {
         val files = mutableListOf<SourceFile>()
         val covers = mutableMapOf<String, CoverFile>()
         var complete = true
-        val open = ArrayDeque(listOf(root))
+        var open = listOf(root)
+        // One level of folders after the other.
         while (open.isNotEmpty()) {
-            currentCoroutineContext().ensureActive()
-            val folder = open.removeFirst()
-            val entries = try {
-                children(tree, folder)
-            } catch (e: Exception) {
-                if (folder == root) return if (e is SecurityException) Listing.NoPermission else Listing.Unreachable
-                complete = false
-                continue
+            val next = mutableListOf<String>()
+            val level = open.mapParallel { folder ->
+                currentCoroutineContext().ensureActive()
+                folder to runCatching { children(tree, folder) }
             }
-            var bestCover = Int.MAX_VALUE
-            for (entry in entries) {
-                if (entry.name.startsWith('.')) continue
-                if (entry.isFolder) {
-                    open += entry.id
-                } else if (isAudioFile(entry.name)) {
-                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, entry.id).toString()
-                    files += SourceFile(entry.id, uri, folder, entry.name, entry.size, entry.modified)
-                } else {
-                    val rank = coverRank(entry.name) ?: continue
-                    if (rank < bestCover) {
-                        bestCover = rank
-                        covers[folder] = CoverFile(entry.id, entry.modified ?: entry.size)
-                    }
+            for ((folder, answer) in level) {
+                val entries = answer.getOrElse { error ->
+                    if (folder == root) return if (error is SecurityException) Listing.NoPermission else Listing.Unreachable
+                    complete = false
+                    null
+                } ?: continue
+                addEntries(tree, folder, entries, files, covers, next)
+            }
+            open = next
+        }
+        return if (complete) Listing.Complete(files, covers) else Listing.Partial(files, covers)
+    }
+
+    /** Sorts the content of one folder into [files], [covers] and [folders]. */
+    private fun addEntries(
+        tree: Uri, folder: String, entries: List<Entry>,
+        files: MutableList<SourceFile>, covers: MutableMap<String, CoverFile>, folders: MutableList<String>,
+    ) {
+        var bestCover = Int.MAX_VALUE
+        for (entry in entries) {
+            if (entry.name.startsWith('.')) continue
+            if (entry.isFolder) {
+                folders += entry.id
+            } else if (isAudioFile(entry.name)) {
+                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, entry.id).toString()
+                files += SourceFile(entry.id, uri, folder, entry.name, entry.size, entry.modified)
+            } else {
+                val rank = coverRank(entry.name) ?: continue
+                if (rank < bestCover) {
+                    bestCover = rank
+                    covers[folder] = CoverFile(entry.id, entry.modified ?: entry.size)
                 }
             }
         }
-        return if (complete) Listing.Complete(files, covers) else Listing.Partial(files, covers)
     }
 
     override suspend fun exists(file: SourceFile): Boolean = try {
