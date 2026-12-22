@@ -7,7 +7,12 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
-    defaultConfig { minSdk = 26 }
+    defaultConfig {
+        minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // The generated tones in all formats the library reads.
+    sourceSets { getByName("androidTest").assets.directories.add("../library/src/androidTest/assets") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -31,4 +36,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.media3.test.utils)
     testImplementation(libs.media3.test.utils.robolectric)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
