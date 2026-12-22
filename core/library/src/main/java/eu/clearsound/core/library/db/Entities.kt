@@ -1,0 +1,87 @@
+package eu.clearsound.core.library.db
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+enum class FolderStatus { OK, UNREACHABLE, NO_PERMISSION, SUDDENLY_EMPTY }
+
+@Entity(tableName = "music_folder", indices = [Index("documentId", unique = true)])
+data class MusicFolder(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val treeUri: String,
+    val documentId: String,
+    val name: String,
+    val status: FolderStatus = FolderStatus.OK,
+    val lastScanAt: Long? = null,
+    /** Files read before this moment are read again, even if they look unchanged. */
+    val fullScanRequestedAt: Long? = null,
+)
+
+@Entity(
+    tableName = "track",
+    indices = [Index("documentId", unique = true), Index("folderId"), Index("albumId"), Index("parentPath")],
+)
+data class Track(
+    /** Stays the same when the file is read again. */
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val folderId: Long,
+    val documentId: String,
+    val parentPath: String,
+    val fileName: String,
+    val size: Long,
+    val lastModified: Long?,
+    val readAt: Long,
+    val title: String,
+    val titleSearch: String,
+    val albumId: Long,
+    val firstArtistId: Long?,
+    val trackNumber: Int?,
+    val discNumber: Int?,
+    val year: Int?,
+    val genre: String?,
+    val durationMs: Long,
+)
+
+@Entity(tableName = "artist", indices = [Index("nameKey", unique = true)])
+data class Artist(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The spelling that was read first. */
+    val name: String,
+    val nameKey: String,
+    val search: String,
+)
+
+@Entity(tableName = "album", indices = [Index("groupKey", unique = true)])
+data class Album(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val groupKey: String,
+    val title: String,
+    val titleSearch: String,
+    val hasAlbumArtistTag: Boolean,
+    val artistLabel: String? = null,
+    val isVarious: Boolean = false,
+    val year: Int? = null,
+    /** cover.jpg or the like in the album's folder. */
+    val coverDocumentId: String? = null,
+    val coverStamp: Long? = null,
+    /** Rises whenever a file or the folder picture changes, so cached covers go stale. */
+    val coverVersion: Long = 0,
+)
+
+@Entity(
+    tableName = "track_artist",
+    primaryKeys = ["trackId", "artistId"],
+    indices = [Index("artistId")],
+    foreignKeys = [ForeignKey(Track::class, ["id"], ["trackId"], onDelete = ForeignKey.CASCADE)],
+)
+data class TrackArtist(val trackId: Long, val artistId: Long, val position: Int)
+
+@Entity(
+    tableName = "album_artist",
+    primaryKeys = ["albumId", "artistId"],
+    indices = [Index("artistId")],
+    foreignKeys = [ForeignKey(Album::class, ["id"], ["albumId"], onDelete = ForeignKey.CASCADE)],
+)
+data class AlbumArtist(val albumId: Long, val artistId: Long, val position: Int)

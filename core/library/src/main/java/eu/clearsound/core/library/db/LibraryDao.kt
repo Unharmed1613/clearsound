@@ -1,0 +1,180 @@
+package eu.clearsound.core.library.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import eu.clearsound.core.library.rules.nameKey
+import eu.clearsound.core.library.rules.searchKey
+
+/** SQLite on old Android versions takes at most 999 values in one statement. */
+private const val MAX_IDS = 900
+
+data class ArtistAndYear(val firstArtistId: Long?, val year: Int?)
+
+@Dao
+abstract class LibraryDao {
+    // Folders
+
+    @Insert abstract suspend fun insertFolder(folder: MusicFolder): Long
+    @Update abstract suspend fun updateFolder(folder: MusicFolder)
+    @Query("SELECT * FROM music_folder ORDER BY id") abstract suspend fun allFolders(): List<MusicFolder>
+    @Query("SELECT * FROM music_folder WHERE id = :id") abstract suspend fun folder(id: Long): MusicFolder?
+
+    // Reading
+
+    @Query("SELECT * FROM track WHERE documentId = :documentId") abstract suspend fun trackByDocument(documentId: String): Track?
+    @Query("SELECT * FROM track WHERE folderId = :folderId") abstract suspend fun tracksOfFolder(folderId: Long): List<Track>
+    @Query("SELECT * FROM album WHERE id = :id") abstract suspend fun album(id: Long): Album?
+    @Query("SELECT * FROM album") abstract suspend fun allAlbums(): List<Album>
+    @Query("SELECT * FROM artist") abstract suspend fun allArtists(): List<Artist>
+    @Query("SELECT a.* FROM artist a JOIN album_artist l ON l.artistId = a.id WHERE l.albumId = :albumId ORDER BY l.position")
+    abstract suspend fun albumArtists(albumId: Long): List<Artist>
+
+    // Writing
+
+    /** Adds or updates by document id. A track that is already known keeps its id. */
+    @Transaction
+    open suspend fun writeTracks(batch: List<TrackWrite>) {
+        val touched = mutableSetOf<Long>()
+        var replacedAny = false
+        for (write in batch) {
+            val before = trackByDocument(write.file.documentId)
+            val artistIds = write.artists.map { artistId(it) }
+            val albumId = albumId(write)
+            val track = Track(
+                id = before?.id ?: 0,
+                folderId = write.folderId,
+                documentId = write.file.documentId,
+                parentPath = write.file.parentPath,
+                fileName = write.file.name,
+                size = write.file.size,
+                lastModified = write.file.lastModified,
+                readAt = write.readAt,
+                title = write.title,
+                titleSearch = searchKey(write.title),
+                albumId = albumId,
+                firstArtistId = artistIds.firstOrNull(),
+                trackNumber = write.trackNumber,
+                discNumber = write.discNumber,
+                year = write.year,
+                genre = write.genre,
+                durationMs = write.durationMs,
+            )
+            val trackId = if (before == null) insertTrack(track) else before.id.also { updateTrack(track) }
+            if (before != null) {
+                replacedAny = true
+                touched += before.albumId
+                deleteTrackArtists(trackId)
+            }
+            insertTrackArtists(artistIds.mapIndexed { i, id -> TrackArtist(trackId, id, i) })
+            touched += albumId
+        }
+        touched.forEach { refreshAlbum(it) }
+        touched.toList().chunked(MAX_IDS).forEach { raiseCoverVersions(it) }
+        if (replacedAny) deleteUnusedArtists()
+    }
+
+    /** Removes tracks and whatever albums and artists are left without one. */
+    @Transaction
+    open suspend fun removeTracks(ids: List<Long>) {
+        val touched = ids.chunked(MAX_IDS).flatMap { albumsOfTracks(it) }.toSet()
+        ids.chunked(MAX_IDS).forEach { deleteTracks(it) }
+        touched.forEach { refreshAlbum(it) }
+        touched.toList().chunked(MAX_IDS).forEach { raiseCoverVersions(it) }
+        deleteUnusedArtists()
+    }
+
+    /** [new] takes over the tracks of the folders it contains. */
+    @Transaction
+    open suspend fun replaceFolders(old: List<Long>, new: MusicFolder): Long {
+        val id = insertFolder(new)
+        moveTracks(old, id)
+        old.forEach { deleteFolder(it) }
+        return id
+    }
+
+    @Transaction
+    open suspend fun removeFolder(id: Long) {
+        removeTracks(tracksOfFolder(id).map { it.id })
+        deleteFolder(id)
+    }
+
+    /** [stamp] tells two versions of the same picture file apart. */
+    @Transaction
+    open suspend fun setCover(albumId: Long, documentId: String?, stamp: Long?) {
+        val album = album(albumId) ?: return
+        if (album.coverDocumentId == documentId && album.coverStamp == stamp) return
+        updateAlbum(album.copy(coverDocumentId = documentId, coverStamp = stamp, coverVersion = album.coverVersion + 1))
+    }
+
+    private suspend fun artistId(name: String): Long {
+        val key = nameKey(name)
+        return artistIdByKey(key) ?: insertArtist(Artist(name = name, nameKey = key, search = searchKey(name)))
+    }
+
+    private suspend fun albumId(write: TrackWrite): Long {
+        val identity = write.album
+        val id = albumIdByKey(identity.key) ?: insertAlbum(
+            Album(
+                groupKey = identity.key,
+                title = identity.title,
+                titleSearch = searchKey(identity.title),
+                hasAlbumArtistTag = identity.hasAlbumArtist,
+                artistLabel = write.albumArtists.joinToString(", ").ifEmpty { null }.takeIf { identity.hasAlbumArtist },
+                isVarious = identity.hasAlbumArtist && write.isVarious && write.albumArtists.isEmpty(),
+            ),
+        ).also { newId ->
+            if (identity.hasAlbumArtist) {
+                insertAlbumArtists(write.albumArtists.mapIndexed { i, name -> AlbumArtist(newId, artistId(name), i) })
+            }
+        }
+        return id
+    }
+
+    /** Label and year follow from the tracks. An album without tracks goes. */
+    private suspend fun refreshAlbum(id: Long) {
+        val album = album(id) ?: return
+        val tracks = artistsAndYears(id)
+        if (tracks.isEmpty()) return deleteAlbum(id)
+        val year = tracks.mapNotNull { it.year }.minOrNull()
+        if (album.hasAlbumArtistTag) {
+            if (album.year != year) updateAlbum(album.copy(year = year))
+            return
+        }
+        val firstArtists = tracks.map { it.firstArtistId }.distinct()
+        val only = firstArtists.singleOrNull()?.let { artist(it) }
+        updateAlbum(album.copy(artistLabel = only?.name, isVarious = firstArtists.size > 1, year = year))
+        deleteAlbumArtists(id)
+        if (only != null) insertAlbumArtists(listOf(AlbumArtist(id, only.id, 0)))
+    }
+
+    @Insert protected abstract suspend fun insertTrack(track: Track): Long
+    @Update protected abstract suspend fun updateTrack(track: Track)
+    @Insert protected abstract suspend fun insertArtist(artist: Artist): Long
+    @Insert protected abstract suspend fun insertAlbum(album: Album): Long
+    @Update protected abstract suspend fun updateAlbum(album: Album)
+    @Insert protected abstract suspend fun insertTrackArtists(rows: List<TrackArtist>)
+    @Insert protected abstract suspend fun insertAlbumArtists(rows: List<AlbumArtist>)
+
+    @Query("SELECT * FROM artist WHERE id = :id") protected abstract suspend fun artist(id: Long): Artist?
+    @Query("SELECT id FROM artist WHERE nameKey = :key") protected abstract suspend fun artistIdByKey(key: String): Long?
+    @Query("SELECT id FROM album WHERE groupKey = :key") protected abstract suspend fun albumIdByKey(key: String): Long?
+    @Query("SELECT DISTINCT firstArtistId, year FROM track WHERE albumId = :albumId")
+    protected abstract suspend fun artistsAndYears(albumId: Long): List<ArtistAndYear>
+    @Query("SELECT DISTINCT albumId FROM track WHERE id IN (:ids)")
+    protected abstract suspend fun albumsOfTracks(ids: List<Long>): List<Long>
+    @Query("UPDATE album SET coverVersion = coverVersion + 1 WHERE id IN (:ids)")
+    protected abstract suspend fun raiseCoverVersions(ids: List<Long>)
+    @Query("UPDATE track SET folderId = :new WHERE folderId IN (:old)")
+    protected abstract suspend fun moveTracks(old: List<Long>, new: Long)
+
+    @Query("DELETE FROM track WHERE id IN (:ids)") protected abstract suspend fun deleteTracks(ids: List<Long>)
+    @Query("DELETE FROM track_artist WHERE trackId = :trackId") protected abstract suspend fun deleteTrackArtists(trackId: Long)
+    @Query("DELETE FROM album WHERE id = :id") protected abstract suspend fun deleteAlbum(id: Long)
+    @Query("DELETE FROM album_artist WHERE albumId = :albumId") protected abstract suspend fun deleteAlbumArtists(albumId: Long)
+    @Query("DELETE FROM music_folder WHERE id = :id") protected abstract suspend fun deleteFolder(id: Long)
+    @Query("DELETE FROM artist WHERE id NOT IN (SELECT artistId FROM track_artist) AND id NOT IN (SELECT artistId FROM album_artist)")
+    protected abstract suspend fun deleteUnusedArtists()
+}
