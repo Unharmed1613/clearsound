@@ -16,7 +16,7 @@ sealed interface AddFolderResult {
 }
 
 /** Everything the apps see of the library. */
-interface LibraryRepository {
+interface LibraryRepository : LibraryViews {
     val folders: Flow<List<MusicFolder>>
     val scan: Flow<ScanProgress>
 

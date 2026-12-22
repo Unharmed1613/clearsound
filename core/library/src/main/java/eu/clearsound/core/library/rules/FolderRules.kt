@@ -15,10 +15,10 @@ sealed interface FolderCheck {
 fun checkFolder(authority: String, documentId: String, existing: List<String>): FolderCheck {
     if (authority != LOCAL_AUTHORITY) return FolderCheck.NotLocal
     if (documentId in existing) return FolderCheck.Same(documentId)
-    existing.firstOrNull { documentId.isInside(it) }?.let { return FolderCheck.CoveredBy(it) }
-    val inner = existing.filter { it.isInside(documentId) }
+    existing.firstOrNull { documentId.isInsideFolder(it) }?.let { return FolderCheck.CoveredBy(it) }
+    val inner = existing.filter { it.isInsideFolder(documentId) }
     return if (inner.isEmpty()) FolderCheck.New else FolderCheck.Replaces(inner)
 }
 
-private fun String.isInside(folder: String): Boolean =
+internal fun String.isInsideFolder(folder: String): Boolean =
     this != folder && startsWith(if (folder.endsWith(':')) folder else "$folder/")

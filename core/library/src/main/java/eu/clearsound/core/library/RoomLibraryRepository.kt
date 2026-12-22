@@ -21,12 +21,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.Locale
 
 class RoomLibraryRepository(
     context: Context,
     db: LibraryDatabase,
     private val now: () -> Long,
-) : LibraryRepository {
+) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault) {
     private val resolver = context.applicationContext.contentResolver
     private val workManager = WorkManager.getInstance(context)
     private val dao = db.dao()

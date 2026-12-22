@@ -6,6 +6,7 @@ import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.db.Track
 import eu.clearsound.core.library.db.TrackWrite
 import eu.clearsound.core.library.rules.AlbumGrouping
+import eu.clearsound.core.library.rules.isInsideFolder
 import eu.clearsound.core.library.tags.TagReader
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -106,15 +107,13 @@ class Scanner(
                 val found = rows.map { it.parentPath }.sorted()
                     .firstNotNullOfOrNull { work.covers[it] ?: work.covers[AlbumGrouping.albumFolder(it)] }
                 val changed = found?.documentId != current || found?.stamp != rows.first().coverStamp
-                val mayReplace = current == null || parents == null && current.isBelow(work.folder.documentId)
+                val mayReplace = current == null || parents == null && current.isInsideFolder(work.folder.documentId)
                 val mayClear = parents == null && work.complete
                 if (changed && mayReplace && (found != null || mayClear)) {
                     dao.setCover(albumId, found?.documentId, found?.stamp)
                 }
             }
     }
-
-    private fun String.isBelow(folder: String) = startsWith(if (folder.endsWith(':')) folder else "$folder/")
 
     private companion object {
         const val BATCH = 50

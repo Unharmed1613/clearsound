@@ -9,4 +9,5 @@ import androidx.room.RoomDatabase
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun dao(): LibraryDao
+    abstract fun queries(): QueryDao
 }

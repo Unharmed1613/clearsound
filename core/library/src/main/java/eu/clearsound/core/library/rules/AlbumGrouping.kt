@@ -9,7 +9,7 @@ import eu.clearsound.core.library.tags.RawTags
 data class AlbumIdentity(val key: String, val title: String, val hasAlbumArtist: Boolean)
 
 object AlbumGrouping {
-    private val discFolder = Regex("""(?:cd|disc|disk)[\s_-]*\d+""", RegexOption.IGNORE_CASE)
+    private val discFolder = Regex("""(?:cd|disc|disk)[\s_-]*(\d+)""", RegexOption.IGNORE_CASE)
 
     /** [parentPath] is the document id of the file's folder, e.g. "primary:Music/Rock/CD1". */
     fun identify(tags: RawTags?, parentPath: String): AlbumIdentity {
@@ -23,6 +23,10 @@ object AlbumGrouping {
     /** CD1, "Disc 2" and the like belong to the folder above. */
     fun albumFolder(path: String): String =
         if (discFolder.matches(folderName(path))) parentOf(path) ?: path else path
+
+    /** "…/CD2" → 2, null for other folders. */
+    fun discOfFolder(path: String): Int? =
+        discFolder.matchEntire(folderName(path))?.groupValues?.get(1)?.toIntOrNull()
 }
 
 /** The last part of a document id: "primary:Music/Rock" → "Rock", "primary:" → "". */

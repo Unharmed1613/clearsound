@@ -1,0 +1,182 @@
+package eu.clearsound.core.library
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.db.TrackWrite
+import eu.clearsound.core.library.rules.parentOf
+import eu.clearsound.core.library.rules.rawTags
+import eu.clearsound.core.library.scan.SourceFile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.util.Locale
+
+@RunWith(RobolectricTestRunner::class)
+class LibraryViewsTest {
+    private lateinit var db: LibraryDatabase
+    private lateinit var views: LibraryViews
+    private var folderId = 0L
+
+    @Before fun open() = runTest {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
+        views = RoomLibraryViews(db) { Locale.GERMAN }
+        val tree = "content://com.android.externalstorage.documents/tree/p%3AM"
+        folderId = db.dao().insertFolder(MusicFolder(treeUri = tree, documentId = "p:M", name = "M"))
+    }
+
+    @After fun close() = db.close()
+
+    private suspend fun add(
+        path: String, artist: String? = "A", album: String? = "X", albumArtist: String? = null,
+        title: String? = path.substringAfterLast('/').substringBeforeLast('.'), disc: Int? = null, number: Int? = null,
+    ) {
+        val file = SourceFile("p:M/$path", "u", parentOf("p:M/$path")!!, path.substringAfterLast('/'), 1, 1)
+        val tags = rawTags(title, listOfNotNull(artist), albumArtists = listOfNotNull(albumArtist), album = album)
+        db.dao().writeTracks(listOf(TrackWrite.of(folderId, file, tags.copy(discNumber = disc, trackNumber = number), 1)))
+    }
+
+    private suspend fun artist(name: String?) = views.artists.first().single { it.name == name }
+
+    @Test fun guestIsListedWithOtherAlbums() = runTest {
+        add("1.mp3", artist = "A feat. B", albumArtist = "A")
+        add("2.mp3", artist = "A feat. B", albumArtist = "A")
+        val b = artist("B")
+        assertEquals(0 to 1, b.albumCount to b.otherAlbumCount)
+        val detail = views.artist(b.id).first()!!
+        assertTrue(detail.albums.isEmpty())
+        assertEquals(listOf("1", "2"), detail.alsoOn.map { it.title })
+        assertEquals(listOf("A", "B"), detail.alsoOn.first().artists)
+        assertEquals("X", detail.alsoOn.first().albumTitle)
+    }
+
+    @Test fun ownAlbumTracksAreNotInAlsoOn() = runTest {
+        add("1.mp3")
+        add("s/2.mp3", album = "Sampler")
+        add("s/3.mp3", artist = "C", album = "Sampler")
+        val a = artist("A")
+        assertEquals(1 to 1, a.albumCount to a.otherAlbumCount)
+        val detail = views.artist(a.id).first()!!
+        assertEquals(listOf("X"), detail.albums.map { it.title })
+        assertEquals(listOf("2"), detail.alsoOn.map { it.title })
+    }
+
+    @Test fun tracksWithoutArtistAppearUnderUnknown() = runTest {
+        add("a/1.mp3", artist = null, album = null)
+        add("s/2.mp3", artist = null, album = "Sampler")
+        add("s/3.mp3", artist = "Z", album = "Sampler")
+        val last = views.artists.first().last()
+        assertEquals(ArtistRow(UNKNOWN_ARTIST_ID, null, 1, 1), last)
+        val detail = views.artist(UNKNOWN_ARTIST_ID).first()!!
+        assertEquals(listOf("a"), detail.albums.map { it.title })
+        assertEquals(listOf("2"), detail.alsoOn.map { it.title })
+    }
+
+    @Test fun noUnknownArtistWithoutNeed() = runTest {
+        add("1.mp3")
+        assertEquals(listOf("A"), views.artists.first().map { it.name })
+    }
+
+    @Test fun variousIsNoArtist() = runTest {
+        add("1.mp3", albumArtist = "Various Artists")
+        assertEquals(listOf("A"), views.artists.first().map { it.name })
+        val album = views.albums.first().single()
+        assertTrue(album.isVarious)
+        assertNull(album.artist)
+    }
+
+    @Test fun germanSortingPutsUmlautWithBaseLetter() = runTest {
+        for (name in listOf("Zebra", "Beta", "Ärzte", "alpha")) add("$name/1.mp3", artist = name, album = name)
+        assertEquals(listOf("alpha", "Ärzte", "Beta", "Zebra"), views.artists.first().map { it.name })
+        assertEquals(listOf("alpha", "Ärzte", "Beta", "Zebra"), views.albums.first().map { it.title })
+    }
+
+    @Test fun albumTracksSortByDiscNumberThenFileName() = runTest {
+        add("CD2/a.mp3", number = 1)
+        add("CD1/c.mp3", number = 2)
+        add("CD1/b.mp3", number = 1)
+        add("CD1/e.mp3")
+        add("CD1/d.mp3")
+        val album = views.albums.first().single()
+        assertEquals(listOf("b", "c", "d", "e", "a"), views.album(album.id).first()!!.tracks.map { it.title })
+    }
+
+    @Test fun discTagBeatsTheFolder() = runTest {
+        add("a.mp3", disc = 2, number = 1)
+        add("b.mp3", disc = 1, number = 2)
+        val album = views.albums.first().single()
+        assertEquals(listOf("b", "a"), views.album(album.id).first()!!.tracks.map { it.title })
+    }
+
+    @Test fun unknownIdsGiveNull() = runTest {
+        assertNull(views.album(99).first())
+        assertNull(views.artist(99).first())
+        assertNull(views.artist(UNKNOWN_ARTIST_ID).first())
+    }
+
+    @Test fun folderShowsDirectChildrenOnly() = runTest {
+        add("1.mp3")
+        add("Rock/Deep/2.mp3")
+        add("Rock2/3.mp3")
+        val top = views.folder(null).first()
+        assertEquals(listOf(FolderEntry("p:M", "M")), top.folders)
+        val music = views.folder("p:M").first()
+        assertEquals(listOf(FolderEntry("p:M/Rock", "Rock"), FolderEntry("p:M/Rock2", "Rock2")), music.folders)
+        assertEquals(listOf("1"), music.tracks.map { it.title })
+        val rock = views.folder("p:M/Rock").first()
+        assertEquals(listOf(FolderEntry("p:M/Rock/Deep", "Deep")), rock.folders)
+        assertTrue(rock.tracks.isEmpty())
+    }
+
+    @Test fun searchIgnoresAccentsAndCase() = runTest {
+        add("1.mp3", artist = "Björk", album = "Début")
+        val found = views.search("BJORK").first()
+        assertEquals(listOf("Björk"), found.artists.map { it.name })
+        assertEquals(listOf("Début"), found.albums.map { it.title })
+        assertEquals(listOf("1"), found.tracks.map { it.title })
+        assertEquals(1, views.search("björk").first().artists.size)
+    }
+
+    @Test fun everyWordMustMatch() = runTest {
+        add("1.mp3", album = "Test", title = "Größe")
+        assertEquals(listOf("Größe"), views.search("gro test").first().tracks.map { it.title })
+        assertEquals(SearchResult(emptyList(), emptyList(), emptyList()), views.search("gro xyz").first())
+    }
+
+    @Test fun percentAndUnderscoreAreLiteral() = runTest {
+        add("1.mp3", title = "100% Wolf")
+        add("2.mp3", title = "1000 Wolves")
+        add("3.mp3", title = "a_b")
+        assertEquals(listOf("100% Wolf"), views.search("100%").first().tracks.map { it.title })
+        assertEquals(listOf("a_b"), views.search("_").first().tracks.map { it.title })
+    }
+
+    @Test fun blankQueryIsEmpty() = runTest {
+        add("1.mp3")
+        assertEquals(SearchResult(emptyList(), emptyList(), emptyList()), views.search("  ").first())
+    }
+
+    @Test fun searchIsLimited() = runTest {
+        repeat(130) { add("$it.mp3", title = "Song $it") }
+        assertEquals(100, views.search("song").first().tracks.size)
+    }
+
+    @Test fun coverSourceNamesTracksAndFolderPicture() = runTest {
+        add("X/2.mp3", number = 2)
+        add("X/1.mp3", number = 1)
+        val album = views.albums.first().single()
+        db.dao().setCover(album.id, "p:M/X/cover.jpg", 1)
+        val source = views.coverSource(album.id)
+        val base = "content://com.android.externalstorage.documents/tree/p%3AM/document/p%3AM%2FX%2F"
+        assertEquals(CoverSource(listOf("${base}1.mp3", "${base}2.mp3"), "${base}cover.jpg"), source)
+        assertEquals(album.cover.version + 1, views.albums.first().single().cover.version)
+    }
+}
