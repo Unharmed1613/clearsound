@@ -359,6 +359,20 @@ class PlaybackServiceTest {
         assertFalse(service.exo.playWhenReady)
     }
 
+    /** With thousands of titles, handing it the list at every change of title stops the screens for a second. */
+    @Test fun systemControlsDoNotGetTheWholeList() {
+        val service = start()
+        connect(service).tap(1, 2, 3, start = 1)
+        waitUntil { service.exo.isPlaying }
+        val hints = Bundle().apply { putBoolean(MediaController.KEY_MEDIA_NOTIFICATION_CONTROLLER_FLAG, true) }
+        val system = MediaController.Builder(context, service.sessions.single().token).setConnectionHints(hints).buildAsync().await()
+            .also { controllers += it }
+        assertFalse(system.isCommandAvailable(Player.COMMAND_GET_TIMELINE))
+        assertEquals("Title 2", system.mediaMetadata.title)
+        assertTrue(system.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
+        assertTrue(system.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS))
+    }
+
     @Test fun treeComesInPages() {
         val browser = connect(start())
         assertEquals(TrackSource.ROOT, browser.getLibraryRoot(null).await().value!!.mediaId)

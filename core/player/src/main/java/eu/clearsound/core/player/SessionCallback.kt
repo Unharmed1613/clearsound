@@ -3,11 +3,14 @@ package eu.clearsound.core.player
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.ConnectionResult
+import androidx.media3.session.MediaSession.ConnectionResult.AcceptedResultBuilder
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.SessionError
@@ -30,6 +33,18 @@ internal class SessionCallback(
     private val savedModes: suspend () -> Unit,
     private val resumable: suspend () -> Resumable?,
 ) : MediaLibrarySession.Callback {
+
+    /**
+     * The system's media controls never show the list. Media3 would still hand them all of it at
+     * every change of title, which stops the screens for about a second with 5,000 titles.
+     * Android Auto will want a part of it (ADR 0002).
+     */
+    override fun onConnect(session: MediaSession, controller: ControllerInfo): ConnectionResult {
+        if (!session.isMediaNotificationController(controller)) return super.onConnect(session, controller)
+        val all = ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+        return AcceptedResultBuilder(session, controller)
+            .setAvailablePlayerCommands(all.remove(Player.COMMAND_GET_TIMELINE).build()).build()
+    }
 
     override fun onSetMediaItems(
         session: MediaSession, controller: ControllerInfo, items: List<MediaItem>, startIndex: Int, startPositionMs: Long,
