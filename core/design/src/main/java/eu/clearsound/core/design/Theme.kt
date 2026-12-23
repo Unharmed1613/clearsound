@@ -41,12 +41,12 @@ val LocalClearColors = staticCompositionLocalOf { Light }
 fun ClearTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val c = if (darkTheme) Dark else Light
     val base = if (darkTheme) darkColorScheme() else lightColorScheme()
-    // Only menus and dialogs use Material colors.
+    // Only menus, dialogs and short messages use Material colors.
     val scheme = base.copy(
         primary = c.mark, onPrimary = c.onAction, background = c.page, onBackground = c.heading,
         surface = c.raised, onSurface = c.heading, surfaceVariant = c.soft, onSurfaceVariant = c.body,
         surfaceContainer = c.raised, surfaceContainerHigh = c.raised, surfaceContainerHighest = c.soft,
-        outline = c.mark, error = c.error,
+        outline = c.mark, error = c.error, inverseSurface = c.action, inverseOnSurface = c.onAction,
     )
     CompositionLocalProvider(LocalClearColors provides c) {
         MaterialTheme(colorScheme = scheme, content = content)

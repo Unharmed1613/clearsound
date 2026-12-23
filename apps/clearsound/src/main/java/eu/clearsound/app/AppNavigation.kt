@@ -109,7 +109,9 @@ fun AppNavigation(player: PlayerControl) {
                 Screens(miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
             }
             PlayerSheet(open = playerOpen && hasList, onClose = { playerOpen = false })
-            SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 72.dp))
+            // Clear of the buttons: above mini player and tabs, below those of the full player.
+            val above = if (playerOpen && hasList) 16.dp else if (hasList) 168.dp else 88.dp
+            SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = above))
         }
     }
 }

@@ -203,6 +203,20 @@ class PlayerUiTest {
         rule.onNodeWithText("“Crying” cannot be played").assertIsDisplayed()
     }
 
+    @Test fun messageLeavesTheControlsFree() {
+        player.nowPlaying(2)
+        open()
+        player.unplayable.tryEmit("Crying")
+        rule.waitForIdle()
+        fun message() = rule.onNodeWithText("“Crying” cannot be played").fetchSemanticsNode().boundsInRoot
+        val mini = rule.onNodeWithTag("miniPlayer").fetchSemanticsNode().boundsInRoot
+        assertTrue("above the mini player", message().bottom <= mini.top)
+        rule.onNodeWithTag("miniPlayer").performClick()
+        rule.waitForIdle()
+        val play = button("Play").fetchSemanticsNode().boundsInRoot
+        assertTrue("below the buttons", message().top >= play.bottom)
+    }
+
     // Full player
 
     @Test fun tapOnMiniPlayerOpensAndBackCloses() {
