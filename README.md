@@ -3,11 +3,12 @@
 A calm music player for Android, later also for podcasts and audiobooks. No ads, no account, no tracking.
 
 - Shows the music in the folders you choose, nothing else: by artist, by album, by folder, with search
+- Plays in the background, with media controls, shuffle, repeat and resume after a restart
 - Never changes your music files
 - Lyrics only from files on your phone, never from online services
 - Light and dark, English and German
 
-This repository builds three apps from shared modules: **clearsound** (music, podcasts and audiobooks), **clearpods** (podcasts only) and **clearbooks** (audiobooks and e-books). clearpods and clearbooks are only a start screen with their icon so far. clearsound reads and shows the library; playback comes next.
+This repository builds three apps from shared modules: **clearsound** (music, podcasts and audiobooks), **clearpods** (podcasts only) and **clearbooks** (audiobooks and e-books). clearpods and clearbooks are only a start screen with their icon so far. clearsound reads, shows and plays the library.
 
 Kotlin, Jetpack Compose and Media3, Android 8.0 and newer.
 

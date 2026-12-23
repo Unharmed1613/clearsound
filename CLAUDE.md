@@ -16,7 +16,7 @@ Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to 
 
 If a test run dies with "Unable to establish loopback connection", Java cannot create its socket in the temp folder. Point it to a short, existing folder for that call: `$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\localuser\.gradle\sock"`.
 
-The tag reader needs a real Android (native code): `.\gradlew.bat :core:library:connectedDebugAndroidTest`, with `$env:ANDROID_SERIAL = "emulator-5582"`, otherwise it also runs on every other connected device.
+The tag reader and the decoders need a real Android: `.\gradlew.bat :core:library:connectedDebugAndroidTest` and `.\gradlew.bat :core:player:connectedDebugAndroidTest` (plays every format), with `$env:ANDROID_SERIAL = "emulator-5582"`, otherwise it also runs on every other connected device.
 
 Test music: `python tools/make-test-music.py <folder>` generates a small library with all special cases, `--many 5000` a large one. Generated tones only; the result is not committed.
 
@@ -28,8 +28,8 @@ Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install 
 - `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `dev clearbooks`), so far only the start screen and icon. No `INTERNET` permission.
 - `apps/clearpods`: the clearpods app (`eu.clearpods.app`, debug label `dev clearpods`), so far only the start screen and icon. Finished icon files: `docs/clearpods` (copies; the originals are made in the project folder).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
-- `core/player`: Media3 `PlaybackService` (`MediaLibraryService`), declared in each app's manifest.
-- `core/library`: the library. The apps only use `Library.repository(context)` (`LibraryRepository`, `LibraryViews`). Inside: `tags` (TagLib behind `TagReader`), `rules` (pure functions: names, artists, albums, folders), `db` (Room, schema in `schemas/`), `scan` (`Scanner`, `ScanWorker`, SAF listing).
+- `core/player`: Media3 playback, without knowing any library. Each app subclasses `PlaybackService` (a `MediaLibraryService`), declares it in its manifest and supplies a `TrackSource`. The current list lives in the player and `PlaybackStore` keeps it across restarts. The UI only talks to `PlayerControl` (`PlayerConnection`).
+- `core/library`: the library. The apps only use `Library.repository(context)` (`LibraryRepository`, `LibraryViews`; `playable(ids)` hands tracks to the player). Inside: `tags` (TagLib behind `TagReader`), `rules` (pure functions: names, artists, albums, folders), `db` (Room, schema in `schemas/`), `scan` (`Scanner`, `ScanWorker`, SAF listing).
 
 A module is created when it gets code, not ahead of time. Domain terms: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr](docs/adr).
 

@@ -1,0 +1,229 @@
+package eu.clearsound.core.player
+
+import android.content.ComponentName
+import android.content.Context
+import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ExecutionException
+
+/** The way from the screens to the player. Main thread only. */
+@OptIn(UnstableApi::class)
+class PlayerConnection(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val token: () -> SessionToken,
+) : PlayerControl {
+    constructor(context: Context, service: Class<out PlaybackService>, scope: CoroutineScope) :
+        this(context.applicationContext, scope, { SessionToken(context.applicationContext, ComponentName(context, service)) })
+
+    private val mutableState = MutableStateFlow(PlayerState())
+    private val mutableQueue = MutableStateFlow(emptyList<QueueEntry>())
+    private val mutableUnplayable = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    override val state = mutableState.asStateFlow()
+    override val queue = mutableQueue.asStateFlow()
+    override val unplayable = mutableUnplayable.asSharedFlow()
+
+    private var connecting: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private var visible = false
+
+    /** Commands given before the connection stands. */
+    private val waiting = mutableListOf<(MediaController) -> Unit>()
+    private var lastPositionMs = 0L
+    private var readingQueue: Job? = null
+
+    /** The app becomes visible. */
+    fun connect() {
+        visible = true
+        if (connecting != null) return
+        val future = MediaController.Builder(context, token()).setListener(SessionEvents()).buildAsync()
+        connecting = future
+        future.addListener({ if (connecting === future) onConnected(future) }, ContextCompat.getMainExecutor(context))
+    }
+
+    private fun onConnected(future: ListenableFuture<MediaController>) {
+        val connected = try {
+            Futures.getDone(future)
+        } catch (_: ExecutionException) {
+            // The next command tries again, without the old ones.
+            connecting = null
+            waiting.clear()
+            return
+        }
+        controller = connected
+        connected.addListener(PlayerEvents(connected))
+        update(connected)
+        readQueue(connected)
+        val commands = waiting.toList()
+        waiting.clear()
+        commands.forEach { it(connected) }
+    }
+
+    /**
+     * The app is no longer visible. Only without a connection can a paused service end; the state
+     * keeps its last value. Unless the screen only [restarts], commands still waiting are dropped,
+     * so that no music starts when the app is opened later.
+     */
+    fun release(restarts: Boolean = false) {
+        visible = false
+        if (!restarts) waiting.clear()
+        lastPositionMs = positionMs()
+        controller = null
+        connecting?.let(MediaController::releaseFuture)
+        connecting = null
+    }
+
+    override fun positionMs(): Long = controller?.currentPosition ?: lastPositionMs
+
+    override fun play(request: PlayRequest) {
+        // Whatever was to happen to the old list no longer matters.
+        waiting.clear()
+        command { c ->
+            request.shuffle?.let { c.shuffleModeEnabled = it }
+            c.setMediaItems(request.ids.map { MediaItem.Builder().setMediaId("$it").build() }, request.startIndex, 0)
+            c.prepare()
+            c.play()
+        }
+    }
+
+    override fun togglePlay() = command { Util.handlePlayPauseButtonAction(it) }
+    override fun next() = command { it.seekToNext() }
+    override fun previous() = command { it.seekToPrevious() }
+    override fun seekTo(positionMs: Long) = command { it.seekTo(positionMs) }
+    override fun jumpTo(index: Int) = command {
+        if (index in 0 until it.mediaItemCount) it.seekTo(index, 0)
+        Util.handlePlayButtonAction(it)
+    }
+    override fun setShuffle(on: Boolean) = command { it.shuffleModeEnabled = on }
+    override fun cycleRepeat() = command {
+        it.repeatMode = when (it.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    private fun command(run: (MediaController) -> Unit) {
+        val connected = controller?.takeIf { it.isConnected }
+        if (connected != null) return run(connected)
+        waiting += run
+        if (visible) connect()
+    }
+
+    /** A service that just started has no list yet, which does not mean that there is none. */
+    private fun MediaController.isStillLoading() = mediaItemCount == 0 && !sessionExtras.getBoolean(RESTORED)
+
+    private fun update(c: MediaController) {
+        if (c.isStillLoading()) return
+        val item = c.currentMediaItem
+        // Right after a tap the controller only knows the ids; the titles follow from the service.
+        if (item != null && item.mediaMetadata.title == null) return
+        mutableState.value = PlayerState(
+            current = item?.let {
+                NowPlaying(
+                    it.mediaId.toLongOrNull() ?: return@let null, it.mediaMetadata.title.toString(),
+                    it.mediaMetadata.artist?.toString().orEmpty(), it.mediaMetadata.albumTitle?.toString().orEmpty(),
+                    it.mediaMetadata.artworkUri, c.duration.takeIf { d -> d != C.TIME_UNSET && d > 0 } ?: it.mediaMetadata.durationMs,
+                )
+            },
+            currentIndex = c.currentMediaItemIndex,
+            isPlaying = item != null && !Util.shouldShowPlayButton(c),
+            shuffle = c.shuffleModeEnabled,
+            repeat = when (c.repeatMode) {
+                Player.REPEAT_MODE_ALL -> Repeat.LIST
+                Player.REPEAT_MODE_ONE -> Repeat.ONE
+                else -> Repeat.OFF
+            },
+            hasNext = c.hasNextMediaItem(),
+        )
+    }
+
+    /** The list may have thousands of titles, so it is read aside and only when it changes. */
+    private fun readQueue(c: MediaController) {
+        if (c.isStillLoading()) return
+        readingQueue?.cancel()
+        val timeline = c.currentTimeline
+        val shuffle = c.shuffleModeEnabled
+        readingQueue = scope.launch {
+            val entries = withContext(Dispatchers.Default) { timeline.entries(shuffle) } ?: return@launch
+            mutableQueue.value = entries
+        }
+    }
+
+    /** Null while the titles are not known yet. */
+    private fun Timeline.entries(shuffle: Boolean): List<QueueEntry>? {
+        val window = Timeline.Window()
+        return playingOrder(shuffle).map { index ->
+            val item = getWindow(index, window).mediaItem
+            val data = item.mediaMetadata
+            QueueEntry(
+                index, item.mediaId.toLongOrNull() ?: return null, data.title?.toString() ?: return null,
+                data.artist?.toString().orEmpty(), data.durationMs ?: window.durationMs.takeIf { it != C.TIME_UNSET },
+            )
+        }
+    }
+
+    private inner class PlayerEvents(private val c: MediaController) : Player.Listener {
+        private var listChanged = false
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) listChanged = true
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            listChanged = true
+        }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            // After the release the last state stays.
+            if (controller !== c) return
+            update(c)
+            if (listChanged) readQueue(c)
+            listChanged = false
+        }
+    }
+
+    private inner class SessionEvents : MediaController.Listener {
+        override fun onCustomCommand(
+            controller: MediaController, command: SessionCommand, args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (command.customAction == UNPLAYABLE) mutableUnplayable.tryEmit(args.getString(UNPLAYABLE_TITLE).orEmpty())
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+            if (this@PlayerConnection.controller !== controller) return
+            update(controller)
+            readQueue(controller)
+        }
+
+        /** The service ended on its own. The next command starts it again. */
+        override fun onDisconnected(controller: MediaController) {
+            if (this@PlayerConnection.controller !== controller) return
+            this@PlayerConnection.controller = null
+            connecting = null
+        }
+    }
+}

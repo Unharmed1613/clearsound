@@ -177,6 +177,23 @@ class LibraryViewsTest {
         assertEquals(100, views.search("song").first().tracks.size)
     }
 
+    @Test fun playableKeepsOrderAndSkipsMissing() = runTest {
+        add("1.mp3", title = "One")
+        add("2.mp3", title = "Two", artist = "A feat. B")
+        val ids = views.folder("p:M").first().tracks.associate { it.title to it.id }
+        val found = views.playable(listOf(ids.getValue("Two"), 99, ids.getValue("One")))
+        assertEquals(listOf("Two", "One"), found.map { it.title })
+        assertEquals(listOf("A", "B"), found.first().artists)
+        assertEquals("X", found.first().albumTitle)
+        assertEquals("content://com.android.externalstorage.documents/tree/p%3AM/document/p%3AM%2F2.mp3", found.first().uri)
+        assertEquals(views.albums.first().single().cover, found.first().cover)
+    }
+
+    @Test fun playableTakesFiveThousand() = runTest {
+        add("1.mp3")
+        assertEquals(1, views.playable((1L..5_000L).toList()).size)
+    }
+
     @Test fun coverSourceNamesTracksAndFolderPicture() = runTest {
         add("X/2.mp3", number = 2)
         add("X/1.mp3", number = 1)

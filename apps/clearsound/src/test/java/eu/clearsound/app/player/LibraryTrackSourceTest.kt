@@ -1,0 +1,137 @@
+package eu.clearsound.app.player
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.app.FakeLibrary
+import eu.clearsound.core.library.AlbumDetail
+import eu.clearsound.core.library.AlbumRow
+import eu.clearsound.core.library.ArtistDetail
+import eu.clearsound.core.library.ArtistRow
+import eu.clearsound.core.library.CoverRef
+import eu.clearsound.core.library.FolderEntry
+import eu.clearsound.core.library.FolderListing
+import eu.clearsound.core.library.PlayableTrack
+import eu.clearsound.core.library.TrackRow
+import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.player.PlayRequest
+import eu.clearsound.core.player.TrackSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "en")
+class LibraryTrackSourceTest {
+    private fun uri(tree: String, id: Long) = "content://x/tree/$tree/document/$tree%2F$id.mp3"
+    private fun playable(id: Long, tree: String = "p%3AM", artists: List<String> = listOf("A", "B")) =
+        PlayableTrack(id, uri(tree, id), "Title $id", artists, "Album", 61_000, CoverRef(7, 3))
+    private fun row(id: Long) = TrackRow(id, "Title $id", listOf("A"), "Album", null, null, 61_000)
+    private fun folder(id: Long, documentId: String) = MusicFolder(id, "content://x/tree/$documentId", documentId, "M", lastScanAt = 1)
+
+    private val album = AlbumRow(7, "Album", "A", false, 1993, CoverRef(7, 3))
+    private val artist = ArtistRow(5, "A", 1, 1)
+    private val library = object : FakeLibrary() {
+        override val folders = MutableStateFlow(listOf(folder(1, "p:M"), folder(2, "p:N")))
+        override val artists = flowOf(listOf(artist))
+        override val albums = flowOf(listOf(album))
+        override fun artist(id: Long) = flowOf(ArtistDetail(artist, listOf(album), listOf(row(9))).takeIf { id == 5L })
+        override fun album(id: Long) = flowOf(AlbumDetail(album, listOf(row(1), row(2), row(3))).takeIf { id == 7L })
+        override fun folder(path: String?) = flowOf(
+            if (path == null) FolderListing(null, listOf(FolderEntry("p:M", "M")), emptyList())
+            else FolderListing(path, listOf(FolderEntry("$path/CD1", "CD1")), listOf(row(1), row(2))),
+        )
+    }.apply { playable = listOf(1L, 2L, 3L, 9L).map { playable(it) } + playable(4, "p%3AN", emptyList()) }
+    private val source = LibraryTrackSource(ApplicationProvider.getApplicationContext(), library) { null }
+
+    @Test fun itemsCarryWhatPlayerAndNotificationShow() = runTest {
+        val (first, second) = source.items(listOf(2, 99, 4))
+        assertEquals("2", first.mediaId)
+        with(first.mediaMetadata) {
+            assertEquals(listOf("Title 2", "A, B", "Album"), listOf(title, artist, albumTitle))
+            assertEquals(61_000L, durationMs)
+            assertEquals("clearsound-cover:7/3", artworkUri.toString())
+        }
+        assertNull("no invented name", second.mediaMetadata.artist)
+    }
+
+    /** Replacing a music folder changes the address of its files. */
+    @Test fun addressIsLookedUpWhenItIsNeeded() = runTest {
+        val stable = source.items(listOf(1)).single().localConfiguration!!.uri
+        assertEquals(uri("p%3AM", 1), source.locate(stable).toString())
+        library.playable = listOf(playable(1, "p%3A"))
+        assertEquals(uri("p%3A", 1), source.locate(stable).toString())
+    }
+
+    private fun removals(change: () -> Unit): Set<Long> {
+        val seen = mutableListOf<Set<Long>>()
+        runTest {
+            source.items(listOf(1, 2, 4))
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { source.removed(listOf(1, 2, 4)).collect { seen += it } }
+            change()
+            testScheduler.runCurrent()
+        }
+        return seen.last()
+    }
+
+    @Test fun folderRemovalReportsItsTracks() = assertEquals(
+        setOf(1L, 2L),
+        removals {
+            library.playable = library.playable.filter { it.id == 4L }
+            library.folders.value = listOf(folder(2, "p:N"))
+        },
+    )
+
+    @Test fun replacedFolderReportsNothing() = assertEquals(
+        emptySet<Long>(),
+        removals {
+            library.playable = listOf(playable(1, "p%3A"), playable(2, "p%3A"), playable(4, "p%3A"))
+            library.folders.value = listOf(folder(3, "p:"))
+        },
+    )
+
+    @Test fun vanishedFileReportsNothing() = assertEquals(
+        emptySet<Long>(),
+        removals {
+            library.playable = library.playable.filter { it.id != 1L }
+            library.folders.value = library.folders.value.map { it.copy(lastScanAt = 2) }
+        },
+    )
+
+    private suspend fun titles(parent: String) = source.children(parent).map { it.mediaMetadata.title.toString() }
+    private suspend fun idOf(parent: String, title: String) =
+        source.children(parent).single { it.mediaMetadata.title.toString() == title }.mediaId
+
+    @Test fun treeLeadsToTheTracks() = runTest {
+        assertEquals(listOf("Artists", "Albums", "Folders"), titles(TrackSource.ROOT))
+        val artists = idOf(TrackSource.ROOT, "Artists")
+        assertEquals(listOf("Album", "Title 9"), titles(idOf(artists, "A")))
+        val inAlbum = idOf(idOf(TrackSource.ROOT, "Albums"), "Album")
+        assertEquals(listOf("Title 1", "Title 2", "Title 3"), titles(inAlbum))
+        val inFolder = idOf(idOf(TrackSource.ROOT, "Folders"), "M")
+        assertEquals(listOf("CD1", "Title 1", "Title 2"), titles(inFolder))
+        assertEquals("Title 2", source.item(idOf(inFolder, "Title 2"))!!.mediaMetadata.title)
+        assertEquals("Album", source.item(inAlbum)!!.mediaMetadata.title)
+        assertEquals(emptyList<String>(), titles("album/nonsense"))
+    }
+
+    @Test fun tapInTheTreeFollowsTheRulesOfTheApp() = runTest {
+        val inAlbum = idOf(idOf(TrackSource.ROOT, "Albums"), "Album")
+        assertEquals(PlayRequest(listOf(1, 2, 3), 1), source.listFor(idOf(inAlbum, "Title 2")))
+        val inFolder = idOf(idOf(TrackSource.ROOT, "Folders"), "M")
+        assertEquals("without the folders below", PlayRequest(listOf(1, 2), 1), source.listFor(idOf(inFolder, "Title 2")))
+        val onOtherAlbum = idOf(idOf(idOf(TrackSource.ROOT, "Artists"), "A"), "Title 9")
+        assertNull("plays on its own", source.listFor(onOtherAlbum))
+        assertEquals("9", onOtherAlbum)
+        assertNull(source.listFor("2"))
+    }
+}

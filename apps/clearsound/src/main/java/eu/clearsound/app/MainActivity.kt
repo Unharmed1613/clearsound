@@ -7,14 +7,22 @@ import androidx.activity.enableEdgeToEdge
 import eu.clearsound.core.design.ClearTheme
 
 class MainActivity : ComponentActivity() {
+    private val app get() = application as ClearSoundApp
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { ClearTheme { AppNavigation() } }
+        setContent { ClearTheme { AppNavigation(app.player) } }
     }
 
     override fun onStart() {
         super.onStart()
-        (application as ClearSoundApp).musicCheck.onOpen()
+        app.musicCheck.onOpen()
+        app.player.connect()
+    }
+
+    override fun onStop() {
+        app.player.release(restarts = isChangingConfigurations)
+        super.onStop()
     }
 }

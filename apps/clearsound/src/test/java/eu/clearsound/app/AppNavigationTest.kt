@@ -44,7 +44,7 @@ class AppNavigationTest {
 
     @Before fun open() {
         setLibrary(fake)
-        rule.setContent { ClearTheme { AppNavigation() } }
+        rule.setContent { ClearTheme { AppNavigation(FakePlayer()) } }
         rule.onNodeWithText("Artist").assertIsDisplayed()
     }
 

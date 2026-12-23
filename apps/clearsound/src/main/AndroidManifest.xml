@@ -28,7 +28,7 @@
 
         <!-- Android Auto stays off until after the MVP: no automotive_app_desc.xml yet (ADR 0002). -->
         <service
-            android:name="eu.clearsound.core.player.PlaybackService"
+            android:name=".player.ClearSoundPlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
@@ -36,5 +36,14 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Headphone keys start the last list again, even if the app is not running. -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
