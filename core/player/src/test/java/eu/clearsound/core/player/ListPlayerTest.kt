@@ -592,4 +592,42 @@ class ListPlayerTest {
         assertEquals(listOf(0, 1, 2, 3, 10, 4), p.inOrder())
         assertEquals(3, p.current())
     }
+
+    // Where the list comes from
+
+    private fun from(origin: String?, vararg ids: Int) =
+        titles(ids.toList()).mapIndexed { i, item -> if (i == 0) item.withOrigin(origin) else item }
+
+    @Test fun newListBringsItsOrigin() {
+        val p = player()
+        p.setMediaItems(from("a", 1, 2), 1, 0)
+        assertEquals("a", p.origin)
+        p.setMediaItems(from(null, 3), 0, 0)
+        assertEquals(null, p.origin)
+    }
+
+    @Test fun queueingMovingAndRemovingKeepTheOrigin() {
+        val p = player()
+        p.setMediaItems(from("a", 0, 1, 2, 3), 0, 0)
+        p.playNext(10)
+        p.move(p.entryOf(3), after = p.entryOf(1))
+        p.remove(p.entriesOf(2))
+        p.seekToNext()
+        p.removeMediaItem(0)
+        assertEquals("a", p.origin)
+    }
+
+    @Test fun queueingIntoNothingHasNoOrigin() {
+        val p = player()
+        p.setMediaItems(from("a", 0, 1), 0, 0)
+        p.clearMediaItems()
+        p.playNext(10)
+        assertEquals(null, p.origin)
+    }
+
+    @Test fun originAndEntryStandSideBySide() {
+        val item = player().getMediaItemAt(0).asEntry(7, queued = true).withOrigin("a")
+        assertEquals(Triple(7L, true, "a"), Triple(item.entry, item.isQueued, item.origin))
+        assertEquals("a", item.asEntry(8).origin)
+    }
 }

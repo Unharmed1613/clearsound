@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -103,7 +102,7 @@ class PlayerConnection(
         waiting.clear()
         command { c ->
             request.shuffle?.let { c.shuffleModeEnabled = it }
-            c.setMediaItems(request.ids.map { MediaItem.Builder().setMediaId("$it").build() }, request.startIndex, 0)
+            c.setMediaItems(request.toItems(), request.startIndex, 0)
             c.prepare()
             c.play()
         }
@@ -163,6 +162,7 @@ class PlayerConnection(
             },
             hasNext = c.hasNextMediaItem(),
             sleepTimer = c.sessionExtras.sleepTimer(),
+            origin = c.sessionExtras.getString(ORIGIN),
         )
     }
 

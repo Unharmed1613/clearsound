@@ -14,6 +14,8 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaController
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.test.utils.FakeClock
@@ -57,7 +59,7 @@ class FakeSource : TrackSource {
         }
     }
 
-    override suspend fun listFor(mediaId: String) = if (mediaId == "album/2") PlayRequest(listOf(1, 2, 3), 1) else null
+    override suspend fun listFor(mediaId: String) = if (mediaId == "album/2") PlayRequest(listOf(1, 2, 3), 1, origin = "album") else null
     override suspend fun children(parentId: String) = if (parentId == TrackSource.ROOT) items((0L until 9L).toList()) else emptyList()
     override suspend fun item(mediaId: String) = mediaId.toLongOrNull()?.let { items(listOf(it)).firstOrNull() }
     override suspend fun artwork(uri: Uri): Bitmap? = null
@@ -119,6 +121,12 @@ class PlaybackServiceTest {
         }
         return MediaBrowser.Builder(context, service.sessions.single().token).setListener(listener).buildAsync().await()
             .also { controllers += it }
+    }
+
+    /** What an app with another package name gets to see and what its titles become. */
+    private fun asStranger(service: PlaybackService): Pair<SessionCallback, MediaSession.ControllerInfo> {
+        val stranger = MediaSession.ControllerInfo.createTestOnlyControllerInfo("some.other.app", 1, 1, 1, 1, true, Bundle.EMPTY, true)
+        return service.callback to stranger
     }
 
     private fun MediaController.tap(vararg ids: Int, start: Int = 0) {
@@ -387,5 +395,25 @@ class PlaybackServiceTest {
         val browser = connect(service)
         val root = browser.getLibraryRoot(null).await().value!!
         assertEquals(0, browser.getChildren(root.mediaId, 0, 10, null).await().value!!.size)
+    }
+
+    // Where the list comes from
+
+    @Test fun tappingInTheTreeBringsTheOrigin() {
+        val service = start()
+        connect(service).setMediaItem(MediaItem.Builder().setMediaId("album/2").build())
+        waitUntil { service.exo.mediaItemCount == 3 }
+        assertEquals("album", service.exo.getMediaItemAt(0).origin)
+    }
+
+    @Test fun otherAppsCannotSetAnOrigin() {
+        val service = start()
+        val items = PlayRequest(listOf(1, 2), 0, origin = "a").toItems()
+        val (callback, stranger) = asStranger(service)
+        val own = service.sessions.single().let { it as MediaLibrarySession }
+        connect(service)
+        val app = own.connectedControllers.last { it.packageName == context.packageName }
+        assertEquals("a", callback.onSetMediaItems(own, app, items, 0, 0).await().mediaItems.first().origin)
+        assertNull(callback.onSetMediaItems(own, stranger, items, 0, 0).await().mediaItems.first().origin)
     }
 }

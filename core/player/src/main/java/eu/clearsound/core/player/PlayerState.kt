@@ -23,6 +23,8 @@ data class PlayerState(
     val repeat: Repeat = Repeat.OFF,
     val hasNext: Boolean = false,
     val sleepTimer: SleepTimer = SleepTimer.Off,
+    /** See [PlayRequest.origin]. */
+    val origin: String? = null,
 )
 
 /** What the screens see of the player; tests use a fake. */

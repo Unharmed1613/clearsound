@@ -336,4 +336,32 @@ class PlayerConnectionTest {
         waitUntil { again.state.value.sleepTimer == timer }
         again.release()
     }
+
+    // Where the list comes from
+
+    @Test fun originReachesTheScreens() {
+        connection.connect()
+        connection.play(PlayRequest(listOf(1, 2), 0, origin = "a"))
+        waitUntil { state.current?.id == 1L && state.origin == "a" }
+        connection.play(PlayRequest(listOf(3), 0))
+        waitUntil { state.current?.id == 3L && state.origin == null }
+    }
+
+    @Test fun originSurvivesAMissingFirstTitle() {
+        connection.connect()
+        connection.play(PlayRequest(listOf(99, 2), 1, origin = "a"))
+        waitUntil { state.current?.id == 2L && state.origin == "a" }
+    }
+
+    @Test fun lastOfTwoTapsWins() {
+        TestService.source.held[1] = CompletableDeferred()
+        connection.connect()
+        connection.play(PlayRequest(listOf(1, 2), 0, origin = "a"))
+        connection.play(PlayRequest(listOf(5, 6), 0, origin = "b"))
+        repeat(20) { waitUntil { true } }
+        TestService.source.held.getValue(1).complete(Unit)
+        waitUntil { state.current?.id == 5L && state.origin == "b" }
+        repeat(20) { waitUntil { true } }
+        assertEquals(listOf("5", "6") to "b", service.exo.mediaIds() to state.origin)
+    }
 }

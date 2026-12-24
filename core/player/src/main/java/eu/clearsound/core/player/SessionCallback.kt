@@ -67,10 +67,15 @@ internal class SessionCallback(
     ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
         // A new list keeps shuffle and repeat, also right after the start.
         savedModes()
+        val own = controller.packageName == session.token.packageName
         val fromTree = items.singleOrNull()?.let { source.listFor(it.mediaId) }
-        val request = fromTree ?: PlayRequest(items.mapNotNull { it.mediaId.toLongOrNull() }, startIndex)
-        val found = if (request.ids.isEmpty()) emptyList() else source.items(request.ids)
-        if (found.isEmpty()) throw UnsupportedOperationException("No such titles")
+        val request = fromTree ?: PlayRequest(
+            items.mapNotNull { it.mediaId.toLongOrNull() }, startIndex, origin = if (own) items.requestedOrigin() else null,
+        )
+        val titles = if (request.ids.isEmpty()) emptyList() else source.items(request.ids)
+        if (titles.isEmpty()) throw UnsupportedOperationException("No such titles")
+        // At the first title that exists, not the first one asked for.
+        val found = listOf(titles.first().withOrigin(request.origin)) + titles.drop(1)
         request.shuffle?.let { player.shuffleModeEnabled = it }
         if (request.startIndex !in request.ids.indices) return@future MediaItemsWithStartPosition(found, startIndex, startPositionMs)
         // Titles before the tapped one may be missing.

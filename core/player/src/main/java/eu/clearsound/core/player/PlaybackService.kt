@@ -69,10 +69,13 @@ open class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var player: ListPlayer
     private lateinit var session: MediaLibrarySession
+    internal lateinit var callback: SessionCallback
+        private set
     private lateinit var source: TrackSource
     private lateinit var savedModes: Job
     private lateinit var sleep: SleepControl
     private var restored = false
+    private var toldOrigin: String? = null
     private var loading: Deferred<Resumable?>? = null
     internal val store by lazy { PlaybackStore(noBackupFilesDir) }
     private var watchingRemovals: Job? = null
@@ -107,7 +110,7 @@ open class PlaybackService : MediaLibraryService() {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }
         sleep = SleepControl(player, scope, SystemClock::elapsedRealtime, ::tellState)
-        val callback = SessionCallback(scope, source, player, savedModes::join, sleep::set, ::resumable)
+        callback = SessionCallback(scope, source, player, savedModes::join, sleep::set, ::resumable)
         session = MediaLibrarySession.Builder(this, player, callback)
             .setBitmapLoader(CacheBitmapLoader(Covers()))
             .apply { openApp()?.let(::setSessionActivity) }
@@ -175,12 +178,16 @@ open class PlaybackService : MediaLibraryService() {
     }
 
     /** What the screens need to know beyond the player itself. */
-    private fun tellState() = session.setSessionExtras(
-        Bundle().apply {
-            putBoolean(RESTORED, restored)
-            putSleepTimer(sleep.timer)
-        },
-    )
+    private fun tellState() {
+        toldOrigin = player.origin
+        session.setSessionExtras(
+            Bundle().apply {
+                putBoolean(RESTORED, restored)
+                putSleepTimer(sleep.timer)
+                putString(ORIGIN, toldOrigin)
+            },
+        )
+    }
 
     private fun tellUnplayable(item: MediaItem) {
         val title = Bundle().apply { putString(UNPLAYABLE_TITLE, item.mediaMetadata.title?.toString().orEmpty()) }
@@ -206,7 +213,10 @@ open class PlaybackService : MediaLibraryService() {
         private var listChanged = false
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
-            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) listChanged = true
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            listChanged = true
+            // Only then: each time the screens read the whole list anew.
+            if (player.origin != toldOrigin) tellState()
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
