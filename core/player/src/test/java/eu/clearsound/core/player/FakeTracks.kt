@@ -50,5 +50,7 @@ class FakeTracks(vararg broken: Int, private val silent: Set<Int> = emptySet(), 
     }
 }
 
-fun titles(count: Int): List<MediaItem> =
-    (0 until count).map { MediaItem.Builder().setMediaId("$it").setUri("fake://$it").build() }
+fun titles(count: Int): List<MediaItem> = titles(0 until count)
+
+fun titles(ids: Iterable<Int>): List<MediaItem> =
+    ids.map { MediaItem.Builder().setMediaId("$it").setUri("fake://$it").build() }

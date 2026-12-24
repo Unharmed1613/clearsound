@@ -18,7 +18,11 @@ class FakePlayer : PlayerControl {
     val requests = mutableListOf<PlayRequest>()
     val seeks = mutableListOf<Long>()
     var position = 0L
-    val jumps = mutableListOf<Int>()
+    val jumps = mutableListOf<Long>()
+    val queued = mutableListOf<List<Long>>()
+    val moves = mutableListOf<Pair<Long, Long>>()
+    val removed = mutableListOf<List<Long>>()
+    val undone = mutableListOf<List<Long>>()
 
     fun nowPlaying(id: Long, durationMs: Long? = 240_000, positionMs: Long = 0, hasNext: Boolean = true) {
         state.value = PlayerState(
@@ -33,7 +37,11 @@ class FakePlayer : PlayerControl {
     override fun next() = Unit
     override fun previous() = Unit
     override fun seekTo(positionMs: Long) { seeks += positionMs }
-    override fun jumpTo(index: Int) { jumps += index }
+    override fun jumpTo(entry: Long) { jumps += entry }
+    override fun playNext(ids: List<Long>) { queued += ids }
+    override fun move(entry: Long, after: Long) { moves += entry to after }
+    override fun remove(entries: List<Long>) { removed += entries }
+    override fun undoRemove(entries: List<Long>) { undone += entries }
     override fun setShuffle(on: Boolean) = state.update { it.copy(shuffle = on) }
     override fun setSleepTimer(timer: SleepTimer) = state.update { it.copy(sleepTimer = timer) }
     override fun cycleRepeat() = state.update { it.copy(repeat = Repeat.entries[(it.repeat.ordinal + 1) % 3]) }

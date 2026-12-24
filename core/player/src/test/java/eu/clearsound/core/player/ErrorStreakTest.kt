@@ -17,7 +17,7 @@ class ErrorStreakTest {
 
     @Test fun tenthErrorInARowStops() {
         val s = ErrorStreak()
-        repeat(9) { assertEquals(Skip(it + 1), s.onError(it, 5, next = it + 1)) }
+        repeat(9) { assertEquals(Skip(it + 1), s.onError(it.toLong(), 5, next = it + 1)) }
         assertEquals(Stop(0, 5), s.onError(9, 0, next = 10))
     }
 
@@ -25,7 +25,7 @@ class ErrorStreakTest {
         val s = ErrorStreak()
         s.onError(0, 9, 1)
         s.onPlaying()
-        repeat(9) { assertTrue(s.onError(it + 2, 0, it + 3) is Skip) }
+        repeat(9) { assertTrue(s.onError(it + 2L, 0, it + 3) is Skip) }
         assertEquals(Stop(2, 0), s.onError(11, 0, 12))
     }
 }

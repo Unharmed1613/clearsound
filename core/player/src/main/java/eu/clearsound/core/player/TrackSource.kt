@@ -6,8 +6,11 @@ import androidx.media3.common.MediaItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** What to play. [shuffle] is null to leave it as it is. */
-data class PlayRequest(val ids: List<Long>, val startIndex: Int, val shuffle: Boolean? = null)
+/**
+ * What to play. [shuffle] is null to leave it as it is. [origin] tells the screens where the list
+ * comes from; the player only passes it on, null shows nothing.
+ */
+data class PlayRequest(val ids: List<Long>, val startIndex: Int, val shuffle: Boolean? = null, val origin: String? = null)
 
 /** What an app knows about its titles. The player itself knows no library. */
 interface TrackSource {

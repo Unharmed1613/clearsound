@@ -35,6 +35,21 @@
     <string name="shuffle">Zufällig</string>
     <string name="playing_now">Läuft gerade</string>
     <string name="unplayable">„%1$s“ lässt sich nicht abspielen</string>
+    <string name="play_next">Als Nächstes</string>
+    <string name="queued_message">„%1$s“ eingereiht</string>
+    <string name="more_actions">Weitere Aktionen</string>
+    <string name="more_actions_for">Weitere Aktionen für „%1$s“</string>
+    <string name="open_list">Öffnen</string>
+    <string name="playing_from">Wiedergabe von: %1$s</string>
+    <string name="up_next">Als Nächstes</string>
+    <string name="clear_queued">Leeren</string>
+    <string name="clear_queued_description">Alle eingereihten Titel entfernen</string>
+    <string name="after_that">Danach</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="move_handle">„%1$s“ verschieben</string>
+    <string name="removed_message">„%1$s“ aus der Liste entfernt</string>
+    <string name="undo">Rückgängig</string>
     <string name="next_track">Nächster Titel</string>
     <string name="previous_track">Voriger Titel</string>
     <string name="repeat">Wiederholen</string>
@@ -87,5 +102,9 @@
     <plurals name="minutes">
         <item quantity="one">%d Minute</item>
         <item quantity="other">%d Minuten</item>
+    </plurals>
+    <plurals name="queued_cleared">
+        <item quantity="one">%1$d Titel entfernt</item>
+        <item quantity="other">%1$d Titel entfernt</item>
     </plurals>
 </resources>

@@ -2,8 +2,9 @@ package eu.clearsound.app.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,17 +16,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -38,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
+import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistRow
@@ -71,6 +84,8 @@ fun ListRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    /** Opens more actions. */
+    onLongClick: (() -> Unit)? = null,
     playing: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -78,11 +93,12 @@ fun ListRow(
 ) {
     val c = LocalClearColors.current
     val playingNow = stringResource(R.string.playing_now)
+    val moreActions = stringResource(R.string.more_actions)
     Row(
         modifier
             .fillMaxWidth()
             .then(if (playing) Modifier.background(c.tint).semantics { stateDescription = playingNow } else Modifier)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
+            .then(if (onClick != null) Modifier.combinedClickable(onLongClickLabel = moreActions.takeIf { onLongClick != null }, onLongClick = onLongClick, onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
             .heightIn(min = 56.dp)
             .padding(start = 20.dp, end = endPadding, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -144,29 +160,61 @@ fun AlbumListRow(album: AlbumRow, showArtist: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** [playing] marks the current title, for eyes and for TalkBack. */
+/** Whether title, heart and menu need the room more than the duration. */
+fun durationBelow(widthDp: Int, fontScale: Float): Boolean = widthDp / fontScale < 320
+
+/** The button with three dots and its menu, for a track or a whole album called [name]. */
+@Composable
+fun PlayNextMenu(label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit) {
+    val c = LocalClearColors.current
+    val player = LocalPlayer.current
+    val showMessage = LocalMessages.current
+    val openList = LocalOpenQueue.current
+    val message = stringResource(R.string.queued_message, name)
+    val openLabel = stringResource(R.string.open_list)
+    Box {
+        IconButton({ onOpen(true) }, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
+            Icon(Icons.Rounded.MoreVert, label)
+        }
+        DropdownMenu(open, { onOpen(false) }, containerColor = c.raised) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.play_next)) },
+                onClick = {
+                    onOpen(false)
+                    player.playNext(ids)
+                    showMessage(Message(message, openLabel, openList))
+                },
+                colors = MenuDefaults.itemColors(textColor = c.heading),
+            )
+        }
+    }
+}
+
+/** [playing] marks the current title, for eyes and for TalkBack. A long press opens the same menu as its button. */
 @Composable
 fun TrackListRow(track: TrackRow, subtitle: String, playing: Boolean, number: Int? = null, onClick: () -> Unit) {
     val c = LocalClearColors.current
+    var menuOpen by remember { mutableStateOf(false) }
+    val duration = if (track.durationMs > 0) formatTime(track.durationMs + 500) else ""
+    val below = durationBelow(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)
     ListRow(
         track.title,
-        subtitle = subtitle,
+        subtitle = if (below) listOf(subtitle, duration).filter { it.isNotEmpty() }.joinToString(" · ") else subtitle,
         onClick = onClick,
+        onLongClick = { menuOpen = true },
         playing = playing,
         leading = number?.let { { Text("$it", style = MaterialTheme.typography.bodyMedium, color = c.body) } },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (track.durationMs > 0) {
-                    Text(
-                        formatTime(track.durationMs + 500),
-                        style = MaterialTheme.typography.bodyMedium, color = c.body,
-                    )
-                }
+                if (!below && duration.isNotEmpty()) Text(duration, style = MaterialTheme.typography.bodyMedium, color = c.body)
                 FavoriteButton(track.id, track.title)
+                PlayNextMenu(
+                    stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title, menuOpen, { menuOpen = it },
+                )
             }
         },
-        // The heart brings its own margin.
-        endPadding = 8.dp,
+        // The button brings its own margin.
+        endPadding = 4.dp,
     )
 }
 

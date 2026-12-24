@@ -37,4 +37,19 @@ class PlayOrderTest {
         assertEquals(listOf(0), shuffledOrder(1, 0, Random(1)))
         assertEquals(C.INDEX_UNSET, FixedShuffleOrder(emptyList()).firstIndex)
     }
+
+    @Test fun movedTitlesKeepTheirPlaceInTheShuffledOrder() {
+        // Titles A B C D, played as C A D B. A moves to the end: B C D A.
+        val moved = FixedShuffleOrder(listOf(2, 0, 3, 1)).cloneAndMove(0, 1, 3) as FixedShuffleOrder
+        assertEquals(listOf(1, 3, 2, 0), moved.order)
+    }
+
+    @Test fun movingBackwardsWorksToo() =
+        assertEquals(listOf(3, 1, 0, 2), (FixedShuffleOrder(listOf(2, 0, 3, 1)).cloneAndMove(3, 4, 0) as FixedShuffleOrder).order)
+
+    @Test fun waitingTitlesGoBehindTheCurrentOne() {
+        assertEquals(listOf(0, 3, 4, 1, 2), behindCurrent(listOf(0, 1, 2, 3, 4), 0, listOf(3, 4)))
+        assertEquals(listOf(1, 2, 4, 0, 3), behindCurrent(listOf(4, 0, 1, 2, 3), 2, listOf(4, 0)))
+        assertEquals(listOf(2, 0, 1), behindCurrent(listOf(2, 0, 1), 1, emptyList()))
+    }
 }

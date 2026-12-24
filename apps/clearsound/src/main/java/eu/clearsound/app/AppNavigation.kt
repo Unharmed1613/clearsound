@@ -73,18 +73,23 @@ import eu.clearsound.app.folders.rememberAddFolder
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.MiniPlayer
 import eu.clearsound.app.player.PlayerSheet
+import eu.clearsound.app.player.QueueSheet
+import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.search.SearchScreen
 import eu.clearsound.app.settings.InfoScreen
 import eu.clearsound.app.settings.LicenseScreen
 import eu.clearsound.app.settings.SettingsScreen
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.EmptyState
+import eu.clearsound.app.ui.LocalMessages
+import eu.clearsound.app.ui.LocalOpenQueue
+import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.ScanLine
 import eu.clearsound.app.ui.libraryState
+import eu.clearsound.app.ui.rememberShowMessage
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.player.PlayerControl
-import kotlinx.coroutines.flow.collectLatest
 
 private enum class Tab(val route: String, val start: String, val label: Int, val icon: ImageVector) {
     ARTISTS("artists", "artists", R.string.tab_artists, Icons.Outlined.Person),
@@ -99,17 +104,28 @@ fun AppNavigation(player: PlayerControl) {
     val state by player.state.collectAsStateWithLifecycle()
     val hasList = state.current != null
     var playerOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(hasList) { if (!hasList) playerOpen = false }
+    var listOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasList) {
+        if (!hasList) {
+            playerOpen = false
+            listOpen = false
+        }
+    }
     val messages = remember { SnackbarHostState() }
     val lifecycle = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val showMessage = rememberShowMessage(messages)
     LaunchedEffect(player) {
         // Nobody needs to hear later what was skipped while the app was away.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            player.unplayable.collectLatest { messages.showSnackbar(context.getString(R.string.unplayable, it)) }
+            player.unplayable.collect { showMessage(Message(context.getString(R.string.unplayable, it))) }
         }
     }
-    CompositionLocalProvider(LocalPlayer provides player, LocalFavorites provides rememberFavorites()) {
+    CompositionLocalProvider(
+        LocalPlayer provides player, LocalFavorites provides rememberFavorites(), LocalMessages provides showMessage,
+        // Without a list, for example because the queued title is gone, there is nothing to open.
+        LocalOpenQueue provides { if (player.state.value.current != null) listOpen = true },
+    ) {
         Box {
             // While the player covers the screens, TalkBack must not wander behind it.
             Column(if (playerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
@@ -120,6 +136,7 @@ fun AppNavigation(player: PlayerControl) {
             // Clear of the buttons: above mini player and tabs, below those of the full player.
             val above = if (playerOpen && hasList) 16.dp else if (hasList) 168.dp else 88.dp
             SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = above))
+            if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
         }
     }
 }

@@ -67,12 +67,17 @@ private val writer = CoroutineScope(disk)
 @OptIn(UnstableApi::class)
 open class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private lateinit var player: ListPlayer
+    internal lateinit var player: ListPlayer
+        private set
     private lateinit var session: MediaLibrarySession
+    internal lateinit var callback: SessionCallback
+        private set
     private lateinit var source: TrackSource
     private lateinit var savedModes: Job
+    private lateinit var restoring: Job
     private lateinit var sleep: SleepControl
     private var restored = false
+    private var toldOrigin: String? = null
     private var loading: Deferred<Resumable?>? = null
     internal val store by lazy { PlaybackStore(noBackupFilesDir) }
     private var watchingRemovals: Job? = null
@@ -107,19 +112,25 @@ open class PlaybackService : MediaLibraryService() {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }
         sleep = SleepControl(player, scope, SystemClock::elapsedRealtime, ::tellState)
-        val callback = SessionCallback(scope, source, player, savedModes::join, sleep::set, ::resumable)
+        callback = SessionCallback(scope, source, player, savedModes::join, { restoring.join() }, sleep::set, ::resumable)
         session = MediaLibrarySession.Builder(this, player, callback)
             .setBitmapLoader(CacheBitmapLoader(Covers()))
             .apply { openApp()?.let(::setSessionActivity) }
             .build()
         addSession(session)
         player.addListener(Saver())
-        scope.launch {
+        restoring = scope.launch {
             val found = resumable()
-            // Whatever was tapped in the meantime wins.
-            if (found != null && player.mediaItemCount == 0) {
+            if (found != null) {
                 val (saved, items) = found
-                player.restore(items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode)
+                if (player.mediaItemCount == 0) {
+                    player.restore(
+                        items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode, saved.onlyQueued,
+                    )
+                } else if (!player.savedListCameBack) {
+                    // Whatever was tapped in the meantime wins, but queued titles outlast every list.
+                    player.playNext(saved.waiting.map(items::get))
+                }
             }
             restored = true
             tellState()
@@ -175,12 +186,16 @@ open class PlaybackService : MediaLibraryService() {
     }
 
     /** What the screens need to know beyond the player itself. */
-    private fun tellState() = session.setSessionExtras(
-        Bundle().apply {
-            putBoolean(RESTORED, restored)
-            putSleepTimer(sleep.timer)
-        },
-    )
+    private fun tellState() {
+        toldOrigin = player.origin
+        session.setSessionExtras(
+            Bundle().apply {
+                putBoolean(RESTORED, restored)
+                putSleepTimer(sleep.timer)
+                putString(ORIGIN, toldOrigin)
+            },
+        )
+    }
 
     private fun tellUnplayable(item: MediaItem) {
         val title = Bundle().apply { putString(UNPLAYABLE_TITLE, item.mediaMetadata.title?.toString().orEmpty()) }
@@ -197,7 +212,13 @@ open class PlaybackService : MediaLibraryService() {
         val saved = withContext(disk) { store.load() } ?: return null
         val items = source.items(saved.ids).associateBy { it.mediaId }
         val left = saved.keepOnly(saved.ids.filterTo(HashSet()) { it.toString() in items }) ?: return null
-        return Resumable(left, left.ids.map { items.getValue(it.toString()) })
+        return Resumable(
+            left,
+            left.ids.mapIndexed { i, id ->
+                val item = items.getValue(id.toString()).withQueued(i in left.queued)
+                if (i == 0) item.withOrigin(left.origin) else item
+            },
+        )
     }
 
     // Saving
@@ -206,7 +227,10 @@ open class PlaybackService : MediaLibraryService() {
         private var listChanged = false
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
-            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) listChanged = true
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            listChanged = true
+            // Only then: each time the screens read the whole list anew.
+            if (player.origin != toldOrigin) tellState()
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -214,7 +238,8 @@ open class PlaybackService : MediaLibraryService() {
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
-            if (listChanged) {
+            // While titles are being skipped, the list is saved together with the place where that ends.
+            if (listChanged && !this@PlaybackService.player.inErrorStreak) {
                 listChanged = false
                 saveList()
                 watchRemovals()
@@ -230,31 +255,45 @@ open class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** The saved list lacks a title that is still in the player, so its indices are not the same. */
+    private var savedWithoutCurrent = false
+
+    /** A queued title that ended the list has had its turn and is only still there because nothing followed. */
+    private fun endedWithQueued() =
+        player.playbackState == Player.STATE_ENDED && player.mediaItemCount > 1 && player.currentMediaItem?.isQueued == true
+
     private fun snapshot(): SavedPlayback {
-        val order = if (player.shuffleModeEnabled) player.order else null
-        val (index, position) = place(order)
-        return SavedPlayback(player.mediaIds().map(String::toLong), order, index, position, player.shuffleModeEnabled, player.repeatMode)
+        val items = (0 until player.mediaItemCount).map(player::getMediaItemAt)
+        val (index, position) = place()
+        return SavedPlayback(
+            items.map { it.mediaId.toLong() }, if (player.shuffleModeEnabled) player.order else null, index, position,
+            player.shuffleModeEnabled, player.repeatMode, items.indices.filterTo(HashSet()) { items[it].isQueued }, player.origin,
+            player.onlyQueued,
+        )
     }
 
-    /** After the end of the list, playing begins with its first title. */
-    private fun place(order: List<Int>?): Pair<Int, Long> =
-        if (player.playbackState == Player.STATE_ENDED) (order?.first() ?: 0) to 0L
+    /** After the end of the list, playing begins with a queued title or all over again. */
+    private fun place(): Pair<Int, Long> =
+        if (player.playbackState == Player.STATE_ENDED) player.indexAfterEnd to 0L
         else player.currentMediaItemIndex to player.currentPosition
 
     private fun saveList() {
         if (player.mediaItemCount == 0) return
-        val list = snapshot()
+        savedWithoutCurrent = endedWithQueued()
+        val ended = player.currentMediaItemIndex.takeIf { savedWithoutCurrent }
+        val list = snapshot().keepIndices { it != ended } ?: return
         writer.launch { store.saveList(list) }
     }
 
     private fun savePlace() {
         // A streak of errors must not overwrite the place where it began.
         if (player.mediaItemCount == 0 || player.inErrorStreak) return
-        val ended = player.playbackState == Player.STATE_ENDED && player.shuffleModeEnabled
-        val (index, position) = place(if (ended) player.order else null)
+        if (savedWithoutCurrent || endedWithQueued()) return saveList()
+        val (index, position) = place()
         val shuffle = player.shuffleModeEnabled
         val repeatMode = player.repeatMode
-        writer.launch { store.savePlace(index, position, shuffle, repeatMode) }
+        val onlyQueued = player.onlyQueued
+        writer.launch { store.savePlace(index, position, shuffle, repeatMode, onlyQueued) }
     }
 
     private fun saveRegularly() {
@@ -280,34 +319,24 @@ open class PlaybackService : MediaLibraryService() {
     }
 
     private fun remove(gone: Set<Long>) {
-        val left = snapshot().let { it.keepOnly(it.ids.toSet() - gone) }
-        if (left == null) {
+        fun isGone(index: Int) = player.getMediaItemAt(index).mediaId.toLong() in gone
+        val order = player.order
+        val current = player.currentMediaItemIndex
+        // By place, not by id: the same title may be in the list twice.
+        val following = order.drop(order.indexOf(current)).firstOrNull { !isGone(it) }
+        val target = following ?: order.firstOrNull { !isGone(it) }
+        if (target == null) {
             player.stop()
             player.clearMediaItems()
             writer.launch { store.clear() }
             return
         }
-        val ids = player.mediaIds().map(String::toLong)
-        val current = player.currentMediaItemIndex
-        if (ids[current] in gone) {
-            val target = ids.indexOf(left.ids[left.index])
-            val order = player.order
-            val nothingFollows = order.indexOf(target) < order.indexOf(current)
-            if (nothingFollows && player.repeatMode != Player.REPEAT_MODE_ALL) player.pause()
+        if (target != current) {
+            if (following == null && player.repeatMode != Player.REPEAT_MODE_ALL) player.pause()
             player.seekTo(target, 0)
         }
-        // From the end, whole stretches at once.
-        var end = ids.size
-        while (end > 0) {
-            if (ids[end - 1] !in gone) {
-                end--
-                continue
-            }
-            var from = end - 1
-            while (from > 0 && ids[from - 1] in gone) from--
-            player.removeMediaItems(from, end)
-            end = from
-        }
+        // Only now, because a queued title that was left is already out of the list.
+        player.removeStretches((0 until player.mediaItemCount).filter(::isGone))
     }
 
     /** Only this app may read the covers, so the system gets the finished picture. */

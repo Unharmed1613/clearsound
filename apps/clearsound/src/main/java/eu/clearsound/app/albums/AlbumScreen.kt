@@ -15,6 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
@@ -30,6 +34,7 @@ import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.PlayButtons
+import eu.clearsound.app.ui.PlayNextMenu
 import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.TrackListRow
 import eu.clearsound.app.ui.displayArtist
@@ -45,19 +50,33 @@ fun AlbumScreen(id: Long, onBack: () -> Unit) {
     val player = LocalPlayer.current
     val current by currentTrack()
     LaunchedEffect(state) { if (state != null && detail == null) onBack() }
-    Scaffold(containerColor = LocalClearColors.current.page, topBar = { ClearTopBar("", onBack) }) { padding ->
+    var menuOpen by remember { mutableStateOf(false) }
+    Scaffold(
+        containerColor = LocalClearColors.current.page,
+        topBar = {
+            ClearTopBar("", onBack) {
+                if (detail != null) {
+                    PlayNextMenu(
+                        stringResource(R.string.more_actions), detail.tracks.map { it.id }, detail.album.displayTitle(),
+                        menuOpen, { menuOpen = it },
+                    )
+                }
+            }
+        },
+    ) { padding ->
         if (detail == null) return@Scaffold
+        val origin = ListOrigin.Album(detail.album.title)
         val severalDiscs = detail.tracks.map { it.discNumber ?: 1 }.distinct().size > 1
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item { Header(detail.album) }
-            item { PlayButtons(detail.tracks.map { it.id }) }
+            item { PlayButtons(detail.tracks.map { it.id }, origin) }
             detail.tracks.groupBy { if (severalDiscs) it.discNumber ?: 1 else 0 }.forEach { (disc, tracks) ->
                 if (severalDiscs) item(key = "disc$disc") { SectionTitle(stringResource(R.string.disc, disc)) }
                 items(tracks, key = { it.id }) { track ->
                     // Name the artists only where they differ from the album's.
                     val artists = track.artists.joinToString(", ")
                     TrackListRow(track, artists.takeIf { it != detail.album.artist }.orEmpty(), track.id == current, track.trackNumber) {
-                        player.play(playRequest(PlayFrom.LIST, detail.tracks, track.id))
+                        player.play(playRequest(PlayFrom.LIST, detail.tracks, track.id, origin))
                     }
                 }
             }

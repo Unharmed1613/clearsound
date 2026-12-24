@@ -14,6 +14,8 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaController
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.test.utils.FakeClock
@@ -57,7 +59,7 @@ class FakeSource : TrackSource {
         }
     }
 
-    override suspend fun listFor(mediaId: String) = if (mediaId == "album/2") PlayRequest(listOf(1, 2, 3), 1) else null
+    override suspend fun listFor(mediaId: String) = if (mediaId == "album/2") PlayRequest(listOf(1, 2, 3), 1, origin = "album") else null
     override suspend fun children(parentId: String) = if (parentId == TrackSource.ROOT) items((0L until 9L).toList()) else emptyList()
     override suspend fun item(mediaId: String) = mediaId.toLongOrNull()?.let { items(listOf(it)).firstOrNull() }
     override suspend fun artwork(uri: Uri): Bitmap? = null
@@ -119,6 +121,12 @@ class PlaybackServiceTest {
         }
         return MediaBrowser.Builder(context, service.sessions.single().token).setListener(listener).buildAsync().await()
             .also { controllers += it }
+    }
+
+    /** What an app with another package name gets to see and what its titles become. */
+    private fun asStranger(service: PlaybackService): Pair<SessionCallback, MediaSession.ControllerInfo> {
+        val stranger = MediaSession.ControllerInfo.createTestOnlyControllerInfo("some.other.app", 1, 1, 1, 1, true, Bundle.EMPTY, true)
+        return service.callback to stranger
     }
 
     private fun MediaController.tap(vararg ids: Int, start: Int = 0) {
@@ -387,5 +395,259 @@ class PlaybackServiceTest {
         val browser = connect(service)
         val root = browser.getLibraryRoot(null).await().value!!
         assertEquals(0, browser.getChildren(root.mediaId, 0, 10, null).await().value!!.size)
+    }
+
+    // Where the list comes from
+
+    @Test fun tappingInTheTreeBringsTheOrigin() {
+        val service = start()
+        connect(service).setMediaItem(MediaItem.Builder().setMediaId("album/2").build())
+        waitUntil { service.exo.mediaItemCount == 3 }
+        assertEquals("album", service.exo.getMediaItemAt(0).origin)
+    }
+
+    @Test fun otherAppsCannotSetAnOrigin() {
+        val service = start()
+        val items = PlayRequest(listOf(1, 2), 0, origin = "a").toItems()
+        val (callback, stranger) = asStranger(service)
+        val own = service.sessions.single().let { it as MediaLibrarySession }
+        connect(service)
+        val app = own.connectedControllers.last { it.packageName == context.packageName }
+        assertEquals("a", callback.onSetMediaItems(own, app, items, 0, 0).await().mediaItems.first().origin)
+        assertNull(callback.onSetMediaItems(own, stranger, items, 0, 0).await().mediaItems.first().origin)
+    }
+
+    // Queued titles
+
+    private fun ExoPlayer.queuedIds() =
+        playingOrder().filter { it != currentMediaItemIndex && getMediaItemAt(it).isQueued }.map { getMediaItemAt(it).mediaId.toInt() }
+    private fun ExoPlayer.currentId() = currentMediaItem?.mediaId?.toInt()
+
+    /** A list with queued titles as the player would have saved it. */
+    private fun savedQueue(index: Int = 1) =
+        SavedPlayback(listOf(1, 5, 6, 2), null, index, 2_500, false, Player.REPEAT_MODE_OFF, queued = setOf(1, 2), origin = "a")
+
+    @Test fun queuedTitlesSurviveARestart() {
+        store.saveList(savedQueue())
+        val service = start()
+        waitUntil { service.exo.mediaItemCount == 4 }
+        assertEquals(5 to 2_500L, service.exo.currentId() to service.exo.currentPosition)
+        assertEquals(listOf(6), service.exo.queuedIds())
+        connect(service).seekToNext()
+        waitUntil { service.exo.ids() == listOf(1, 6, 2) && service.exo.currentId() == 6 }
+    }
+
+    @Test fun queuedTitlesSurviveARestartByPlay() {
+        store.saveList(savedQueue())
+        TestService.source.held[1] = CompletableDeferred()
+        val service = start()
+        val controller = connect(service)
+        controller.play()
+        idle(100)
+        TestService.source.held.getValue(1).complete(Unit)
+        waitUntil { service.exo.isPlaying }
+        assertEquals(5, service.exo.currentId())
+        assertEquals(listOf(6), service.exo.queuedIds())
+        controller.seekToNext()
+        waitUntil { service.exo.ids() == listOf(1, 6, 2) }
+    }
+
+    @Test fun originSurvivesARestart() {
+        TestService.source.existing -= 1
+        listOf(false, true).forEach { byPlay ->
+            store.saveList(savedQueue())
+            if (byPlay) TestService.source.held[1] = CompletableDeferred()
+            val service = start()
+            val controller = connect(service)
+            if (byPlay) {
+                controller.play()
+                idle(100)
+                TestService.source.held.getValue(1).complete(Unit)
+            }
+            waitUntil { controller.sessionExtras.getString(ORIGIN) == "a" && service.exo.mediaItemCount == 3 }
+            waitUntil { kept()?.let { it.ids.size == 3 && it.origin == "a" } == true }
+            if (!byPlay) {
+                controller.release()
+                controllers -= controller
+                running!!.destroy()
+                idle()
+                TestService.clock = FakeClock(false)
+            }
+        }
+    }
+
+    @Test fun queuedTitleThatEndedLastDoesNotComeBack() {
+        store.saveList(SavedPlayback(listOf(1, 2, 5), null, 2, 3_590_000, false, Player.REPEAT_MODE_OFF, queued = setOf(2)))
+        val service = start()
+        waitUntil { service.exo.mediaItemCount == 3 }
+        val controller = connect(service)
+        controller.prepare()
+        controller.play()
+        waitUntil { service.exo.playbackState == Player.STATE_ENDED }
+        waitUntil { kept()!!.let { it.ids == listOf(1L, 2L) && it.index == 0 && it.positionMs == 0L && it.queued.isEmpty() } }
+        controller.pause()
+        idle(200)
+        assertEquals(listOf(1L, 2L) to 0, kept()!!.let { it.ids to it.index })
+        // Going back into it makes it part of the list again.
+        controller.seekTo(5_000)
+        waitUntil { kept()!!.let { it.ids == listOf(1L, 2L, 5L) && it.index == 2 && it.queued == setOf(2) } }
+    }
+
+    @Test fun savedPlaceAfterTheEndIsTheFirstWaitingTitle() {
+        TestService.tracks = FakeTracks()
+        val service = start()
+        connect(service).tap(1, 2, start = 1)
+        waitUntil { service.exo.playbackState == Player.STATE_ENDED }
+        queue(service, 5)
+        waitUntil { kept()?.let { it.ids == listOf(1L, 2L, 5L) && it.index == 2 } == true }
+    }
+
+    /** Straight into the player; the way of the app follows in PlayerConnectionTest. */
+    private fun queue(service: TestService, vararg ids: Int) = service.player.playNext(
+        ids.map { MediaItem.Builder().setMediaId("$it").setUri("fake://$it").build() },
+    )
+
+    @Test fun removedFolderWithTheSameTitleTwice() {
+        val service = start()
+        connect(service).tap(1, 2, 3, 4, start = 1)
+        waitUntil { service.exo.isPlaying }
+        queue(service, 3)
+        waitUntil { service.exo.ids() == listOf(1, 2, 3, 3, 4) }
+        TestService.source.gone.value = setOf(1, 2)
+        waitUntil { service.exo.ids() == listOf(3, 3, 4) }
+        assertEquals(0, service.exo.currentMediaItemIndex)
+        assertTrue(service.exo.currentMediaItem!!.isQueued)
+        assertFalse(service.exo.getMediaItemAt(1).isQueued)
+        assertTrue(service.exo.playWhenReady)
+    }
+
+    @Test fun waitingTitleOfARemovedFolderLeaves() {
+        val service = start()
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        queue(service, 5, 6)
+        waitUntil { service.exo.mediaItemCount == 4 }
+        TestService.source.gone.value = setOf(5)
+        waitUntil { service.exo.ids() == listOf(1, 6, 2) }
+        assertEquals(listOf(6), service.exo.queuedIds())
+        waitUntil { kept()?.let { it.ids == listOf(1L, 6L, 2L) && it.queued == setOf(1) } == true }
+    }
+
+    /** A queued title that fails leaves the list, but where the trouble began still counts. */
+    @Test fun listThatShrinksDuringAnErrorStreakIsSavedAfterIt() {
+        TestService.tracks = FakeTracks(2, 5, seconds = 3_600)
+        val service = start()
+        val controller = connect(service)
+        controller.tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        queue(service, 5)
+        waitUntil { kept()?.ids == listOf(1L, 5L, 2L) }
+        controller.seekToNext()
+        waitUntil { unplayable.size == 2 && !service.exo.playWhenReady }
+        waitUntil { kept()!!.let { it.ids == listOf(1L, 2L) && it.index == 1 && it.queued.isEmpty() } }
+    }
+
+    /** The title that follows by hand has also been played before, at the top of the list. */
+    @Test fun removedFolderDoesNotLeadBackToAnEqualTitleBefore() {
+        val service = start()
+        connect(service).tap(3, 1, 2, 4, start = 2)
+        waitUntil { service.exo.isPlaying }
+        queue(service, 3)
+        waitUntil { service.exo.ids() == listOf(3, 1, 2, 3, 4) }
+        TestService.source.gone.value = setOf(2)
+        waitUntil { service.exo.ids() == listOf(3, 1, 3, 4) }
+        assertEquals(2, service.exo.currentMediaItemIndex)
+        assertTrue(service.exo.playWhenReady)
+    }
+
+    @Test fun tapBeforeTheSavedListIsBackKeepsItsQueuedTitles() {
+        listOf(savedQueue() to listOf(6), savedQueue(index = 0) to listOf(5, 6)).forEach { (saved, waiting) ->
+            store.saveList(saved)
+            TestService.source.held[1] = CompletableDeferred()
+            val service = start()
+            connect(service).tap(7, 8)
+            waitUntil { service.exo.isPlaying }
+            TestService.source.held.getValue(1).complete(Unit)
+            waitUntil { service.exo.ids() == listOf(7) + waiting + 8 }
+            assertEquals(waiting, service.exo.queuedIds())
+            assertTrue(service.exo.isPlaying)
+            restart()
+        }
+    }
+
+    /** Ends the service, as when a paused app is left. */
+    private fun restart() {
+        controllers.forEach { it.release() }
+        controllers.clear()
+        running!!.destroy()
+        running = null
+        idle()
+        TestService.clock = FakeClock(false)
+    }
+
+    @Test fun titlesQueuedIntoNothingSurviveARestartAndATap() {
+        queue(start(), 5, 6)
+        waitUntil { kept()?.ids == listOf(5L, 6L) }
+        restart()
+        var service = start()
+        waitUntil { service.exo.mediaItemCount == 2 }
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.ids() == listOf(1, 5, 6, 2) }
+        // The same if the tap is faster than the saved list.
+        restart()
+        store.clear()
+        queue(start(), 5, 6)
+        waitUntil { kept()?.ids == listOf(5L, 6L) }
+        restart()
+        TestService.source.held[5] = CompletableDeferred()
+        service = start()
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        TestService.source.held.getValue(5).complete(Unit)
+        waitUntil { service.exo.ids() == listOf(1, 5, 6, 2) }
+    }
+
+    @Test fun titlesQueuedIntoNothingAreAnOrdinaryListOncePlayed() {
+        var service = start()
+        queue(service, 5, 6)
+        connect(service).apply { prepare(); play() }
+        waitUntil { service.exo.isPlaying }
+        idle(100)
+        restart()
+        service = start()
+        waitUntil { service.exo.mediaItemCount == 2 }
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        assertEquals(listOf(1, 2), service.exo.ids())
+    }
+
+    @Test fun queueingWhilePlayStillLoadsTheListIsNotLost() {
+        store.saveList(savedQueue())
+        val service = start()
+        waitUntil { service.exo.mediaItemCount == 4 }
+        queue(service, 7)
+        val own = service.sessions.single() as MediaLibrarySession
+        connect(service)
+        val again = service.callback.onPlaybackResumption(own, own.connectedControllers.first(), true).await()
+        service.player.setMediaItems(again.mediaItems, again.startIndex, again.startPositionMs)
+        assertEquals(listOf(1, 5, 6, 7, 2), service.exo.ids())
+        assertEquals(listOf(6, 7), service.exo.queuedIds())
+        assertEquals(2_500L, service.exo.currentPosition)
+    }
+
+    @Test fun otherAppsCannotUseTheQueue() {
+        val service = start()
+        val own = service.sessions.single() as MediaLibrarySession
+        val (callback, stranger) = asStranger(service)
+        val controller = connect(service)
+        controller.tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        QUEUE_COMMANDS.forEach { command ->
+            assertFalse(callback.onConnect(own, stranger).availableSessionCommands.contains(command))
+            assertTrue(controller.isSessionCommandAvailable(command))
+        }
+        controller.addMediaItem(MediaItem.Builder().setMediaId("5").build())
+        idle(200)
+        assertEquals("not even this app, except by its own command", listOf(1, 2), service.exo.ids())
     }
 }

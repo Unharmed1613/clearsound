@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -51,7 +50,12 @@ class PlayerConnection(
     private var visible = false
 
     /** Commands given before the connection stands. */
-    private val waiting = mutableListOf<(MediaController) -> Unit>()
+    private val waiting = mutableListOf<Waiting>()
+
+    /** Queued titles must not get lost, and unlike other commands they never start the music. */
+    private class Waiting(val queues: Boolean, val run: (MediaController) -> Unit)
+
+    private fun forgetWaiting() = waiting.removeAll { !it.queues }
     private var lastPositionMs = 0L
     private var readingQueue: Job? = null
 
@@ -70,7 +74,7 @@ class PlayerConnection(
         } catch (_: ExecutionException) {
             // The next command tries again, without the old ones.
             connecting = null
-            waiting.clear()
+            forgetWaiting()
             return
         }
         controller = connected
@@ -79,7 +83,7 @@ class PlayerConnection(
         readQueue(connected)
         val commands = waiting.toList()
         waiting.clear()
-        commands.forEach { it(connected) }
+        commands.forEach { it.run(connected) }
     }
 
     /**
@@ -89,7 +93,7 @@ class PlayerConnection(
      */
     fun release(restarts: Boolean = false) {
         visible = false
-        if (!restarts) waiting.clear()
+        if (!restarts) forgetWaiting()
         lastPositionMs = positionMs()
         controller = null
         connecting?.let(MediaController::releaseFuture)
@@ -100,10 +104,10 @@ class PlayerConnection(
 
     override fun play(request: PlayRequest) {
         // Whatever was to happen to the old list no longer matters.
-        waiting.clear()
+        forgetWaiting()
         command { c ->
             request.shuffle?.let { c.shuffleModeEnabled = it }
-            c.setMediaItems(request.ids.map { MediaItem.Builder().setMediaId("$it").build() }, request.startIndex, 0)
+            c.setMediaItems(request.toItems(), request.startIndex, 0)
             c.prepare()
             c.play()
         }
@@ -113,9 +117,15 @@ class PlayerConnection(
     override fun next() = command { it.seekToNext() }
     override fun previous() = command { it.seekToPrevious() }
     override fun seekTo(positionMs: Long) = command { it.seekTo(positionMs) }
-    override fun jumpTo(index: Int) = command {
-        if (index in 0 until it.mediaItemCount) it.seekTo(index, 0)
-        Util.handlePlayButtonAction(it)
+    override fun playNext(ids: List<Long>) = command(queues = true) { it.sendCustomCommand(PLAY_NEXT, numbers(ids)) }
+    override fun jumpTo(entry: Long) = toList(JUMP, listOf(entry))
+    override fun move(entry: Long, after: Long) = toList(MOVE, listOf(entry, after))
+    override fun remove(entries: List<Long>) = toList(REMOVE, entries)
+    override fun undoRemove(entries: List<Long>) = toList(UNDO_REMOVE, entries)
+
+    /** Entries only mean something to the service they came from, so these never wait for a new one. */
+    private fun toList(command: SessionCommand, entries: List<Long>) {
+        controller?.takeIf { it.isConnected }?.sendCustomCommand(command, numbers(entries))
     }
     override fun setShuffle(on: Boolean) = command { it.shuffleModeEnabled = on }
     override fun cycleRepeat() = command {
@@ -130,10 +140,10 @@ class PlayerConnection(
         it.sendCustomCommand(SLEEP_COMMAND, Bundle().apply { putSleepTimer(timer) })
     }
 
-    private fun command(run: (MediaController) -> Unit) {
+    private fun command(queues: Boolean = false, run: (MediaController) -> Unit) {
         val connected = controller?.takeIf { it.isConnected }
         if (connected != null) return run(connected)
-        waiting += run
+        waiting += Waiting(queues, run)
         if (visible) connect()
     }
 
@@ -163,6 +173,7 @@ class PlayerConnection(
             },
             hasNext = c.hasNextMediaItem(),
             sleepTimer = c.sessionExtras.sleepTimer(),
+            origin = c.sessionExtras.getString(ORIGIN),
         )
     }
 
@@ -185,8 +196,9 @@ class PlayerConnection(
             val item = getWindow(index, window).mediaItem
             val data = item.mediaMetadata
             QueueEntry(
-                index, item.mediaId.toLongOrNull() ?: return null, data.title?.toString() ?: return null,
+                item.entry ?: return null, index, item.mediaId.toLongOrNull() ?: return null, data.title?.toString() ?: return null,
                 data.artist?.toString().orEmpty(), data.durationMs ?: window.durationMs.takeIf { it != C.TIME_UNSET },
+                item.isQueued,
             )
         }
     }

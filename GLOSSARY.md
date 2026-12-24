@@ -44,8 +44,16 @@ Ein **Titel** mit Herz. Alle Favoriten bilden eine automatische Liste, zuletzt g
 ## Wiedergabe
 
 **Laufende Liste** (`Queue`):
-Die **Titel**, die gerade nacheinander gespielt werden, z. B. ein Album. Sie liegt im Player, nicht in der **Bibliothek**. Bearbeiten (als Nächstes einreihen, umsortieren) kommt nach dem MVP.
+Die **Titel**, die gerade nacheinander gespielt werden, z. B. ein Album. Sie liegt im Player, nicht in der **Bibliothek**. Kommende Titel lassen sich verschieben und entfernen.
 _Avoid_: Playlist (das ist eine gespeicherte Liste)
+
+**Eingereihter Titel** (`queued`):
+Ein **Titel**, den der Nutzer mit „Als Nächstes“ von Hand in die **laufende Liste** gesetzt hat. Eingereihte Titel stehen direkt hinter dem laufenden, in der Reihenfolge des Einreihens. Sie laufen einmal und bleiben, wenn der Nutzer etwas anderes antippt.
+_Avoid_: Warteschlange als zweite Liste (es gibt nur die laufende Liste)
+
+**Herkunft** (`origin`):
+Das Album, der Ordner oder die Favoriten, aus denen die **laufende Liste** stammt.
+_Avoid_: Quelle (das ist `TrackSource`)
 
 **Playlist** (`Playlist`):
 Eine gespeicherte, benannte Liste von **Titeln**; kommt nach dem MVP, auch als M3U.

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
@@ -27,6 +28,7 @@ import eu.clearsound.app.ui.ListRow
 import eu.clearsound.app.ui.TrackListRow
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
+import eu.clearsound.core.library.rules.folderName
 
 /** [path] null: the music folders themselves. */
 @Composable
@@ -61,7 +63,7 @@ fun FolderContent(path: String?, onFolder: (String) -> Unit) {
             }
             items(listing.tracks, key = { it.id }) { 
                 TrackListRow(it, it.artists.joinToString(", "), it.id == current) {
-                    player.play(playRequest(PlayFrom.LIST, listing.tracks, it.id))
+                    player.play(playRequest(PlayFrom.LIST, listing.tracks, it.id, path?.let { p -> ListOrigin.Folder(folderName(p)) }))
                 }
             }
         }

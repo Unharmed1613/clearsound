@@ -46,7 +46,7 @@ fun ClearTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
         primary = c.mark, onPrimary = c.onAction, background = c.page, onBackground = c.heading,
         surface = c.raised, onSurface = c.heading, surfaceVariant = c.soft, onSurfaceVariant = c.body,
         surfaceContainer = c.raised, surfaceContainerHigh = c.raised, surfaceContainerHighest = c.soft,
-        outline = c.mark, error = c.error, inverseSurface = c.action, inverseOnSurface = c.onAction,
+        outline = c.mark, error = c.error, inverseSurface = c.action, inverseOnSurface = c.onAction, inversePrimary = c.onAction,
     )
     CompositionLocalProvider(LocalClearColors provides c) {
         MaterialTheme(colorScheme = scheme, content = content)
