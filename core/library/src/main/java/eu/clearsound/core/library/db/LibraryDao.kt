@@ -155,6 +155,8 @@ abstract class LibraryDao {
 
     /** A file that was moved or renamed keeps its heart and its places in playlists. Scans remove what vanished before they add what is new. */
     private suspend fun takeOverLostFile(track: Track) {
+        // Back where it was, so nothing has to be handed over, least of all from a copy that comes back after it.
+        if (deleteLostFile(track.documentId) > 0) return
         // Without a length the file could not be read, which says too little.
         if (track.durationMs <= 0) return
         val lost = lostFile(track.title, track.size, track.durationMs) ?: return
@@ -244,7 +246,7 @@ abstract class LibraryDao {
     @Query("UPDATE playlist_track SET documentId = :to WHERE documentId = :from")
     protected abstract suspend fun moveInPlaylists(from: String, to: String)
     @Query("DELETE FROM lost_file WHERE documentId = :documentId")
-    protected abstract suspend fun deleteLostFile(documentId: String)
+    protected abstract suspend fun deleteLostFile(documentId: String): Int
 
     @Query("DELETE FROM track WHERE id IN (:ids)") protected abstract suspend fun deleteTracks(ids: List<Long>)
     @Query("DELETE FROM track_artist WHERE trackId = :trackId") protected abstract suspend fun deleteTrackArtists(trackId: Long)

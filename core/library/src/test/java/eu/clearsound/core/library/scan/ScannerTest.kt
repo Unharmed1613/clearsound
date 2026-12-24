@@ -435,4 +435,22 @@ class ScannerTest {
         scan()
         assertEquals(setOf("p:M/c/1.mp3", "p:M/d/1.mp3"), places().map { it.third }.toSet())
     }
+
+    @Test fun twoCopiesThatComeBackKeepTheirOwnPlacesAndHearts() = runTest {
+        val f = addFolder()
+        val paths = listOf("p:M/a/1.mp3", "p:M/b/1.mp3")
+        for (path in paths) {
+            source.put(path, size = 7)
+            tagged(path, "Song")
+        }
+        scan()
+        playlist("A", *paths.toTypedArray())
+        paths.forEach { favor(it) }
+        val before = places()
+        dao.removeFolder(f)
+        addFolder()
+        scan()
+        assertEquals(before, places())
+        assertEquals(paths.toSet(), favorites().toSet())
+    }
 }
