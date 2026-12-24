@@ -54,6 +54,13 @@ abstract class LibraryDao {
     )
     abstract suspend fun albumFolders(folderId: Long): List<AlbumFolder>
 
+    // Favorites
+
+    @Query("INSERT OR IGNORE INTO favorite (documentId, addedAt) SELECT documentId, :at FROM track WHERE id = :trackId")
+    abstract suspend fun addFavorite(trackId: Long, at: Long)
+    @Query("DELETE FROM favorite WHERE documentId = (SELECT documentId FROM track WHERE id = :trackId)")
+    abstract suspend fun removeFavorite(trackId: Long)
+
     // Writing
 
     /**
@@ -89,6 +96,7 @@ abstract class LibraryDao {
                 durationMs = write.durationMs,
             )
             val trackId = if (before == null) insertTrack(track) else before.id.also { updateTrack(track) }
+            if (before == null) takeOverFavorite(track)
             if (before != null) {
                 replacedAny = true
                 touched += before.albumId
@@ -106,7 +114,10 @@ abstract class LibraryDao {
     @Transaction
     open suspend fun removeTracks(ids: List<Long>) {
         val touched = ids.chunked(MAX_IDS).flatMap { albumsOfTracks(it) }.toSet()
-        ids.chunked(MAX_IDS).forEach { deleteTracks(it) }
+        ids.chunked(MAX_IDS).forEach {
+            describeLostFavorites(it)
+            deleteTracks(it)
+        }
         touched.forEach { refreshAlbum(it) }
         touched.toList().chunked(MAX_IDS).forEach { raiseCoverVersions(it) }
         deleteUnusedArtists()
@@ -137,6 +148,14 @@ abstract class LibraryDao {
         val album = album(albumId) ?: return
         if (album.coverDocumentId == documentId && album.coverStamp == stamp) return
         updateAlbum(album.copy(coverDocumentId = documentId, coverStamp = stamp, coverVersion = album.coverVersion + 1))
+    }
+
+    /** A file that was moved or renamed keeps its heart. Scans remove what vanished before they add what is new. */
+    private suspend fun takeOverFavorite(track: Track) {
+        // Without a length the file could not be read, which says too little.
+        if (track.durationMs <= 0) return
+        val lost = lostFavorite(track.title, track.size, track.durationMs) ?: return
+        moveFavorite(lost, track.documentId)
     }
 
     private suspend fun artistId(name: String): Long {
@@ -199,6 +218,23 @@ abstract class LibraryDao {
     protected abstract suspend fun raiseCoverVersions(ids: List<Long>)
     @Query("UPDATE track SET folderId = :new WHERE folderId IN (:old)")
     protected abstract suspend fun moveTracks(old: List<Long>, new: Long)
+
+    @Query(
+        """UPDATE favorite SET
+           lostTitle = (SELECT t.title FROM track t WHERE t.documentId = favorite.documentId),
+           lostSize = (SELECT t.size FROM track t WHERE t.documentId = favorite.documentId),
+           lostDurationMs = (SELECT t.durationMs FROM track t WHERE t.documentId = favorite.documentId)
+           WHERE documentId IN (SELECT t.documentId FROM track t WHERE t.id IN (:trackIds))""",
+    )
+    protected abstract suspend fun describeLostFavorites(trackIds: List<Long>)
+    @Query(
+        """SELECT documentId FROM favorite WHERE lostTitle = :title AND lostSize = :size AND lostDurationMs = :durationMs
+           AND documentId NOT IN (SELECT documentId FROM track) LIMIT 1""",
+    )
+    protected abstract suspend fun lostFavorite(title: String, size: Long, durationMs: Long): String?
+    /** Does nothing if the new file has a heart of its own. */
+    @Query("UPDATE OR IGNORE favorite SET documentId = :to WHERE documentId = :from")
+    protected abstract suspend fun moveFavorite(from: String, to: String)
 
     @Query("DELETE FROM track WHERE id IN (:ids)") protected abstract suspend fun deleteTracks(ids: List<Long>)
     @Query("DELETE FROM track_artist WHERE trackId = :trackId") protected abstract suspend fun deleteTrackArtists(trackId: Long)

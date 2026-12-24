@@ -204,4 +204,26 @@ class LibraryViewsTest {
         assertEquals(CoverSource(listOf("${base}1.mp3", "${base}2.mp3"), "${base}cover.jpg"), source)
         assertEquals(album.cover.version + 1, views.albums.first().single().cover.version)
     }
+
+    private suspend fun idOf(path: String) = db.dao().trackByDocument("p:M/$path")!!.id
+
+    @Test fun favoritesComeLatestFirst() = runTest {
+        listOf("1.mp3", "2.mp3", "3.mp3").forEach { add(it) }
+        db.dao().addFavorite(idOf("3.mp3"), 10)
+        db.dao().addFavorite(idOf("1.mp3"), 20)
+        db.dao().addFavorite(idOf("2.mp3"), 20)
+        assertEquals(listOf("2", "1", "3"), views.favorites.first().map { it.title })
+        assertEquals(listOf("A"), views.favorites.first().first().artists)
+        db.dao().removeFavorite(idOf("1.mp3"))
+        assertEquals(setOf(idOf("2.mp3"), idOf("3.mp3")), views.favoriteIds.first())
+    }
+
+    @Test fun aSecondHeartChangesNothing() = runTest {
+        add("1.mp3")
+        add("2.mp3")
+        db.dao().addFavorite(idOf("1.mp3"), 10)
+        db.dao().addFavorite(idOf("2.mp3"), 20)
+        db.dao().addFavorite(idOf("1.mp3"), 30)
+        assertEquals(listOf("2", "1"), views.favorites.first().map { it.title })
+    }
 }

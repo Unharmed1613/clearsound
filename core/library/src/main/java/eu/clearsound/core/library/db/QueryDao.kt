@@ -56,6 +56,10 @@ abstract class QueryDao {
     @Query("$TRACK WHERE $NO_ARTIST AND NOT ($OWN_UNKNOWN)")
     abstract suspend fun tracksWithoutArtistOnOtherAlbums(): List<TrackInAlbum>
 
+    @Query("$TRACK JOIN favorite f ON f.documentId = t.documentId ORDER BY f.addedAt DESC, f.rowid DESC")
+    abstract suspend fun favorites(): List<TrackInAlbum>
+    @Query("SELECT t.id FROM track t JOIN favorite f ON f.documentId = t.documentId") abstract suspend fun favoriteIds(): List<Long>
+
     @Query("SELECT ta.trackId, a.name FROM track_artist ta JOIN artist a ON a.id = ta.artistId WHERE ta.trackId IN (:trackIds) ORDER BY ta.position")
     abstract suspend fun artistNames(trackIds: List<Long>): List<TrackArtistName>
 

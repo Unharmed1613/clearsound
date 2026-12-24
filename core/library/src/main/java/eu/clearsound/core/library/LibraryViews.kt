@@ -58,6 +58,10 @@ interface LibraryViews {
     val artists: Flow<List<ArtistRow>>
     val albums: Flow<List<AlbumRow>>
 
+    /** Tracks with a heart, the latest first. */
+    val favorites: Flow<List<TrackRow>>
+    val favoriteIds: Flow<Set<Long>>
+
     /** Null if there is no such artist (any more). */
     fun artist(id: Long): Flow<ArtistDetail?>
     fun album(id: Long): Flow<AlbumDetail?>
