@@ -355,7 +355,7 @@ class PlayerUiTest {
 
     @Test fun favoritesPlayAsOneList() {
         open()
-        tap("Favorites")
+        tap("Lists"); tap("Favorites")
         rule.onNodeWithText("No favorites yet").assertIsDisplayed()
         library.hearts.value = listOf(9, 4, 7)
         rule.waitForIdle()
@@ -437,7 +437,7 @@ class PlayerUiTest {
         fun back() = button("Back").performClick()
         tap("Albums"); tap("Debut"); check(2); back()
         tap("Folders"); tap("M"); check(5); back()
-        tap("Favorites"); check(7)
+        tap("Lists"); tap("Favorites"); check(7); back()
         tap("Artists"); tap("Björk"); check(9); back()
         search(); check(6)
     }

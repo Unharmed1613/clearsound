@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
@@ -65,11 +65,13 @@ import eu.clearsound.app.albums.AlbumScreen
 import eu.clearsound.app.albums.AlbumsTab
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
-import eu.clearsound.app.favorites.FavoritesTab
+import eu.clearsound.app.favorites.FavoritesScreen
 import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
+import eu.clearsound.app.lists.ListsTab
+import eu.clearsound.app.lists.PlaylistScreen
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.MiniPlayer
 import eu.clearsound.app.player.PlayerSheet
@@ -95,7 +97,7 @@ private enum class Tab(val route: String, val start: String, val label: Int, val
     ARTISTS("artists", "artists", R.string.tab_artists, Icons.Outlined.Person),
     ALBUMS("albums", "albums", R.string.tab_albums, Icons.Outlined.Album),
     FOLDERS("folders?path={path}", "folders", R.string.tab_folders, Icons.Outlined.Folder),
-    FAVORITES("favorites", "favorites", R.string.tab_favorites, Icons.Outlined.FavoriteBorder),
+    LISTS("lists", "lists", R.string.tab_lists, Icons.AutoMirrored.Outlined.QueueMusic),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -170,7 +172,13 @@ private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
                 FolderContent(path) { inner -> it.ifCurrent { nav.navigate("folders?path=${Uri.encode(inner)}") } }
             }
         }
-        composable(Tab.FAVORITES.route) { TabScreen(nav) { FavoritesTab() } }
+        composable(Tab.LISTS.route) {
+            TabScreen(nav) {
+                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }) { list -> it.ifCurrent { nav.navigate("playlist/$list") } }
+            }
+        }
+        composable("favorites") { FavoritesScreen(it.onBack()) }
+        composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
         composable("artist/{id}", id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
         composable("album/{id}", id) { AlbumScreen(it.id(), it.onBack()) }
         composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }

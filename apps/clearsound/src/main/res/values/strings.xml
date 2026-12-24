@@ -14,6 +14,12 @@
     <string name="tab_folders">Folders</string>
     <string name="tab_lists">Lists</string>
     <string name="tab_favorites">Favorites</string>
+    <string name="playlists">Playlists</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="add_playlist">Add playlist</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_name_taken">This name is already in use.</string>
+    <string name="no_playlists_text">No playlists yet. Create one with +.</string>
     <string name="no_favorites">No favorites yet</string>
     <string name="no_favorites_text">Tap the heart next to a track to keep it here.</string>
     <string name="favorite">Favorite: %1$s</string>
@@ -108,5 +114,9 @@
     <plurals name="queued_cleared">
         <item quantity="one">%1$d track removed</item>
         <item quantity="other">%1$d tracks removed</item>
+    </plurals>
+    <plurals name="tracks_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
     </plurals>
 </resources>

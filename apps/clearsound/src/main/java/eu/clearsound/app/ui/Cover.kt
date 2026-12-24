@@ -19,10 +19,14 @@ import eu.clearsound.core.library.CoverRef
 
 /** The picture of an album, or a note while there is none. [modifier] sets the size. */
 @Composable
-fun Cover(ref: CoverRef, modifier: Modifier = Modifier, contentDescription: String? = null) {
+fun Cover(ref: CoverRef, modifier: Modifier = Modifier, contentDescription: String? = null) = CoverBox(ref, modifier, contentDescription)
+
+/** [model] is anything the image loader of the app knows. */
+@Composable
+internal fun CoverBox(model: Any, modifier: Modifier, contentDescription: String?) {
     val c = LocalClearColors.current
     Box(modifier.clip(RoundedCornerShape(8.dp)).background(c.tint), contentAlignment = Alignment.Center) {
         Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = c.mark, modifier = Modifier.fillMaxSize(0.4f))
-        AsyncImage(ref, contentDescription, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        AsyncImage(model, contentDescription, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }

@@ -163,6 +163,21 @@ fun AlbumListRow(album: AlbumRow, showArtist: Boolean, onClick: () -> Unit) {
 /** Whether title, heart and menu need the room more than the duration. */
 fun durationBelow(widthDp: Int, fontScale: Float): Boolean = widthDp / fontScale < 320
 
+class MenuEntry(val label: String, val onClick: () -> Unit)
+
+/** The lines of an open menu. [onClose] comes before the action. */
+@Composable
+fun MenuEntries(entries: List<MenuEntry>, onClose: () -> Unit) = entries.forEach { entry ->
+    DropdownMenuItem(
+        { Text(entry.label) },
+        onClick = {
+            onClose()
+            entry.onClick()
+        },
+        colors = MenuDefaults.itemColors(textColor = LocalClearColors.current.heading),
+    )
+}
+
 /** The button with three dots and its menu, for a track or a whole album called [name]. */
 @Composable
 fun PlayNextMenu(label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit) {
@@ -177,15 +192,14 @@ fun PlayNextMenu(label: String, ids: List<Long>, name: String, open: Boolean, on
             Icon(Icons.Rounded.MoreVert, label)
         }
         DropdownMenu(open, { onOpen(false) }, containerColor = c.raised) {
-            DropdownMenuItem(
-                { Text(stringResource(R.string.play_next)) },
-                onClick = {
-                    onOpen(false)
-                    player.playNext(ids)
-                    showMessage(Message(message, openLabel, openList))
-                },
-                colors = MenuDefaults.itemColors(textColor = c.heading),
-            )
+            MenuEntries(
+                listOf(
+                    MenuEntry(stringResource(R.string.play_next)) {
+                        player.playNext(ids)
+                        showMessage(Message(message, openLabel, openList))
+                    },
+                ),
+            ) { onOpen(false) }
         }
     }
 }
