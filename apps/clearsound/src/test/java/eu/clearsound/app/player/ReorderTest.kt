@@ -1,5 +1,8 @@
 package eu.clearsound.app.player
 
+import androidx.compose.foundation.lazy.LazyListState
+import eu.clearsound.app.ui.Reorder
+import eu.clearsound.app.ui.moved
 import eu.clearsound.core.player.QueueEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -30,5 +33,20 @@ class ReorderTest {
     @Test fun movesInBothDirections() {
         assertEquals(listOf(0L, 2L, 3L, 1L), list(0, 1, 2, 3).moved(1, 3).map { it.id })
         assertEquals(listOf(0L, 3L, 1L, 2L), list(0, 1, 2, 3).moved(3, 1).map { it.id })
+    }
+
+    /** A list where everything may move, as in a playlist. */
+    private fun free(vararg ids: Long, onMove: (Long, Long?) -> Unit) =
+        Reorder(ids.toList(), LazyListState(), { it }, { indices }, onMove)
+
+    @Test fun firstPlaceHasNothingBefore() {
+        val moves = mutableListOf<Pair<Long, Long?>>()
+        val reorder = free(7, 8, 9) { entry, after -> moves += entry to after }
+        assertNull(reorder.step(0, by = -1))
+        assertNull(reorder.step(2, by = 1))
+        reorder.step(1, by = -1)!!()
+        reorder.step(2, by = -1)!!()
+        reorder.step(0, by = 1)!!()
+        assertEquals(listOf<Pair<Long, Long?>>(8L to null, 9L to 7L, 7L to 8L), moves)
     }
 }

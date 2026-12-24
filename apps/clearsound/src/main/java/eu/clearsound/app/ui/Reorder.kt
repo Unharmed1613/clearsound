@@ -1,4 +1,4 @@
-package eu.clearsound.app.player
+package eu.clearsound.app.ui
 
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListItemInfo
@@ -11,34 +11,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import eu.clearsound.core.player.QueueEntry
 import kotlinx.coroutines.delay
 
-/**
- * The places the title at [position] may move to, null for the [current] one and those already
- * played. Queued titles stay among themselves and so do the others.
- */
-fun List<QueueEntry>.moveRange(position: Int, current: Int): IntRange? {
-    if (position <= current || position > lastIndex) return null
-    var lastWaiting = current
-    while (lastWaiting < lastIndex && this[lastWaiting + 1].queued) lastWaiting++
-    return if (position <= lastWaiting) current + 1..lastWaiting else lastWaiting + 1..lastIndex
-}
-
-fun List<QueueEntry>.moved(from: Int, to: Int): List<QueueEntry> = toMutableList().apply { add(to, removeAt(from)) }
+fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }
 
 /**
- * A title on its way to another place. While the finger is down and until the player has
- * followed, [entries] is a copy in the new order. It belongs to one version of the [queue]: when
- * the list changes, a new one takes its place and the drag is over.
+ * A title on its way to another place in a list whose entries are told apart by [key], which is also
+ * their key in the [list] on the screen. While the finger is down and until the player or the library
+ * has followed, [items] is a copy in the new order. It belongs to one version of the list: when that
+ * changes, a new one takes its place and the drag is over. [range] tells where the title at a
+ * position may move to, null for nowhere. In [onMove], after is null at the beginning of the list.
  */
-class Reorder(
-    private val queue: List<QueueEntry>,
-    private val current: Int,
+class Reorder<T>(
+    items: List<T>,
     private val list: LazyListState,
-    private val onMove: (entry: Long, after: Long) -> Unit,
+    val key: (T) -> Long,
+    private val range: List<T>.(position: Int) -> IntRange?,
+    private val onMove: (entry: Long, after: Long?) -> Unit,
 ) {
-    var entries by mutableStateOf(queue)
+    private val original = items
+    var items by mutableStateOf(items)
         private set
     var dragged by mutableStateOf<Long?>(null)
         private set
@@ -60,13 +52,13 @@ class Reorder(
     fun drop() {
         val entry = dragged ?: return
         dragged = null
-        val to = entries.indexOfFirst { it.entry == entry }
-        if (to != queue.indexOfFirst { it.entry == entry }) onMove(entry, entries[to - 1].entry)
+        val to = items.placeOf(entry)
+        if (to != original.placeOf(entry)) onMove(entry, items.keyBefore(to))
     }
 
     fun cancel() {
         dragged = null
-        entries = queue
+        items = original
     }
 
     /** How far the dragged title is drawn from its place in the list. */
@@ -74,19 +66,19 @@ class Reorder(
 
     /** One place at a time, without dragging. Null where the section ends. */
     fun step(position: Int, by: Int): (() -> Unit)? {
-        val range = entries.moveRange(position, current) ?: return null
+        val range = items.range(position) ?: return null
         if (position + by !in range) return null
-        return { onMove(entries[position].entry, entries.moved(position, position + by)[position + by - 1].entry) }
+        return { onMove(key(items[position]), items.moved(position, position + by).keyBefore(position + by)) }
     }
 
     /** Changes places with every title whose middle the dragged one has passed. */
     private fun follow() {
         val entry = dragged ?: return
         val size = info(entry)?.size ?: return
-        val from = entries.indexOfFirst { it.entry == entry }
-        val range = entries.moveRange(from, current) ?: return
+        val from = items.placeOf(entry)
+        val range = items.range(from) ?: return
         val middles = list.layoutInfo.visibleItemsInfo.mapNotNull { item ->
-            val position = entries.indexOfFirst { it.entry == item.key }
+            val position = items.indexOfFirst { key(it) == item.key }
             if (position in range) position to item.offset + item.size / 2f else null
         }
         val to = middles.filter { (position, middle) -> position > from && top + size > middle }.maxOfOrNull { it.first }
@@ -94,17 +86,19 @@ class Reorder(
             ?: return
         // Otherwise the list would scroll along with the title at its top.
         list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-        entries = entries.moved(from, to)
+        items = items.moved(from, to)
     }
 
+    private fun List<T>.placeOf(entry: Long) = indexOfFirst { key(it) == entry }
+    private fun List<T>.keyBefore(position: Int) = getOrNull(position - 1)?.let(key)
     private fun info(entry: Long): LazyListItemInfo? = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == entry }
 
     /** Pixels the dragged title reaches over an edge that hides more places for it. */
     fun overEdge(): Float {
         val entry = dragged ?: return 0f
         val size = info(entry)?.size ?: return 0f
-        val position = entries.indexOfFirst { it.entry == entry }
-        val range = entries.moveRange(position, current) ?: return 0f
+        val position = items.placeOf(entry)
+        val range = items.range(position) ?: return 0f
         val above = top - list.layoutInfo.viewportStartOffset
         val below = top + size - list.layoutInfo.viewportEndOffset
         return when {
@@ -130,13 +124,17 @@ class Reorder(
     }
 }
 
+/** A new [version] ends a drag just like new [items]. */
 @Composable
-fun rememberReorder(queue: List<QueueEntry>, current: Int, list: LazyListState, onMove: (Long, Long) -> Unit): Reorder {
-    val reorder = remember(queue, current, list) { Reorder(queue, current, list, onMove) }
+fun <T> rememberReorder(
+    items: List<T>, list: LazyListState, key: (T) -> Long, range: List<T>.(position: Int) -> IntRange?,
+    version: Any? = null, onMove: (entry: Long, after: Long?) -> Unit,
+): Reorder<T> {
+    val reorder = remember(items, version, list) { Reorder(items, list, key, range, onMove) }
     val overEdge = reorder.overEdge() != 0f
     LaunchedEffect(reorder, overEdge) { if (overEdge) reorder.scrollAtEdge() }
-    // If the player did not follow, because the title had just begun, the real list comes back.
-    val waiting = reorder.dragged == null && reorder.entries != queue
+    // If nobody followed, for example because the title had just begun to play, the real list comes back.
+    val waiting = reorder.dragged == null && reorder.items != items
     LaunchedEffect(reorder, waiting) {
         if (!waiting) return@LaunchedEffect
         delay(2_000)
