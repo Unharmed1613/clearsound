@@ -57,7 +57,14 @@ internal class LibraryTree(
     suspend fun listFor(mediaId: String): PlayRequest? {
         val (track, list) = split(mediaId) ?: return null
         val tracks = rows(list)
-        return if (tracks.any { it.id == track }) playRequest(PlayFrom.LIST, tracks, track) else playRequest(PlayFrom.SINGLE, tracks, track)
+        val from = if (tracks.any { it.id == track }) PlayFrom.LIST else PlayFrom.SINGLE
+        return playRequest(from, tracks, track, origin(list))
+    }
+
+    private suspend fun origin(list: String): ListOrigin? = when {
+        list.startsWith(ALBUM) -> album(list)?.let { ListOrigin.Album(it.album.title) }
+        list.startsWith(FOLDER) -> ListOrigin.Folder(folderName(list.removePrefix(FOLDER)))
+        else -> null
     }
 
     private fun split(mediaId: String): Pair<Long, String>? {

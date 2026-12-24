@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
@@ -29,10 +30,10 @@ fun FavoritesTab() {
     val tracks = state?.value ?: return
     if (tracks.isEmpty()) return EmptyState(stringResource(R.string.no_favorites), stringResource(R.string.no_favorites_text))
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
-        item(key = "buttons") { PlayButtons(tracks.map { it.id }) }
+        item(key = "buttons") { PlayButtons(tracks.map { it.id }, ListOrigin.Favorites) }
         items(tracks, key = { it.id }) { track ->
             TrackListRow(track, track.artistsAndAlbum(), track.id == current) {
-                player.play(playRequest(PlayFrom.LIST, tracks, track.id))
+                player.play(playRequest(PlayFrom.LIST, tracks, track.id, ListOrigin.Favorites))
             }
         }
     }

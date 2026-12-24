@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
+import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.player.NowPlaying
@@ -66,10 +67,9 @@ private val SMALLEST_COVER = 96.dp
 @Composable
 fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
     val current = state.current ?: return
-    var showList by rememberSaveable { mutableStateOf(false) }
     var showSleep by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(current.album, state.sleepTimer, onClose, { showSleep = true }) { showList = true }
+        Header(current.album, state.sleepTimer, onClose, { showSleep = true }, LocalOpenQueue.current)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val scroll = rememberScrollState()
             // Without anything to scroll, a pull belongs to the sheet.
@@ -87,7 +87,6 @@ fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
             }
         }
     }
-    if (showList) QueueSheet(state.currentIndex) { showList = false }
     if (showSleep) SleepSheet(state.sleepTimer) { showSleep = false }
 }
 

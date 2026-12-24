@@ -35,6 +35,11 @@
     <string name="shuffle">Zufällig</string>
     <string name="playing_now">Läuft gerade</string>
     <string name="unplayable">„%1$s“ lässt sich nicht abspielen</string>
+    <string name="play_next">Als Nächstes</string>
+    <string name="queued_message">„%1$s“ eingereiht</string>
+    <string name="more_actions">Weitere Aktionen</string>
+    <string name="more_actions_for">Weitere Aktionen für „%1$s“</string>
+    <string name="open_list">Öffnen</string>
     <string name="next_track">Nächster Titel</string>
     <string name="previous_track">Voriger Titel</string>
     <string name="repeat">Wiederholen</string>

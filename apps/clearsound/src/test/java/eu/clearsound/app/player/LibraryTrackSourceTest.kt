@@ -126,9 +126,9 @@ class LibraryTrackSourceTest {
 
     @Test fun tapInTheTreeFollowsTheRulesOfTheApp() = runTest {
         val inAlbum = idOf(idOf(TrackSource.ROOT, "Albums"), "Album")
-        assertEquals(PlayRequest(listOf(1, 2, 3), 1), source.listFor(idOf(inAlbum, "Title 2")))
+        assertEquals(PlayRequest(listOf(1, 2, 3), 1, origin = ListOrigin.Album("Album").encode()), source.listFor(idOf(inAlbum, "Title 2")))
         val inFolder = idOf(idOf(TrackSource.ROOT, "Folders"), "M")
-        assertEquals("without the folders below", PlayRequest(listOf(1, 2), 1), source.listFor(idOf(inFolder, "Title 2")))
+        assertEquals("without the folders below", PlayRequest(listOf(1, 2), 1, origin = ListOrigin.Folder("M").encode()), source.listFor(idOf(inFolder, "Title 2")))
         val onOtherAlbum = idOf(idOf(idOf(TrackSource.ROOT, "Artists"), "A"), "Title 9")
         assertNull("plays on its own", source.listFor(onOtherAlbum))
         assertEquals("9", onOtherAlbum)

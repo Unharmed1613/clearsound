@@ -12,7 +12,9 @@ enum class PlayFrom {
     SINGLE,
 }
 
-fun playRequest(from: PlayFrom, tracks: List<TrackRow>, tapped: Long): PlayRequest = when (from) {
-    PlayFrom.LIST -> PlayRequest(tracks.map { it.id }, tracks.indexOfFirst { it.id == tapped }.coerceAtLeast(0))
+/** A single track has no [origin]: nothing follows that would need explaining. */
+fun playRequest(from: PlayFrom, tracks: List<TrackRow>, tapped: Long, origin: ListOrigin? = null): PlayRequest = when (from) {
+    PlayFrom.LIST ->
+        PlayRequest(tracks.map { it.id }, tracks.indexOfFirst { it.id == tapped }.coerceAtLeast(0), origin = origin?.encode())
     PlayFrom.SINGLE -> PlayRequest(listOf(tapped), 0)
 }
