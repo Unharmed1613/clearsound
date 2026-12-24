@@ -44,6 +44,8 @@ abstract class PlaylistDao {
     )
     abstract suspend fun countIn(trackIds: List<Long>): List<PlaylistCount>
 
+    @Query("SELECT documentId FROM track") abstract suspend fun allFiles(): List<String>
+
     @Insert abstract suspend fun insertTracks(rows: List<PlaylistTrack>)
     @Query("DELETE FROM playlist WHERE id = :id") abstract suspend fun delete(id: Long)
 
@@ -51,6 +53,14 @@ abstract class PlaylistDao {
     @Transaction
     open suspend fun create(name: String, at: Long): Long =
         insert(Playlist(name = freeName(name, all().map { it.name }), createdAt = at))
+
+    /** With exactly these [files], also if one occurs twice. */
+    @Transaction
+    open suspend fun createWith(name: String, files: List<String>, at: Long): Playlist {
+        val id = create(name, at)
+        insertTracks(files.mapIndexed { i, file -> PlaylistTrack(0, id, i, file) })
+        return checkNotNull(playlist(id))
+    }
 
     @Transaction
     open suspend fun rename(id: Long, name: String) = setName(id, freeName(name, all().filter { it.id != id }.map { it.name }))

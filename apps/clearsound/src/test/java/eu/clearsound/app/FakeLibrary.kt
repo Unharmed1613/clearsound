@@ -8,6 +8,7 @@ import eu.clearsound.core.library.ArtistDetail
 import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.CoverSource
 import eu.clearsound.core.library.FolderListing
+import eu.clearsound.core.library.ImportResult
 import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlayableTrack
 import eu.clearsound.core.library.PlaylistDetail
@@ -71,6 +72,10 @@ open class FakeLibrary : LibraryRepository {
         return RemovedEntry(entry, 0, 0, "")
     }
     override suspend fun restoreToPlaylist(removed: RemovedEntry) { edits += "restore ${removed.entry}" }
+    var imported: ImportResult = ImportResult.Unreadable
+    override suspend fun importPlaylist(file: Uri): ImportResult = imported.also { edits += "import $file" }
+    var exportWorks = true
+    override suspend fun exportM3u(trackIds: List<Long>, target: Uri): Boolean = exportWorks.also { edits += "export $trackIds to $target" }
 
     override fun artist(id: Long): Flow<ArtistDetail?> = emptyFlow()
     override fun album(id: Long): Flow<AlbumDetail?> = emptyFlow()
