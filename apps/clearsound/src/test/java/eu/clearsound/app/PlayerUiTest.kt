@@ -2,6 +2,7 @@ package eu.clearsound.app
 
 import android.app.Application
 import android.os.Looper
+import android.os.SystemClock
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,10 +14,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,6 +48,7 @@ import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.player.PlayRequest
 import eu.clearsound.core.player.PlayerState
 import eu.clearsound.core.player.QueueEntry
+import eu.clearsound.core.player.SleepTimer
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -311,6 +316,71 @@ class PlayerUiTest {
         button("Repeat").assert(hasStateDescription("This track"))
         button("Close player").assertIsDisplayed()
         button("Current list").assertIsDisplayed()
+        button("Sleep timer").assertIsDisplayed()
+        button("Favorite: Now 2").assertIsDisplayed()
+    }
+
+    // Favorites
+
+    @Test fun heartInAListOnlyMarksTheTrack() {
+        openAlbum()
+        button("Favorite: Track 2").performScrollTo().assertIsOff().performClick()
+        button("Favorite: Track 2").assertIsOn()
+        assertEquals(listOf(2L), library.hearts.value)
+        assertEquals(emptyList<PlayRequest>(), player.requests)
+        button("Favorite: Track 2").performClick()
+        assertEquals(emptyList<Long>(), library.hearts.value)
+    }
+
+    @Test fun heartInThePlayerBelongsToTheCurrentTrack() {
+        player.nowPlaying(2)
+        openPlayer()
+        button("Favorite: Now 2").assertIsOff().performClick()
+        button("Favorite: Now 2").assertIsOn()
+        player.nowPlaying(3)
+        button("Favorite: Now 3").assertIsOff()
+    }
+
+    @Test fun favoritesPlayAsOneList() {
+        open()
+        tap("Favorites")
+        rule.onNodeWithText("No favorites yet").assertIsDisplayed()
+        library.hearts.value = listOf(9, 4, 7)
+        rule.waitForIdle()
+        tap("Track 4")
+        tap("Play")
+        assertEquals(listOf(PlayRequest(listOf(9, 4, 7), 1), PlayRequest(listOf(9, 4, 7), 0, shuffle = false)), player.requests)
+    }
+
+    // Sleep timer
+
+    private fun openSleepSheet() {
+        player.nowPlaying(2)
+        openPlayer()
+        button("Sleep timer").performClick()
+        rule.waitForIdle()
+    }
+
+    @Test fun choosingMinutesSetsTheTimer() {
+        openSleepSheet()
+        rule.onAllNodesWithText("Turn off timer").assertCountEquals(0)
+        rule.onNodeWithText("30 minutes").performScrollTo().performClick()
+        rule.waitForIdle()
+        val left = (player.state.value.sleepTimer as SleepTimer.At).elapsedMs - SystemClock.elapsedRealtime()
+        assertEquals(30 * 60_000.0, left.toDouble(), 5_000.0)
+        rule.onAllNodesWithText("30 minutes").assertCountEquals(0)
+    }
+
+    @Test fun runningTimerIsShownAndCanBeTurnedOff() {
+        openSleepSheet()
+        rule.onNodeWithText("End of track").performScrollTo().performClick()
+        rule.waitForIdle()
+        button("Sleep timer").assert(hasStateDescription("Stops at the end of the track")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Turn off timer").performClick()
+        rule.waitForIdle()
+        assertEquals(SleepTimer.Off, player.state.value.sleepTimer)
+        button("Sleep timer").assert(hasStateDescription("Off"))
     }
 
     @Test fun queueStartsAtTheCurrentTitleAndTapJumps() {
@@ -329,7 +399,7 @@ class PlayerUiTest {
     private fun controlsAreReachable() {
         player.nowPlaying(2)
         openPlayer(fontScale = 2f)
-        listOf("Shuffle", "Previous track", "Play", "Next track", "Repeat").forEach {
+        listOf("Shuffle", "Previous track", "Play", "Next track", "Repeat", "Favorite: Now 2", "Sleep timer").forEach {
             if (runCatching { button(it).assertIsDisplayed() }.isFailure) button(it).performScrollTo().assertIsDisplayed()
         }
     }

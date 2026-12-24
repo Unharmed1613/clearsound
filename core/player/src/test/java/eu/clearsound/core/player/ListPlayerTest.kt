@@ -199,4 +199,16 @@ class ListPlayerTest {
         runMainLooperUntil { !exo.playWhenReady }
         assertEquals("stays with the title chosen last", 4, p.currentMediaItemIndex)
     }
+
+    @Test fun stopsAtTheEndOfTheTitleAndGoesOnWithTheNext() {
+        val p = player(count = 3)
+        p.stopAtEndOfTitle = true
+        p.prepare()
+        p.play()
+        runMainLooperUntil { !p.playWhenReady }
+        assertEquals(0, p.currentMediaItemIndex)
+        p.stopAtEndOfTitle = false
+        p.play()
+        runMainLooperUntil { p.currentMediaItemIndex == 1 && p.isPlaying }
+    }
 }

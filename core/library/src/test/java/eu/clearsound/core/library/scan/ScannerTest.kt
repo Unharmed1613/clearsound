@@ -289,4 +289,59 @@ class ScannerTest {
         scan()
         assertEquals("card:M/X/cover.jpg", dao.allAlbums().single().coverDocumentId)
     }
+
+    // Favorites
+
+    private suspend fun favor(path: String) = dao.addFavorite(dao.trackByDocument(path)!!.id, 1)
+    private suspend fun favorites() = db.queries().favorites().map { it.track.documentId }
+    private fun tagged(path: String, title: String, durationMs: Long = 1000) {
+        reader.tags["uri:$path"] = rawTags(title, listOf("A")).copy(durationMs = durationMs)
+    }
+
+    @Test fun favoriteSurvivesRemovingAndAddingTheFolder() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        source.put("p:M/2.mp3")
+        scan()
+        favor("p:M/1.mp3")
+        dao.removeFolder(f)
+        assertEquals(emptyList<String>(), favorites())
+        addFolder()
+        scan()
+        assertEquals(listOf("p:M/1.mp3"), favorites())
+    }
+
+    @Test fun movedFileKeepsItsHeart() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3", size = 7)
+        tagged("p:M/1.mp3", "Song")
+        scan()
+        favor("p:M/1.mp3")
+        source.files.remove("p:M/1.mp3")
+        source.put("p:M/new/other.mp3", size = 7)
+        tagged("p:M/new/other.mp3", "Song")
+        scan()
+        assertEquals(listOf("p:M/new/other.mp3"), favorites())
+    }
+
+    @Test fun anotherFileDoesNotInheritTheHeart() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3", size = 7)
+        source.put("p:M/keep.mp3", size = 9)
+        tagged("p:M/1.mp3", "Song")
+        tagged("p:M/keep.mp3", "Kept")
+        scan()
+        favor("p:M/1.mp3")
+        favor("p:M/keep.mp3")
+        source.files.remove("p:M/1.mp3")
+        // Same title but another size, another length, and a copy of a favorite that still exists.
+        source.put("p:M/a.mp3", size = 8)
+        source.put("p:M/b.mp3", size = 7)
+        source.put("p:M/c.mp3", size = 9)
+        tagged("p:M/a.mp3", "Song")
+        tagged("p:M/b.mp3", "Song", durationMs = 2000)
+        tagged("p:M/c.mp3", "Kept")
+        scan()
+        assertEquals(listOf("p:M/keep.mp3"), favorites())
+    }
 }

@@ -1,5 +1,9 @@
 package eu.clearsound.core.player
 
+import android.os.Looper
+import android.os.SystemClock
+import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import android.content.Context
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeClock
@@ -127,6 +131,8 @@ class PlayerConnectionTest {
     @Test fun unknownDurationIsNull() {
         PlaybackStore(context.noBackupFilesDir).saveList(SavedPlayback(listOf(1), null, 0, 0, false, Player.REPEAT_MODE_OFF))
         running.destroy()
+        // The old clock may still wait for the player that has just ended.
+        TestService.clock = FakeClock(false)
         running = Robolectric.buildService(TestService::class.java).create()
         service = running.get()
         connection.connect()
@@ -206,5 +212,128 @@ class PlayerConnectionTest {
         connection.play(PlayRequest(listOf(5, 6), 0))
         waitUntil { state.current?.id == 5L }
         assertEquals(setOf("Title 1", "Title 5"), names.toSet())
+    }
+
+    // Sleep timer
+
+    private fun inMinutes(minutes: Long) = SleepTimer.At(SystemClock.elapsedRealtime() + minutes * 60_000)
+    private fun pass(minutes: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(minutes))
+    private fun passUntil(timer: SleepTimer.At, leftMs: Long) =
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(timer.elapsedMs - leftMs - SystemClock.elapsedRealtime()))
+
+    @Test fun sleepTimerStopsTheMusicOnce() {
+        playing(1, 2)
+        val timer = inMinutes(30)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        pass(29)
+        assertTrue(service.exo.playWhenReady)
+        pass(2)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off && !state.isPlaying }
+        connection.togglePlay()
+        waitUntil { service.exo.isPlaying }
+        pass(60)
+        assertTrue(service.exo.playWhenReady)
+    }
+
+    @Test fun aNewTimerReplacesTheOldOne() {
+        playing(1)
+        connection.setSleepTimer(inMinutes(15))
+        val later = inMinutes(60)
+        connection.setSleepTimer(later)
+        waitUntil { state.sleepTimer == later }
+        pass(30)
+        assertTrue(service.exo.playWhenReady)
+        connection.setSleepTimer(SleepTimer.Off)
+        waitUntil { state.sleepTimer == SleepTimer.Off }
+        pass(60)
+        assertTrue(service.exo.playWhenReady)
+    }
+
+    @Test fun aTimerThatRanOutInAPauseDoesNotStopTheMusicLater() {
+        playing(1)
+        connection.setSleepTimer(inMinutes(15))
+        connection.togglePlay()
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer != SleepTimer.Off }
+        pass(20)
+        waitUntil { state.sleepTimer == SleepTimer.Off }
+        connection.togglePlay()
+        waitUntil { service.exo.isPlaying }
+        pass(5)
+        assertTrue(service.exo.playWhenReady)
+    }
+
+    @Test fun stopsAtTheEndOfTheTitlePlayingThen() {
+        playing(1, 2, 3)
+        connection.setSleepTimer(SleepTimer.EndOfTitle)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfTitle }
+        connection.next()
+        waitUntil { state.current?.id == 2L }
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertEquals("2", service.exo.currentMediaItem!!.mediaId)
+        connection.togglePlay()
+        waitUntil { state.current?.id == 3L && service.exo.isPlaying }
+    }
+
+    @Test fun endOfTheLastTitleEndsTheTimerToo() {
+        playing(1)
+        connection.setSleepTimer(SleepTimer.EndOfTitle)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfTitle }
+        connection.seekTo(3_599_000)
+        waitUntil { state.sleepTimer == SleepTimer.Off && !state.isPlaying }
+        assertFalse(service.exo.pauseAtEndOfMediaItems)
+    }
+
+    @Test fun repeatingOneTitleStopsAtItsEndToo() {
+        playing(1, 2)
+        connection.cycleRepeat()
+        connection.cycleRepeat()
+        connection.setSleepTimer(SleepTimer.EndOfTitle)
+        waitUntil { state.repeat == Repeat.ONE && state.sleepTimer == SleepTimer.EndOfTitle }
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertEquals("1", service.exo.currentMediaItem!!.mediaId)
+    }
+
+    @Test fun musicFadesOutBeforeTheTimerEnds() {
+        playing(1, 2)
+        val timer = inMinutes(15)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        passUntil(timer, leftMs = 11_000)
+        assertEquals(1f, service.exo.volume)
+        passUntil(timer, leftMs = 5_000)
+        assertEquals(0.5f, service.exo.volume, 0.05f)
+        assertTrue(service.exo.playWhenReady)
+        passUntil(timer, leftMs = -100)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertEquals(1f, service.exo.volume)
+    }
+
+    @Test fun turningTheTimerOffWhileFadingBringsTheMusicBack() {
+        playing(1, 2)
+        val timer = inMinutes(15)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        passUntil(timer, leftMs = 3_000)
+        assertTrue(service.exo.volume < 0.5f)
+        connection.setSleepTimer(SleepTimer.Off)
+        waitUntil { state.sleepTimer == SleepTimer.Off }
+        assertEquals(1f, service.exo.volume)
+        pass(1)
+        assertTrue(service.exo.playWhenReady)
+    }
+
+    @Test fun reopenedAppStillShowsTheTimer() {
+        playing(1)
+        val timer = inMinutes(30)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        connection.release()
+        val again = PlayerConnection(context, scope) { service.sessions.single().token }
+        again.connect()
+        waitUntil { again.state.value.sleepTimer == timer }
+        again.release()
     }
 }

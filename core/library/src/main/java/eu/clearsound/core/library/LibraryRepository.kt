@@ -26,6 +26,9 @@ interface LibraryRepository : LibraryViews {
     /** Forgets the folder and its tracks. The files stay as they are. */
     suspend fun removeFolder(id: Long)
 
+    /** Gives the track a heart or takes it away. */
+    suspend fun setFavorite(trackId: Long, favorite: Boolean)
+
     /** Reads new and changed files in the background. */
     fun scanChanges()
 

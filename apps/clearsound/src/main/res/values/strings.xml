@@ -12,6 +12,10 @@
     <string name="tab_artists">Artists</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Folders</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="no_favorites">No favorites yet</string>
+    <string name="no_favorites_text">Tap the heart next to a track to keep it here.</string>
+    <string name="favorite">Favorite: %1$s</string>
     <string name="search">Search</string>
     <string name="search_hint">Artist, album or track</string>
     <string name="search_clear">Clear search</string>
@@ -44,6 +48,12 @@
     <string name="current_list">Current list</string>
     <string name="position">Position in the track</string>
     <string name="position_of">%1$s of %2$s</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_turn_off">Turn off timer</string>
+    <string name="sleep_end_of_track">End of track</string>
+    <string name="sleep_stops_in">Stops in %1$s</string>
+    <string name="sleep_stops_at_end">Stops at the end of the track</string>
     <string name="music_folders">Music folders</string>
     <string name="folder_hint">Android does not share the whole storage or “Download” itself. Subfolders work, for example “Music”.</string>
     <string name="folder_not_local">This folder is not directly on the device. Choose it through the device storage or SD card.</string>
@@ -74,5 +84,9 @@
     <plurals name="other_albums_count">
         <item quantity="one">on %d other album</item>
         <item quantity="other">on %d other albums</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
     </plurals>
 </resources>

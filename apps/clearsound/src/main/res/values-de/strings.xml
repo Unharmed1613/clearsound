@@ -11,6 +11,10 @@
     <string name="tab_artists">Interpreten</string>
     <string name="tab_albums">Alben</string>
     <string name="tab_folders">Ordner</string>
+    <string name="tab_favorites">Favoriten</string>
+    <string name="no_favorites">Noch keine Favoriten</string>
+    <string name="no_favorites_text">Tippe auf das Herz neben einem Titel, dann steht er hier.</string>
+    <string name="favorite">Favorit: %1$s</string>
     <string name="search">Suchen</string>
     <string name="search_hint">Interpret, Album oder Titel</string>
     <string name="search_clear">Suche leeren</string>
@@ -43,6 +47,12 @@
     <string name="current_list">Laufende Liste</string>
     <string name="position">Stelle im Titel</string>
     <string name="position_of">%1$s von %2$s</string>
+    <string name="sleep_timer">Einschlaf-Timer</string>
+    <string name="sleep_off">Aus</string>
+    <string name="sleep_turn_off">Timer ausschalten</string>
+    <string name="sleep_end_of_track">Ende des Titels</string>
+    <string name="sleep_stops_in">Stoppt in %1$s</string>
+    <string name="sleep_stops_at_end">Stoppt am Ende des Titels</string>
     <string name="music_folders">Musikordner</string>
     <string name="folder_hint">Android gibt den ganzen Speicher und „Download“ selbst nicht frei. Unterordner gehen, zum Beispiel „Music“.</string>
     <string name="folder_not_local">Dieser Ordner liegt nicht direkt auf dem Gerät. Wähle ihn über den Gerätespeicher oder die Speicherkarte.</string>
@@ -73,5 +83,9 @@
     <plurals name="other_albums_count">
         <item quantity="one">auf %d anderen Album</item>
         <item quantity="other">auf %d anderen Alben</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
     </plurals>
 </resources>

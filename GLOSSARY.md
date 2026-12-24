@@ -39,7 +39,7 @@ Das Bild zu einem Album, aus dem Tag der Datei oder aus `cover.jpg` im Ordner.
 _Avoid_: Artwork, Albumbild
 
 **Favorit** (`Favorite`):
-Ein **Titel** mit Herz. Alle Favoriten bilden eine automatische Liste.
+Ein **Titel** mit Herz. Alle Favoriten bilden eine automatische Liste, zuletzt gemerkte zuerst. Das Herz gehört zur Datei und übersteht das Entfernen und erneute Hinzufügen ihres **Musikordners**.
 
 ## Wiedergabe
 
@@ -54,7 +54,7 @@ Eine gespeicherte, benannte Liste von **Titeln**; kommt nach dem MVP, auch als M
 Wo im **Titel** die Wiedergabe gerade steht. Titel, Stelle und **laufende Liste** bleiben nach einem Neustart erhalten (Weiterhören). Bei Büchern hat jede **Fassung** ihre eigene Stelle.
 
 **Einschlaf-Timer** (`SleepTimer`):
-Hält die Wiedergabe nach einer Zeit oder am Ende des **Titels** an.
+Hält die Wiedergabe einmal an, nach einer Zeit oder am Ende des **Titels**, der dann gerade läuft.
 
 **Player-Dienst** (`PlaybackService`):
 Der Hintergrunddienst, der spielt. Benachrichtigung, Sperrbildschirm, Bluetooth-Tasten und später Android Auto steuern ihn.

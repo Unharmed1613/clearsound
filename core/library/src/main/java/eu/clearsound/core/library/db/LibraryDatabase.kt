@@ -1,11 +1,16 @@
 package eu.clearsound.core.library.db
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [MusicFolder::class, Track::class, Artist::class, Album::class, TrackArtist::class, AlbumArtist::class],
-    version = 1,
+    entities = [
+        MusicFolder::class, Track::class, Artist::class, Album::class, TrackArtist::class, AlbumArtist::class,
+        Favorite::class,
+    ],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun dao(): LibraryDao

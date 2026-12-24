@@ -86,6 +86,9 @@ class RoomLibraryRepository(
         giveAccessBack(folder)
     }
 
+    override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
+        if (favorite) dao.addFavorite(trackId, now()) else dao.removeFavorite(trackId)
+
     override fun scanChanges() = startScan(ExistingWorkPolicy.KEEP)
 
     override suspend fun rescanAll() {

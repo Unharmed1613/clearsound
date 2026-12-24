@@ -24,6 +24,7 @@ import java.util.Locale
 private const val MAX_FOUND = 100
 private const val MAX_COVER_TRACKS = 5
 private const val MAX_IDS = 900
+private val LIBRARY_TABLES = arrayOf("music_folder", "track", "artist", "album", "track_artist", "album_artist")
 
 internal class RoomLibraryViews(
     private val db: LibraryDatabase,
@@ -36,6 +37,10 @@ internal class RoomLibraryViews(
     }
 
     override val albums: Flow<List<AlbumRow>> = live { dao.albums().map { it.toRow() }.sortedByName { it.title } }
+
+    override val favorites: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "favorite") { dao.favorites().toRows() }
+
+    override val favoriteIds: Flow<Set<Long>> = live("track", "favorite") { dao.favoriteIds().toSet() }
 
     override fun artist(id: Long): Flow<ArtistDetail?> = live {
         if (id == UNKNOWN_ARTIST_ID) {
@@ -105,9 +110,9 @@ internal class RoomLibraryViews(
         return CoverSource(tracks, image)
     }
 
-    /** Loads now and after every change. While a scan writes faster than this loads, steps are skipped. */
-    private fun <T> live(load: suspend () -> T): Flow<T> =
-        db.invalidationTracker.createFlow("music_folder", "track", "artist", "album", "track_artist", "album_artist")
+    /** Loads now and after every change of [tables]. While a scan writes faster than this loads, steps are skipped. */
+    private fun <T> live(vararg tables: String = LIBRARY_TABLES, load: suspend () -> T): Flow<T> =
+        db.invalidationTracker.createFlow(*tables)
             .conflate()
             .map { load() }
             .distinctUntilChanged()

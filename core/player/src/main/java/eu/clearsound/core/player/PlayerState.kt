@@ -22,6 +22,7 @@ data class PlayerState(
     val shuffle: Boolean = false,
     val repeat: Repeat = Repeat.OFF,
     val hasNext: Boolean = false,
+    val sleepTimer: SleepTimer = SleepTimer.Off,
 )
 
 /** What the screens see of the player; tests use a fake. */
@@ -43,4 +44,5 @@ interface PlayerControl {
     fun jumpTo(index: Int)
     fun setShuffle(on: Boolean)
     fun cycleRepeat()
+    fun setSleepTimer(timer: SleepTimer)
 }

@@ -85,3 +85,17 @@ data class TrackArtist(val trackId: Long, val artistId: Long, val position: Int)
     foreignKeys = [ForeignKey(Album::class, ["id"], ["albumId"], onDelete = ForeignKey.CASCADE)],
 )
 data class AlbumArtist(val albumId: Long, val artistId: Long, val position: Int)
+
+/**
+ * A track with a heart. It belongs to the file, not to the track id, so it outlives a music folder
+ * that is taken away and added again.
+ */
+@Entity(tableName = "favorite")
+data class Favorite(
+    @PrimaryKey val documentId: String,
+    val addedAt: Long,
+    /** What the file was like when it vanished, to know it again under another name or in another folder. */
+    val lostTitle: String? = null,
+    val lostSize: Long? = null,
+    val lostDurationMs: Long? = null,
+)
