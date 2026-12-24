@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Album
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
@@ -22,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -44,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +65,9 @@ import eu.clearsound.app.albums.AlbumScreen
 import eu.clearsound.app.albums.AlbumsTab
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
+import eu.clearsound.app.favorites.FavoritesTab
+import eu.clearsound.app.favorites.LocalFavorites
+import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
 import eu.clearsound.app.player.LocalPlayer
@@ -83,6 +90,7 @@ private enum class Tab(val route: String, val start: String, val label: Int, val
     ARTISTS("artists", "artists", R.string.tab_artists, Icons.Outlined.Person),
     ALBUMS("albums", "albums", R.string.tab_albums, Icons.Outlined.Album),
     FOLDERS("folders?path={path}", "folders", R.string.tab_folders, Icons.Outlined.Folder),
+    FAVORITES("favorites", "favorites", R.string.tab_favorites, Icons.Outlined.FavoriteBorder),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -101,7 +109,7 @@ fun AppNavigation(player: PlayerControl) {
             player.unplayable.collectLatest { messages.showSnackbar(context.getString(R.string.unplayable, it)) }
         }
     }
-    CompositionLocalProvider(LocalPlayer provides player) {
+    CompositionLocalProvider(LocalPlayer provides player, LocalFavorites provides rememberFavorites()) {
         Box {
             // While the player covers the screens, TalkBack must not wander behind it.
             Column(if (playerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
@@ -145,6 +153,7 @@ private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
                 FolderContent(path) { inner -> it.ifCurrent { nav.navigate("folders?path=${Uri.encode(inner)}") } }
             }
         }
+        composable(Tab.FAVORITES.route) { TabScreen(nav) { FavoritesTab() } }
         composable("artist/{id}", id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
         composable("album/{id}", id) { AlbumScreen(it.id(), it.onBack()) }
         composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
@@ -172,7 +181,11 @@ private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
                 selected = tab == current,
                 onClick = { if (tab != current) onTab(tab) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(stringResource(tab.label), maxLines = 1) },
+                label = {
+                    // Four tabs: with a large font the longest names shrink instead of being cut off.
+                    val size = LocalTextStyle.current.fontSize
+                    Text(stringResource(tab.label), maxLines = 1, autoSize = TextAutoSize.StepBased(6.sp, size, 0.25.sp))
+                },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = c.heading, selectedTextColor = c.heading, indicatorColor = c.tint,
                     unselectedIconColor = c.mark, unselectedTextColor = c.body,
@@ -182,7 +195,7 @@ private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
     }
 }
 
-/** Frame of the three tabs: search, settings, scan progress. Without a music folder it asks for one. */
+/** Frame of the tabs: search, settings, scan progress. Without a music folder it asks for one. */
 @Composable
 private fun TabScreen(nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalClearColors.current

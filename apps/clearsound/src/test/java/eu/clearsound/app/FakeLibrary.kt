@@ -13,9 +13,13 @@ import eu.clearsound.core.library.PlayableTrack
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
+import eu.clearsound.core.library.TrackRow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 open class FakeLibrary : LibraryRepository {
     val searches = mutableListOf<String>()
@@ -26,6 +30,13 @@ open class FakeLibrary : LibraryRepository {
     override val scan: Flow<ScanProgress> = emptyFlow()
     override val artists: Flow<List<ArtistRow>> = emptyFlow()
     override val albums: Flow<List<AlbumRow>> = emptyFlow()
+    /** The latest first. */
+    val hearts = MutableStateFlow(emptyList<Long>())
+    var track: (Long) -> TrackRow = { TrackRow(it, "Track $it", emptyList(), "", null, null, 0) }
+    override val favorites: Flow<List<TrackRow>> = hearts.map { ids -> ids.map { track(it) } }
+    override val favoriteIds: Flow<Set<Long>> = hearts.map { it.toSet() }
+    override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
+        hearts.update { if (favorite) listOf(trackId) + it else it - trackId }
     override fun artist(id: Long): Flow<ArtistDetail?> = emptyFlow()
     override fun album(id: Long): Flow<AlbumDetail?> = emptyFlow()
     override fun folder(path: String?): Flow<FolderListing> = emptyFlow()

@@ -6,6 +6,7 @@ import eu.clearsound.core.player.PlayerControl
 import eu.clearsound.core.player.PlayerState
 import eu.clearsound.core.player.QueueEntry
 import eu.clearsound.core.player.Repeat
+import eu.clearsound.core.player.SleepTimer
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -34,5 +35,6 @@ class FakePlayer : PlayerControl {
     override fun seekTo(positionMs: Long) { seeks += positionMs }
     override fun jumpTo(index: Int) { jumps += index }
     override fun setShuffle(on: Boolean) = state.update { it.copy(shuffle = on) }
+    override fun setSleepTimer(timer: SleepTimer) = state.update { it.copy(sleepTimer = timer) }
     override fun cycleRepeat() = state.update { it.copy(repeat = Repeat.entries[(it.repeat.ordinal + 1) % 3]) }
 }

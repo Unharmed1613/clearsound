@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -51,11 +52,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.favorites.FavoriteButton
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.player.NowPlaying
 import eu.clearsound.core.player.PlayerState
 import eu.clearsound.core.player.Repeat
+import eu.clearsound.core.player.SleepTimer
 import kotlinx.coroutines.delay
 
 private val SMALLEST_COVER = 96.dp
@@ -64,8 +67,9 @@ private val SMALLEST_COVER = 96.dp
 fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
     val current = state.current ?: return
     var showList by rememberSaveable { mutableStateOf(false) }
+    var showSleep by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(current.album, onClose) { showList = true }
+        Header(current.album, state.sleepTimer, onClose, { showSleep = true }) { showList = true }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val scroll = rememberScrollState()
             // Without anything to scroll, a pull belongs to the sheet.
@@ -84,6 +88,7 @@ fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
         }
     }
     if (showList) QueueSheet(state.currentIndex) { showList = false }
+    if (showSleep) SleepSheet(state.sleepTimer) { showSleep = false }
 }
 
 /** The cover takes what the controls leave of [room]; when that is too little, everything scrolls. */
@@ -104,7 +109,7 @@ private fun CoverAbove(room: Int, modifier: Modifier, cover: @Composable () -> U
 }
 
 @Composable
-private fun Header(album: String, onClose: () -> Unit, onList: () -> Unit) {
+private fun Header(album: String, sleepTimer: SleepTimer, onClose: () -> Unit, onSleep: () -> Unit, onList: () -> Unit) {
     val c = LocalClearColors.current
     val colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -115,6 +120,9 @@ private fun Header(album: String, onClose: () -> Unit, onList: () -> Unit) {
             album, Modifier.weight(1f), color = c.body, style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
+        ModeButton(
+            Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), sleepTimer != SleepTimer.Off, sleepText(sleepTimer), onSleep,
+        )
         IconButton(onList, colors = colors) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list)) }
     }
 }
@@ -123,9 +131,14 @@ private fun Header(album: String, onClose: () -> Unit, onList: () -> Unit) {
 private fun Controls(current: NowPlaying, state: PlayerState) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
-    Text(current.title, style = MaterialTheme.typography.headlineSmall, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (current.artist.isNotEmpty()) {
-        Text(current.artist, style = MaterialTheme.typography.bodyLarge, color = c.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(current.title, style = MaterialTheme.typography.headlineSmall, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (current.artist.isNotEmpty()) {
+                Text(current.artist, style = MaterialTheme.typography.bodyLarge, color = c.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        FavoriteButton(current.id, current.title, iconSize = 28.dp)
     }
     SeekBar(current)
     Row(
@@ -162,7 +175,7 @@ private fun Controls(current: NowPlaying, state: PlayerState) {
     }
 }
 
-/** Shuffle and repeat: a filled circle when on, so color is not the only sign. */
+/** Shuffle, repeat and sleep timer: a filled circle when on, so color is not the only sign. */
 @Composable
 private fun ModeButton(icon: ImageVector, label: String, on: Boolean, state: String, onClick: () -> Unit) {
     val c = LocalClearColors.current

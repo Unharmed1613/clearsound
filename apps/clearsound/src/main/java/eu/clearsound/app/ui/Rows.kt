@@ -34,8 +34,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.favorites.FavoriteButton
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistRow
@@ -72,6 +74,7 @@ fun ListRow(
     playing: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    endPadding: Dp = 20.dp,
 ) {
     val c = LocalClearColors.current
     val playingNow = stringResource(R.string.playing_now)
@@ -81,7 +84,7 @@ fun ListRow(
             .then(if (playing) Modifier.background(c.tint).semantics { stateDescription = playingNow } else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
             .heightIn(min = 56.dp)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = endPadding, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -152,13 +155,18 @@ fun TrackListRow(track: TrackRow, subtitle: String, playing: Boolean, number: In
         playing = playing,
         leading = number?.let { { Text("$it", style = MaterialTheme.typography.bodyMedium, color = c.body) } },
         trailing = {
-            if (track.durationMs > 0) {
-                Text(
-                    formatTime(track.durationMs + 500),
-                    style = MaterialTheme.typography.bodyMedium, color = c.body,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (track.durationMs > 0) {
+                    Text(
+                        formatTime(track.durationMs + 500),
+                        style = MaterialTheme.typography.bodyMedium, color = c.body,
+                    )
+                }
+                FavoriteButton(track.id, track.title)
             }
         },
+        // The heart brings its own margin.
+        endPadding = 8.dp,
     )
 }
 
