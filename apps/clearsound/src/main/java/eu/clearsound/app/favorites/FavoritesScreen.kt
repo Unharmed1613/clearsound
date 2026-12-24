@@ -7,9 +7,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eu.clearsound.app.R
+import eu.clearsound.app.lists.rememberExport
 import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
@@ -17,8 +21,10 @@ import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.EmptyState
+import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.PlayButtons
 import eu.clearsound.app.ui.TrackListRow
+import eu.clearsound.app.ui.TrackMenu
 import eu.clearsound.app.ui.artistsAndAlbum
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
@@ -31,7 +37,12 @@ fun FavoritesScreen(onBack: () -> Unit) {
     val current by currentTrack()
     Scaffold(
         containerColor = LocalClearColors.current.page,
-        topBar = { ClearTopBar(stringResource(R.string.tab_favorites), onBack) },
+        topBar = {
+            ClearTopBar(stringResource(R.string.tab_favorites), onBack) {
+                val ids = state?.value?.map { it.id }.orEmpty()
+                if (ids.isNotEmpty()) FavoritesMenu(ids)
+            }
+        },
     ) { padding ->
         val tracks = state?.value ?: return@Scaffold
         if (tracks.isEmpty()) {
@@ -47,4 +58,15 @@ fun FavoritesScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun FavoritesMenu(ids: List<Long>) {
+    val name = stringResource(R.string.tab_favorites)
+    val export = rememberExport(name, ids)
+    var open by remember { mutableStateOf(false) }
+    TrackMenu(
+        stringResource(R.string.more_actions), ids, name, open, { open = it },
+        extra = listOf(MenuEntry(stringResource(R.string.export_playlist), export)),
+    )
 }

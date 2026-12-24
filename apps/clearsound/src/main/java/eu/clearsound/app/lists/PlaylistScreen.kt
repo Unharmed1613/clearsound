@@ -166,14 +166,17 @@ private fun EditableTracks(entries: List<PlaylistEntry>, padding: PaddingValues,
 @Composable
 private fun PlaylistMenu(detail: PlaylistDetail, onEdit: () -> Unit) {
     val playlist = detail.playlist
+    val ids = detail.entries.map { it.track.id }
+    val export = rememberExport(playlist.name, ids)
     var open by remember { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     TrackMenu(
-        stringResource(R.string.more_actions), detail.entries.map { it.track.id }, playlist.name, open, { open = it },
+        stringResource(R.string.more_actions), ids, playlist.name, open, { open = it },
         extra = listOfNotNull(
             MenuEntry(stringResource(R.string.rename)) { renaming = true },
-            if (detail.entries.isEmpty()) null else MenuEntry(stringResource(R.string.edit), onEdit),
+            MenuEntry(stringResource(R.string.edit), onEdit).takeIf { ids.isNotEmpty() },
+            MenuEntry(stringResource(R.string.export_playlist), export).takeIf { ids.isNotEmpty() },
             MenuEntry(stringResource(R.string.delete)) { deleting = true },
         ),
     )

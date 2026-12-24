@@ -1,7 +1,14 @@
 package eu.clearsound.app
 
 import android.app.Application
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -24,10 +31,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
+import androidx.core.app.ActivityOptionsCompat
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.CoverRef
+import eu.clearsound.core.library.ImportResult
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistEntry
@@ -88,8 +97,26 @@ class ListsUiTest {
     }
     private fun shows(text: String) = rule.onNodeWithText(text).assertIsDisplayed()
 
+    private val file: Uri = Uri.parse("content://x/list.m3u")
+
+    /** What the system pickers were asked for, and what they answer at once. */
+    private val asked = mutableListOf<Any?>()
+    private var answer: Uri? = file
+    private var hasPicker = true
+    private val pickers = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                if (!hasPicker) throw ActivityNotFoundException()
+                asked += if (input is Array<*>) input.toList() else input
+                dispatchResult(requestCode, answer)
+            }
+        }
+    }
+
     private fun openLists() {
-        rule.setContent { ClearTheme { AppNavigation(player) } }
+        rule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickers) { ClearTheme { AppNavigation(player) } }
+        }
         tap("Lists")
     }
 
@@ -340,5 +367,111 @@ class ListsUiTest {
         assertEquals(listOf("delete 3"), library.edits)
         shows("Autofahrt")
         rule.onNodeWithText("Sommer").assertDoesNotExist()
+    }
+
+    // M3U files
+
+    private fun import() {
+        press("Add playlist")
+        tap("Import playlist")
+    }
+
+    private fun export() {
+        press("More actions")
+        tap("Export")
+    }
+
+    @Test fun importOpensTheNewPlaylist() {
+        library.imported = ImportResult.Imported(3, "Sommer", 38, 40)
+        openLists()
+        import()
+        assertEquals(listOf<Any?>(listOf("*/*")), asked)
+        assertEquals(listOf("import $file"), library.edits)
+        shows("Sommer: 38 of 40 tracks found")
+        shows("4 tracks")
+        press("Back")
+        shows("Autofahrt")
+    }
+
+    @Test fun importProblemsAreExplained() {
+        openLists()
+        val texts = listOf(
+            ImportResult.NothingFound(12) to "None of the tracks in this file are in your music folders.",
+            ImportResult.NothingFound(0) to "This file contains no playlist.",
+            ImportResult.Unreadable to "This file cannot be read.",
+        )
+        texts.forEach { (result, text) ->
+            library.imported = result
+            import()
+            shows(text)
+            tap("OK")
+            rule.onNodeWithText(text).assertDoesNotExist()
+            shows("Autofahrt")
+        }
+    }
+
+    @Test fun exportSuggestsAFileName() {
+        library.lists.value = listOf(playlist(3, "AC/DC: Live?", 1))
+        library.hearts.value = listOf(2)
+        openLists()
+        tap("AC/DC: Live?")
+        export()
+        press("Back")
+        tap("Favorites")
+        export()
+        assertEquals(listOf<Any?>("AC_DC_ Live_.m3u8", "Favorites.m3u8"), asked)
+        assertEquals(listOf("export [1] to $file", "export [2] to $file"), library.edits)
+    }
+
+    @Test fun exportKeepsOrderAndDoubles() {
+        openPlaylist()
+        export()
+        assertEquals(listOf("export [1, 2, 1, 3] to $file"), library.edits)
+        shows("Playlist saved")
+    }
+
+    @Test fun failedExportSaysSo() {
+        library.exportWorks = false
+        openPlaylist()
+        export()
+        shows("The playlist could not be saved.")
+        tap("OK")
+        rule.onNodeWithText("Playlist saved").assertDoesNotExist()
+    }
+
+    @Test fun emptyListsCannotBeExported() {
+        library.lists.value = listOf(playlist(3, "Sommer"))
+        openPlaylist()
+        press("More actions")
+        rule.onNodeWithText("Export").assertDoesNotExist()
+        shows("Rename")
+    }
+
+    @Test fun emptyFavoritesHaveNoMenu() {
+        openLists()
+        tap("Favorites")
+        button("More actions").assertDoesNotExist()
+    }
+
+    @Test fun cancelledPickersDoNothing() {
+        answer = null
+        openLists()
+        import()
+        tap("Sommer")
+        export()
+        assertEquals(2, asked.size)
+        assertEquals(emptyList<String>(), library.edits)
+        rule.onNodeWithText("OK").assertDoesNotExist()
+    }
+
+    @Test fun missingPickerIsExplained() {
+        hasPicker = false
+        openLists()
+        import()
+        shows("This device has no app for choosing files.")
+        tap("OK")
+        tap("Sommer")
+        export()
+        shows("This device has no app for choosing files.")
     }
 }

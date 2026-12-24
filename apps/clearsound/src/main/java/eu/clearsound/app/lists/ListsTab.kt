@@ -47,6 +47,7 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
     val edit = LocalEditLibrary.current
     val state by libraryState("playlists") { playlists }
     val playlists = state?.value ?: return
+    val importPlaylist = rememberImportPlaylist(onPlaylist)
     var naming by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
         item(key = "favorites") {
@@ -57,7 +58,7 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
                 },
             )
         }
-        item(key = "playlists") { PlaylistsHeader { naming = true } }
+        item(key = "playlists") { PlaylistsHeader({ naming = true }, importPlaylist) }
         if (playlists.isEmpty()) {
             item(key = "none") {
                 Text(
@@ -90,7 +91,7 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
 fun PlaylistRow.trackSummary(): String = pluralStringResource(R.plurals.tracks_count, trackCount, trackCount)
 
 @Composable
-private fun PlaylistsHeader(onNew: () -> Unit) {
+private fun PlaylistsHeader(onNew: () -> Unit, onImport: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.Bottom) {
         Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.playlists)) }
@@ -99,7 +100,12 @@ private fun PlaylistsHeader(onNew: () -> Unit) {
                 Icon(Icons.Outlined.Add, stringResource(R.string.add_playlist))
             }
             DropdownMenu(open, { open = false }, containerColor = LocalClearColors.current.raised) {
-                MenuEntries(listOf(MenuEntry(stringResource(R.string.new_playlist), onNew))) { open = false }
+                MenuEntries(
+                    listOf(
+                        MenuEntry(stringResource(R.string.new_playlist), onNew),
+                        MenuEntry(stringResource(R.string.import_playlist), onImport),
+                    ),
+                ) { open = false }
             }
         }
     }
