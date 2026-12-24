@@ -10,6 +10,9 @@ import eu.clearsound.core.library.CoverSource
 import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlayableTrack
+import eu.clearsound.core.library.PlaylistDetail
+import eu.clearsound.core.library.PlaylistRow
+import eu.clearsound.core.library.RemovedEntry
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
@@ -37,6 +40,38 @@ open class FakeLibrary : LibraryRepository {
     override val favoriteIds: Flow<Set<Long>> = hearts.map { it.toSet() }
     override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
         hearts.update { if (favorite) listOf(trackId) + it else it - trackId }
+
+    /** What the playlist screens show. */
+    val lists = MutableStateFlow(emptyList<PlaylistDetail>())
+
+    /** Every change of a playlist in words, like "move 3 after 1". */
+    val edits = mutableListOf<String>()
+    override val playlists: Flow<List<PlaylistRow>> = lists.map { all -> all.map { it.playlist } }
+    override fun playlist(id: Long): Flow<PlaylistDetail?> = lists.map { all -> all.firstOrNull { it.playlist.id == id } }
+    override fun playlistsWith(trackIds: List<Long>): Flow<Set<Long>> = lists.map { all ->
+        all.filter { list -> list.entries.map { it.track.id }.containsAll(trackIds) }.map { it.playlist.id }.toSet()
+    }
+    override suspend fun createPlaylist(name: String): Long {
+        edits += "create $name"
+        val id = 1 + (lists.value.maxOfOrNull { it.playlist.id } ?: 0)
+        lists.update { it + PlaylistDetail(PlaylistRow(id, name, 0, emptyList()), emptyList(), 0) }
+        return id
+    }
+    override suspend fun renamePlaylist(id: Long, name: String) { edits += "rename $id $name" }
+    override suspend fun deletePlaylist(id: Long) {
+        edits += "delete $id"
+        lists.update { all -> all.filter { it.playlist.id != id } }
+    }
+    override suspend fun addToPlaylists(ids: Set<Long>, newNames: List<String>, trackIds: List<Long>) {
+        edits += "add $trackIds to $ids and $newNames"
+    }
+    override suspend fun moveInPlaylist(entry: Long, after: Long?) { edits += "move $entry after $after" }
+    override suspend fun removeFromPlaylist(entry: Long): RemovedEntry? {
+        edits += "remove $entry"
+        return RemovedEntry(entry, 0, 0, "")
+    }
+    override suspend fun restoreToPlaylist(removed: RemovedEntry) { edits += "restore ${removed.entry}" }
+
     override fun artist(id: Long): Flow<ArtistDetail?> = emptyFlow()
     override fun album(id: Long): Flow<AlbumDetail?> = emptyFlow()
     override fun folder(path: String?): Flow<FolderListing> = emptyFlow()

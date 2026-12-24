@@ -50,6 +50,15 @@ data class FolderEntry(val path: String, val name: String)
 data class FolderListing(val path: String?, val folders: List<FolderEntry>, val tracks: List<TrackRow>)
 data class SearchResult(val artists: List<ArtistRow>, val albums: List<AlbumRow>, val tracks: List<TrackRow>)
 
+/** [trackCount]: those that are there. [covers]: its first different albums, with or without a picture. */
+data class PlaylistRow(val id: Long, val name: String, val trackCount: Int, val covers: List<CoverRef>)
+
+/** [entry] names the place; the same track may have several. */
+data class PlaylistEntry(val entry: Long, val track: TrackRow)
+
+/** [missing]: how many tracks are left out because their files are gone at the moment. */
+data class PlaylistDetail(val playlist: PlaylistRow, val entries: List<PlaylistEntry>, val missing: Int)
+
 /** Where the picture of an album may be: in one of the files, else in [imageUri]. */
 data class CoverSource(val trackUris: List<String>, val imageUri: String?)
 
@@ -61,6 +70,14 @@ interface LibraryViews {
     /** Tracks with a heart, the latest first. */
     val favorites: Flow<List<TrackRow>>
     val favoriteIds: Flow<Set<Long>>
+
+    val playlists: Flow<List<PlaylistRow>>
+
+    /** Null if there is no such playlist (any more). */
+    fun playlist(id: Long): Flow<PlaylistDetail?>
+
+    /** The playlists that hold all of these tracks. */
+    fun playlistsWith(trackIds: List<Long>): Flow<Set<Long>>
 
     /** Null if there is no such artist (any more). */
     fun artist(id: Long): Flow<ArtistDetail?>

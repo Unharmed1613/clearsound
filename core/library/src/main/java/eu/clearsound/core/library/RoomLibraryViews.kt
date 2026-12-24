@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import eu.clearsound.core.library.db.Album
 import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.db.Playlist
 import eu.clearsound.core.library.db.Track
 import eu.clearsound.core.library.db.TrackInAlbum
 import eu.clearsound.core.library.rules.AlbumGrouping
@@ -24,13 +25,18 @@ import java.util.Locale
 private const val MAX_FOUND = 100
 private const val MAX_COVER_TRACKS = 5
 private const val MAX_IDS = 900
+
+/** Enough to find four with a picture. */
+private const val MAX_PLAYLIST_ALBUMS = 20
 private val LIBRARY_TABLES = arrayOf("music_folder", "track", "artist", "album", "track_artist", "album_artist")
+private val PLAYLIST_TABLES = arrayOf("playlist", "playlist_track")
 
 internal class RoomLibraryViews(
     private val db: LibraryDatabase,
     private val locale: () -> Locale,
 ) : LibraryViews {
     private val dao = db.queries()
+    private val playlistDao = db.playlists()
 
     override val artists: Flow<List<ArtistRow>> = live {
         dao.artists().sortedByName { it.name.orEmpty() } + listOfNotNull(unknownArtist())
@@ -41,6 +47,29 @@ internal class RoomLibraryViews(
     override val favorites: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "favorite") { dao.favorites().toRows() }
 
     override val favoriteIds: Flow<Set<Long>> = live("track", "favorite") { dao.favoriteIds().toSet() }
+
+    override val playlists: Flow<List<PlaylistRow>> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) {
+        val albums = playlistDao.albums().groupBy({ it.playlistId }, { CoverRef(it.albumId, it.coverVersion) })
+        playlistDao.all().map { it.toRow(albums[it.id].orEmpty()) }.sortedByName { it.name }
+    }
+
+    override fun playlist(id: Long): Flow<PlaylistDetail?> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) {
+        val playlist = playlistDao.playlist(id) ?: return@live null
+        val found = playlistDao.tracks(id)
+        val rows = found.map { it.track }.toRows()
+        val versions = dao.albums().associate { it.id to it.coverVersion }
+        val albums = found.map { it.track.track.albumId }.map { CoverRef(it, versions[it] ?: 0) }
+        PlaylistDetail(
+            playlist.toRow(albums), found.mapIndexed { i, it -> PlaylistEntry(it.entry, rows[i]) },
+            missing = (playlistDao.places(id).size - found.size).coerceAtLeast(0),
+        )
+    }
+
+    override fun playlistsWith(trackIds: List<Long>): Flow<Set<Long>> = live("track", *PLAYLIST_TABLES) {
+        val ids = trackIds.distinct()
+        ids.chunked(MAX_IDS).flatMap { playlistDao.countIn(it) }.groupBy({ it.playlistId }, { it.count })
+            .filterValues { it.sum() == ids.size }.keys
+    }
 
     override fun artist(id: Long): Flow<ArtistDetail?> = live {
         if (id == UNKNOWN_ARTIST_ID) {
@@ -124,6 +153,10 @@ internal class RoomLibraryViews(
     }
 
     private fun Album.toRow() = AlbumRow(id, title, artistLabel, isVarious, year, CoverRef(id, coverVersion))
+
+    /** [albums]: that of each track that is there. */
+    private fun Playlist.toRow(albums: List<CoverRef>) =
+        PlaylistRow(id, name, albums.size, albums.distinct().take(MAX_PLAYLIST_ALBUMS))
 
     private fun List<Album>.oldestFirst(): List<AlbumRow> =
         map { it.toRow() }.sortedByName { it.title }.sortedBy { it.year ?: Int.MAX_VALUE }
