@@ -133,6 +133,7 @@ private fun ListOrigin.displayName(): String = when (this) {
     ListOrigin.Favorites -> stringResource(R.string.tab_favorites)
     is ListOrigin.Album -> title.ifEmpty { stringResource(R.string.unknown_album) }
     is ListOrigin.Folder -> name
+    is ListOrigin.Playlist -> name
 }
 
 @Composable

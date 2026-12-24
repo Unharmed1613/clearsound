@@ -12,6 +12,7 @@
     <string name="tab_artists">Artists</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Folders</string>
+    <string name="tab_lists">Lists</string>
     <string name="tab_favorites">Favorites</string>
     <string name="no_favorites">No favorites yet</string>
     <string name="no_favorites_text">Tap the heart next to a track to keep it here.</string>

@@ -583,7 +583,7 @@ class PlayerUiTest {
 
     @Test fun queueSaysWhereItComesFrom() {
         openQueue(origin = "album/Debut")
-        val texts = listOf("folder/M" to "M", "favorites" to "Favorites", "album/" to "Unknown album")
+        val texts = listOf("folder/M" to "M", "favorites" to "Favorites", "album/" to "Unknown album", "playlist/Sommer" to "Sommer")
         rule.onNodeWithText("Playing from: Debut").assertIsDisplayed()
         texts.forEach { (origin, name) ->
             player.state.value = player.state.value.copy(origin = origin)

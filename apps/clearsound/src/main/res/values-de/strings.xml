@@ -11,6 +11,7 @@
     <string name="tab_artists">Interpreten</string>
     <string name="tab_albums">Alben</string>
     <string name="tab_folders">Ordner</string>
+    <string name="tab_lists">Listen</string>
     <string name="tab_favorites">Favoriten</string>
     <string name="no_favorites">Noch keine Favoriten</string>
     <string name="no_favorites_text">Tippe auf das Herz neben einem Titel, dann steht er hier.</string>
