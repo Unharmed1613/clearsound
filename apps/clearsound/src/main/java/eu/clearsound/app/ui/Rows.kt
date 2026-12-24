@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
+import eu.clearsound.app.lists.LocalAddToPlaylist
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.AlbumRow
@@ -178,35 +179,40 @@ fun MenuEntries(entries: List<MenuEntry>, onClose: () -> Unit) = entries.forEach
     )
 }
 
-/** The button with three dots and its menu, for a track or a whole album called [name]. */
+/** The button with three dots and its menu, for a track or a whole list called [name]. [extra] comes last. */
 @Composable
-fun PlayNextMenu(label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit) {
+fun TrackMenu(
+    label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit, extra: List<MenuEntry> = emptyList(),
+) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     val showMessage = LocalMessages.current
     val openList = LocalOpenQueue.current
+    val addToPlaylist = LocalAddToPlaylist.current
     val message = stringResource(R.string.queued_message, name)
     val openLabel = stringResource(R.string.open_list)
+    val forTracks = listOf(
+        MenuEntry(stringResource(R.string.play_next)) {
+            player.playNext(ids)
+            showMessage(Message(message, openLabel, openList))
+        },
+        MenuEntry(stringResource(R.string.add_to_playlist)) { addToPlaylist(ids, name) },
+    )
     Box {
         IconButton({ onOpen(true) }, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
             Icon(Icons.Rounded.MoreVert, label)
         }
         DropdownMenu(open, { onOpen(false) }, containerColor = c.raised) {
-            MenuEntries(
-                listOf(
-                    MenuEntry(stringResource(R.string.play_next)) {
-                        player.playNext(ids)
-                        showMessage(Message(message, openLabel, openList))
-                    },
-                ),
-            ) { onOpen(false) }
+            MenuEntries(if (ids.isEmpty()) extra else forTracks + extra) { onOpen(false) }
         }
     }
 }
 
 /** [playing] marks the current title, for eyes and for TalkBack. A long press opens the same menu as its button. */
 @Composable
-fun TrackListRow(track: TrackRow, subtitle: String, playing: Boolean, number: Int? = null, onClick: () -> Unit) {
+fun TrackListRow(
+    track: TrackRow, subtitle: String, playing: Boolean, number: Int? = null, extra: List<MenuEntry> = emptyList(), onClick: () -> Unit,
+) {
     val c = LocalClearColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val duration = if (track.durationMs > 0) formatTime(track.durationMs + 500) else ""
@@ -222,8 +228,8 @@ fun TrackListRow(track: TrackRow, subtitle: String, playing: Boolean, number: In
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!below && duration.isNotEmpty()) Text(duration, style = MaterialTheme.typography.bodyMedium, color = c.body)
                 FavoriteButton(track.id, track.title)
-                PlayNextMenu(
-                    stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title, menuOpen, { menuOpen = it },
+                TrackMenu(
+                    stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title, menuOpen, { menuOpen = it }, extra,
                 )
             }
         },

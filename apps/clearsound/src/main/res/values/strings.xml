@@ -20,6 +20,21 @@
     <string name="playlist_name">Name</string>
     <string name="playlist_name_taken">This name is already in use.</string>
     <string name="no_playlists_text">No playlists yet. Create one with +.</string>
+    <string name="add_to_playlist">Add to playlist…</string>
+    <string name="add_to_playlist_title">Add to playlist</string>
+    <string name="new_short">New</string>
+    <string name="done">Done</string>
+    <string name="already_in_playlist">Already in it</string>
+    <string name="added_to_one">“%1$s” added to %2$s</string>
+    <string name="rename">Rename</string>
+    <string name="edit">Edit</string>
+    <string name="edit_playlist">Edit playlist</string>
+    <string name="delete">Delete</string>
+    <string name="delete_playlist_text">Delete “%1$s”? Your music files are kept.</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="removed_from_playlist">“%1$s” removed from the playlist</string>
+    <string name="empty_playlist">No tracks yet</string>
+    <string name="empty_playlist_text">Open the menu next to a track and choose “Add to playlist”.</string>
     <string name="no_favorites">No favorites yet</string>
     <string name="no_favorites_text">Tap the heart next to a track to keep it here.</string>
     <string name="favorite">Favorite: %1$s</string>
@@ -118,5 +133,13 @@
     <plurals name="tracks_count">
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
+    </plurals>
+    <plurals name="added_to_several">
+        <item quantity="one">“%2$s” added to %1$d playlist</item>
+        <item quantity="other">“%2$s” added to %1$d playlists</item>
+    </plurals>
+    <plurals name="tracks_missing">
+        <item quantity="one">%d track not found</item>
+        <item quantity="other">%d tracks not found</item>
     </plurals>
 </resources>

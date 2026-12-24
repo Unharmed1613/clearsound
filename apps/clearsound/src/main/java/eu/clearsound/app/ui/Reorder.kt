@@ -81,6 +81,8 @@ class Reorder<T>(
             val position = items.indexOfFirst { key(it) == item.key }
             if (position in range) position to item.offset + item.size / 2f else null
         }
+        // The rows are not laid out in the new order yet: their old places would undo the last change.
+        if (middles.zipWithNext().any { (a, b) -> a.first > b.first }) return
         val to = middles.filter { (position, middle) -> position > from && top + size > middle }.maxOfOrNull { it.first }
             ?: middles.filter { (position, middle) -> position < from && top < middle }.minOfOrNull { it.first }
             ?: return

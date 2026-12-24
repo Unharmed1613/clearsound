@@ -19,6 +19,21 @@
     <string name="playlist_name">Name</string>
     <string name="playlist_name_taken">Diesen Namen gibt es schon.</string>
     <string name="no_playlists_text">Noch keine Playlists. Mit + legst du eine an.</string>
+    <string name="add_to_playlist">Zu Playlist …</string>
+    <string name="add_to_playlist_title">Zu Playlist</string>
+    <string name="new_short">Neue</string>
+    <string name="done">Fertig</string>
+    <string name="already_in_playlist">Schon drin</string>
+    <string name="added_to_one">„%1$s“ zu %2$s hinzugefügt</string>
+    <string name="rename">Umbenennen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="edit_playlist">Playlist bearbeiten</string>
+    <string name="delete">Löschen</string>
+    <string name="delete_playlist_text">„%1$s“ löschen? Deine Musikdateien bleiben erhalten.</string>
+    <string name="remove_from_playlist">Aus Playlist entfernen</string>
+    <string name="removed_from_playlist">„%1$s“ aus der Playlist entfernt</string>
+    <string name="empty_playlist">Noch keine Titel</string>
+    <string name="empty_playlist_text">Öffne das Menü neben einem Titel und wähle „Zu Playlist“.</string>
     <string name="no_favorites">Noch keine Favoriten</string>
     <string name="no_favorites_text">Tippe auf das Herz neben einem Titel, dann steht er hier.</string>
     <string name="favorite">Favorit: %1$s</string>
@@ -117,5 +132,13 @@
     <plurals name="tracks_count">
         <item quantity="one">%d Titel</item>
         <item quantity="other">%d Titel</item>
+    </plurals>
+    <plurals name="added_to_several">
+        <item quantity="one">„%2$s“ zu %1$d Playlist hinzugefügt</item>
+        <item quantity="other">„%2$s“ zu %1$d Playlists hinzugefügt</item>
+    </plurals>
+    <plurals name="tracks_missing">
+        <item quantity="one">%d Titel nicht gefunden</item>
+        <item quantity="other">%d Titel nicht gefunden</item>
     </plurals>
 </resources>

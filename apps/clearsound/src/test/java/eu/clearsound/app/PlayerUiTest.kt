@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,9 +20,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasStateDescription
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -48,6 +49,8 @@ import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.FolderEntry
 import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.Library
+import eu.clearsound.core.library.PlaylistDetail
+import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.TrackRow
 import eu.clearsound.core.library.db.MusicFolder
@@ -56,6 +59,7 @@ import eu.clearsound.core.player.PlayRequest
 import eu.clearsound.core.player.PlayerState
 import eu.clearsound.core.player.QueueEntry
 import eu.clearsound.core.player.SleepTimer
+import java.time.Duration
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -67,8 +71,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
-import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-w400dp-h800dp")
@@ -459,6 +461,25 @@ class PlayerUiTest {
         rule.waitForIdle()
         openPlayerList()
         rule.onAllNodesWithContentDescription("More actions for “Entry 2”").assertCountEquals(0)
+    }
+
+    @Test fun everyTrackMenuOffersPlaylists() {
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        fun add(menu: SemanticsNodeInteraction) {
+            menu.performClick()
+            tap("Add to playlist…")
+            rule.waitForIdle()
+            tap("Sommer")
+            tap("Done")
+            rule.waitForIdle()
+        }
+        inEveryTrackList { add(button("More actions for “Track $it”").performScrollTo()) }
+        assertEquals(listOf(2, 5, 7, 9, 6).map { "add [$it] to [3] and []" }, library.edits)
+        library.edits.clear()
+        button("Back").performClick()
+        tap("Albums"); tap("Debut")
+        add(button("More actions"))
+        assertEquals(listOf("add [1, 2, 3] to [3] and []"), library.edits)
     }
 
     private fun openPlayerList() {

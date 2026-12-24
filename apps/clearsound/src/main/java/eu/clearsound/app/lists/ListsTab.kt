@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,22 +31,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
 import eu.clearsound.app.ui.ListRow
-import eu.clearsound.app.ui.MenuEntry
+import eu.clearsound.app.ui.LocalEditLibrary
 import eu.clearsound.app.ui.MenuEntries
+import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.PlaylistCover
 import eu.clearsound.app.ui.SectionTitle
-import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.PlaylistRow
-import kotlinx.coroutines.launch
 
 /** Favorites and playlists. */
 @Composable
 fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
     val c = LocalClearColors.current
-    val library = library()
-    val scope = rememberCoroutineScope()
+    val edit = LocalEditLibrary.current
     val state by libraryState("playlists") { playlists }
     val playlists = state?.value ?: return
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +78,7 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
             stringResource(R.string.new_playlist), "", playlists.map { it.name },
             onDone = {
                 naming = false
-                scope.launch { onPlaylist(library.createPlaylist(it)) }
+                edit { onPlaylist(createPlaylist(it)) }
             },
             onClose = { naming = false },
         )
