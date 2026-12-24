@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,6 +34,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import eu.clearsound.app.ui.formatTime
@@ -543,5 +546,213 @@ class PlayerUiTest {
     @Test fun listsTellWhereTheyComeFrom() {
         inEveryTrackList { tap("Track $it") }
         assertEquals(listOf("album/Debut", "folder/M", "favorites", null, null), player.requests.map { it.origin })
+    }
+
+    // Editing the current list
+
+    private fun queueOf(vararg ids: Long, queued: Set<Long> = emptySet()) =
+        ids.mapIndexed { i, id -> QueueEntry(100 + id, i, id, "Entry $id", "Artist", 61_000, id in queued) }
+
+    /** Title 1 has been played, 2 is current, 10 and 11 are queued, 3 and 4 follow. */
+    private val usual = queueOf(1, 2, 10, 11, 3, 4, queued = setOf(10, 11))
+
+    private fun openQueue(entries: List<QueueEntry> = usual, current: Int = 1, origin: String? = null) {
+        player.nowPlaying(2)
+        player.state.value = player.state.value.copy(currentIndex = current, origin = origin)
+        player.queue.value = entries
+        open()
+        openPlayerList()
+    }
+
+    private fun top(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+    private fun handle(id: Long) = rule.onNodeWithContentDescription("Move “Entry $id”", useUnmergedTree = true)
+    private fun missing(text: String) = rule.onAllNodesWithText(text).assertCountEquals(0)
+
+    @Test fun queueShowsItsSections() {
+        openQueue()
+        val tops = listOf("Entry 2", "Up next", "Entry 10", "Entry 11", "After that", "Entry 3").map(::top)
+        assertEquals(tops.sorted(), tops)
+        player.queue.value = queueOf(1, 2, 3)
+        rule.waitForIdle()
+        listOf("Up next", "After that", "Clear").forEach(::missing)
+        player.queue.value = queueOf(1, 2, 10, queued = setOf(10))
+        rule.waitForIdle()
+        rule.onNodeWithText("Up next").assertIsDisplayed()
+        missing("After that")
+    }
+
+    @Test fun queueSaysWhereItComesFrom() {
+        openQueue(origin = "album/Debut")
+        val texts = listOf("folder/M" to "M", "favorites" to "Favorites", "album/" to "Unknown album")
+        rule.onNodeWithText("Playing from: Debut").assertIsDisplayed()
+        texts.forEach { (origin, name) ->
+            player.state.value = player.state.value.copy(origin = origin)
+            rule.waitForIdle()
+            rule.onNodeWithText("Playing from: $name").assertIsDisplayed()
+        }
+        player.state.value = player.state.value.copy(origin = null)
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Playing from", substring = true).assertCountEquals(0)
+    }
+
+    @Config(qualifiers = "de-w400dp-h800dp")
+    @Test fun originFollowsTheLanguage() {
+        player.nowPlaying(2)
+        player.state.value = player.state.value.copy(origin = "favorites")
+        player.queue.value = usual
+        open()
+        rule.onNodeWithTag("miniPlayer").performClick()
+        rule.waitForIdle()
+        button("Laufende Liste").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Wiedergabe von: Favoriten").assertIsDisplayed()
+    }
+
+    @Test fun clearRemovesAllQueuedAndUndoBringsThemBack() {
+        openQueue()
+        tap("Clear")
+        rule.waitForIdle()
+        assertEquals(listOf(listOf(110L, 111L)), player.removed)
+        rule.onNodeWithText("2 tracks removed").assertIsDisplayed()
+        tap("Undo")
+        rule.waitForIdle()
+        assertEquals(listOf(listOf(110L, 111L)), player.undone)
+    }
+
+    @Test fun clearLeavesAQueuedTitleThatIsPlaying() {
+        openQueue(current = 2)
+        tap("Clear")
+        assertEquals(listOf(listOf(111L)), player.removed)
+        rule.waitForIdle()
+        rule.onNodeWithText("1 track removed").assertIsDisplayed()
+        player.queue.value = queueOf(1, 2, 10, 3, queued = setOf(10))
+        rule.waitForIdle()
+        missing("Clear")
+    }
+
+    @Test fun draggingTheHandleMovesATitle() {
+        openQueue()
+        val step = top("Entry 4") - top("Entry 3")
+        handle(3).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, step / 10)) }
+        }
+        rule.waitForIdle()
+        assertTrue("already shown in the new order", top("Entry 4") < top("Entry 3"))
+        assertEquals(emptyList<Pair<Long, Long>>(), player.moves)
+        handle(3).performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf(103L to 104L), player.moves)
+        assertEquals(emptyList<Long>(), player.jumps)
+    }
+
+    @Test fun draggingStaysInItsSectionAndBackToTheOldPlaceDoesNothing() {
+        openQueue()
+        val far = top("Entry 4") - top("Entry 2")
+        handle(10).performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(0f, far / 20)) }
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals("not beyond the last queued one", listOf(110L to 111L), player.moves)
+        player.queue.value = queueOf(1, 2, 11, 10, 3, 4, queued = setOf(10, 11))
+        rule.waitForIdle()
+        handle(3).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 8f))
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(1, player.moves.size)
+    }
+
+    @Test fun swipingRemovesAndUndoBringsBack() {
+        openQueue()
+        rule.onNodeWithText("Entry 3").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(listOf(listOf(103L)), player.removed)
+        player.queue.value = queueOf(1, 2, 10, 11, 4, queued = setOf(10, 11))
+        rule.waitForIdle()
+        rule.onNodeWithText("“Entry 3” removed from the list").assertIsDisplayed()
+        tap("Undo")
+        assertEquals(listOf(listOf(103L)), player.undone)
+        player.queue.value = usual
+        rule.waitForIdle()
+        rule.onNodeWithText("Entry 3").assertIsDisplayed()
+        rule.onNodeWithText("Entry 10").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertEquals(listOf(110L), player.removed.last())
+    }
+
+    @Test fun playedAndCurrentTitlesHaveNoHandle() {
+        openQueue()
+        rule.onNodeWithText("Entry 1").performScrollTo()
+        listOf(1L, 2L).forEach { id ->
+            handle(id).assertDoesNotExist()
+            rule.onNodeWithText("Entry $id").performTouchInput { swipeLeft() }
+        }
+        listOf(10L, 11L, 3L, 4L).forEach { handle(it).assertExists() }
+        rule.waitForIdle()
+        assertEquals(emptyList<List<Long>>(), player.removed)
+    }
+
+    private fun actions(id: Long) =
+        rule.onNodeWithText("Entry $id").fetchSemanticsNode().config.getOrElse(SemanticsActions.CustomActions) { emptyList() }
+    private fun act(id: Long, label: String) = rule.runOnUiThread { actions(id).single { it.label == label }.action() }
+
+    @Test fun titlesCanBeMovedAndRemovedWithoutDragging() {
+        openQueue()
+        assertEquals(listOf("Move down", "Remove"), actions(10).map { it.label })
+        assertEquals(listOf("Move up", "Remove"), actions(11).map { it.label })
+        assertEquals(listOf("Move down", "Remove"), actions(3).map { it.label })
+        assertEquals(emptyList<String>(), actions(2).map { it.label })
+        act(11, "Move up")
+        act(3, "Move down")
+        act(4, "Remove")
+        assertEquals(listOf(111L to 102L, 103L to 104L), player.moves)
+        assertEquals(listOf(listOf(104L)), player.removed)
+    }
+
+    @Test fun theSameTitleTwiceIsShownTwice() {
+        val twice = queueOf(1, 2, 3).toMutableList()
+        twice.add(2, QueueEntry(200, 2, 3, "Entry 3", "Artist", 61_000, queued = true))
+        openQueue(twice.mapIndexed { i, entry -> entry.copy(index = i) })
+        rule.onAllNodesWithText("Entry 3").assertCountEquals(2)
+        rule.onAllNodesWithText("Entry 3")[0].performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(listOf(listOf(200L)), player.removed)
+    }
+
+    @Test fun listChangingWhileDraggingEndsTheDrag() {
+        openQueue()
+        val step = top("Entry 4") - top("Entry 3")
+        handle(3).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, step / 10)) }
+        }
+        rule.waitForIdle()
+        player.queue.value = queueOf(1, 2, 11, 3, 4, queued = setOf(11))
+        rule.waitForIdle()
+        assertTrue("the new list", top("Entry 3") < top("Entry 4"))
+        missing("Entry 10")
+        handle(3).performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(emptyList<Pair<Long, Long>>(), player.moves)
+    }
+
+    /** The service refused the move, because the title had just begun: nothing new comes. */
+    @Test fun aMoveWithoutEffectShowsTheRealListAgain() {
+        openQueue()
+        val step = top("Entry 4") - top("Entry 3")
+        handle(3).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, step / 10)) }
+            up()
+        }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(5_000)
+        rule.waitForIdle()
+        assertTrue(top("Entry 3") < top("Entry 4"))
     }
 }

@@ -41,6 +41,16 @@
     <string name="more_actions">More actions</string>
     <string name="more_actions_for">More actions for “%1$s”</string>
     <string name="open_list">Open</string>
+    <string name="playing_from">Playing from: %1$s</string>
+    <string name="up_next">Up next</string>
+    <string name="clear_queued">Clear</string>
+    <string name="clear_queued_description">Remove all queued tracks</string>
+    <string name="after_that">After that</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_handle">Move “%1$s”</string>
+    <string name="removed_message">“%1$s” removed from the list</string>
+    <string name="undo">Undo</string>
     <string name="next_track">Next track</string>
     <string name="previous_track">Previous track</string>
     <string name="repeat">Repeat</string>
@@ -93,5 +103,9 @@
     <plurals name="minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="queued_cleared">
+        <item quantity="one">%1$d track removed</item>
+        <item quantity="other">%1$d tracks removed</item>
     </plurals>
 </resources>
