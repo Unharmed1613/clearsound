@@ -12,7 +12,13 @@ data class SavedPlayback(
     val queued: Set<Int> = emptySet(),
     /** See [PlayRequest.origin]. */
     val origin: String? = null,
+    /** See [ListPlayer.onlyQueued]. */
+    val onlyQueued: Boolean = false,
 )
+
+/** Indices of the titles that a list tapped in the meantime must not push out, in playing order. */
+internal val SavedPlayback.waiting: List<Int>
+    get() = (order ?: ids.indices.toList()).filter { onlyQueued || it in queued && it != index }
 
 /** Drops titles that are gone. If the current one is, the next one left in playing order starts from its beginning. */
 fun SavedPlayback.keepOnly(existing: Set<Long>): SavedPlayback? = keepIndices { ids[it] in existing }

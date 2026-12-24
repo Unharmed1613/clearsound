@@ -102,6 +102,13 @@ class PlaybackStoreTest {
         assertEquals(queued.copy(index = 1, positionMs = 7), reopened())
     }
 
+    @Test fun savesAndLoadsThatAllWasQueuedIntoNothing() {
+        store.saveList(list.copy(onlyQueued = true))
+        assertEquals(list.copy(onlyQueued = true), reopened())
+        store.savePlace(2, 900, true, Player.REPEAT_MODE_ALL, onlyQueued = false)
+        assertEquals(list, reopened())
+    }
+
     @Test fun keepOnlyKeepsTheMarks() {
         val left = list.copy(queued = setOf(1, 2), origin = "a").keepOnly(setOf(1, 3, 4))!!
         assertEquals(Triple(listOf(1L, 3L, 4L), setOf(1), "a"), Triple(left.ids, left.queued, left.origin))

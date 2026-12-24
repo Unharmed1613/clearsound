@@ -138,10 +138,10 @@ private fun ListOrigin.displayName(): String = when (this) {
 @Composable
 private fun QueuedHeader(onClear: () -> Unit) {
     val description = stringResource(R.string.clear_queued_description)
-    Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.Bottom) {
-        Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.up_next)) }
+    Row(Modifier.fillMaxWidth().padding(end = 8.dp)) {
+        Box(Modifier.weight(1f).alignByBaseline()) { SectionTitle(stringResource(R.string.up_next)) }
         TextButton(
-            onClear, Modifier.semantics { contentDescription = description },
+            onClear, Modifier.alignByBaseline().semantics { contentDescription = description },
             colors = ButtonDefaults.textButtonColors(contentColor = LocalClearColors.current.mark),
         ) { Text(stringResource(R.string.clear_queued)) }
     }
@@ -222,11 +222,16 @@ private fun Handle(entry: QueueEntry, reorder: Reorder) {
                 val down = awaitFirstDown()
                 down.consume()
                 reorder.start(entry.entry)
-                val released = drag(down.id) {
-                    reorder.dragBy(it.positionChange().y)
-                    it.consume()
+                var released = false
+                try {
+                    released = drag(down.id) {
+                        reorder.dragBy(it.positionChange().y)
+                        it.consume()
+                    }
+                } finally {
+                    // Also when the row goes away under the finger.
+                    if (released) reorder.drop() else reorder.cancel()
                 }
-                if (released) reorder.drop() else reorder.cancel()
             }
         },
         contentAlignment = Alignment.Center,

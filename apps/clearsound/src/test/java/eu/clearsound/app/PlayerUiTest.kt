@@ -667,6 +667,34 @@ class PlayerUiTest {
         assertEquals(1, player.moves.size)
     }
 
+    /** The list goes on below, but not for this title. */
+    @Test fun holdingATitleAtTheEdgeStaysInItsSection() {
+        openQueue(queueOf(1, 2, 10, 11, *(12L..60L).toList().toLongArray(), queued = setOf(10, 11)))
+        handle(10).performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(0f, 40f)) }
+        }
+        rule.mainClock.advanceTimeBy(3_000)
+        rule.waitForIdle()
+        handle(10).performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf(110L to 111L), player.moves)
+    }
+
+    @Test fun holdingATitleAtTheEdgeScrollsWithinItsSection() {
+        openQueue(queueOf(1, 2, *(3L..60L).toList().toLongArray()))
+        val below = rule.onNodeWithText("Entry 6").fetchSemanticsNode().boundsInRoot.bottom - top("Entry 3")
+        handle(3).performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(0f, below / 5f)) }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        handle(3).performTouchInput { up() }
+        rule.waitForIdle()
+        assertTrue("${player.moves}", player.moves.single().second > 115L)
+    }
+
     @Test fun swipingRemovesAndUndoBringsBack() {
         openQueue()
         rule.onNodeWithText("Entry 3").performTouchInput { swipeLeft() }

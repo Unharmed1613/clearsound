@@ -377,6 +377,34 @@ class ListPlayerTest {
         assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
     }
 
+    /** Nothing follows to skip to, but it must not stay in the way of playing on. */
+    @Test fun brokenQueuedTitleAtTheEndLeaves() {
+        listOf(Player.REPEAT_MODE_OFF to 0, Player.REPEAT_MODE_ONE to 0).forEach { (mode, stopsAt) ->
+            val p = player(count = 3, start = 2, source = FakeTracks(10))
+            p.repeatMode = mode
+            p.playNext(10)
+            p.playUntil(2)
+            p.seekToNextMediaItem()
+            runMainLooperUntil { !exo.playWhenReady }
+            assertEquals(listOf(0, 1, 2), p.inOrder())
+            assertEquals(stopsAt to 0L, p.current() to p.currentPosition)
+            if (mode == Player.REPEAT_MODE_OFF) exo.release()
+        }
+        assertEquals(listOf("10", "10"), unplayable)
+    }
+
+    @Test fun brokenQueuedTitleAloneStays() {
+        val p = player(count = 0, source = FakeTracks(10))
+        p.setMediaItems(titles(1..1), 0, 0)
+        p.playNext(10)
+        p.seekToNextMediaItem()
+        p.removeMediaItem(0)
+        p.prepare()
+        p.play()
+        runMainLooperUntil { !exo.playWhenReady }
+        assertEquals(listOf(10), p.inOrder())
+    }
+
     @Test fun streakThatBeganWithAQueuedTitleStopsAtAnExistingOne() {
         val p = player(count = 3, source = FakeTracks(10, 1, 2))
         p.playNext(10)
@@ -550,6 +578,23 @@ class ListPlayerTest {
             assertEquals(if (changed) listOf(1, 10, 11, 12, 2, 3, 4) else listOf(0, 10, 11, 12, 1, 2, 3, 4), p.played())
             if (!changed) exo.release()
         }
+    }
+
+    /** Each change of a list with thousands of titles takes its time. */
+    @Test fun undoBringsAllQueuedTitlesBackInOneStep() {
+        val p = player()
+        p.playNext(10, 11, 12)
+        val all = p.entriesOf(10, 11, 12)
+        p.remove(all)
+        var changes = 0
+        exo.addListener(object : Player.Listener {
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) changes++
+            }
+        })
+        p.undoRemove(all)
+        assertEquals(listOf(10, 11, 12), p.queuedIds())
+        assertEquals(1, changes)
     }
 
     @Test fun undoTwiceBringsNothingTwice() {

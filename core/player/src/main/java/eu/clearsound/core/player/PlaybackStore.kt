@@ -12,7 +12,7 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.CRC32
 import kotlin.random.Random
 
-/** Format 1 is a list without queued titles and origin. */
+/** Format 1 knows no queued titles and no origin. */
 private const val FORMAT = 2
 
 /**
@@ -42,24 +42,24 @@ class PlaybackStore(dir: File) {
             val origin = p.origin?.toByteArray()
             writeInt(origin?.size ?: -1)
             origin?.let(::write)
-            writePlace(p.index, p.positionMs, p.shuffle, p.repeatMode)
+            writePlace(p.index, p.positionMs, p.shuffle, p.repeatMode, p.onlyQueued)
         }
         listNumber = number
     }
 
     @Synchronized
-    fun savePlace(index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int) {
+    fun savePlace(index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int, onlyQueued: Boolean = false) {
         val number = listNumber ?: readList()?.first ?: return
         placeFile.write {
             writeLong(number)
-            writePlace(index, positionMs, shuffle, repeatMode)
+            writePlace(index, positionMs, shuffle, repeatMode, onlyQueued)
         }
     }
 
     @Synchronized
     fun load(): SavedPlayback? {
         val (number, list) = readList() ?: return null
-        val latest = placeFile.read { if (readLong() == number) readPlace(list) else null } ?: list
+        val latest = placeFile.read { format -> if (readLong() == number) readPlace(list, format) else null } ?: list
         return latest.takeIf { it.index in it.ids.indices }
     }
 
@@ -77,18 +77,23 @@ class PlaybackStore(dir: File) {
         val queued = if (format >= 2) List(readInt()) { readInt() }.toSet() else emptySet()
         val origin = if (format >= 2) readInt().takeIf { it >= 0 }?.let { String(ByteArray(it).also(::readFully)) } else null
         listNumber = number
-        number to readPlace(SavedPlayback(ids, order, 0, 0, false, 0, queued, origin))
+        number to readPlace(SavedPlayback(ids, order, 0, 0, false, 0, queued, origin), format)
     }
 
-    private fun DataOutputStream.writePlace(index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int) {
+    private fun DataOutputStream.writePlace(
+        index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int, onlyQueued: Boolean,
+    ) {
         writeInt(index)
         writeLong(positionMs)
         writeBoolean(shuffle)
         writeInt(repeatMode)
+        writeBoolean(onlyQueued)
     }
 
-    private fun DataInputStream.readPlace(list: SavedPlayback) =
-        list.copy(index = readInt(), positionMs = readLong(), shuffle = readBoolean(), repeatMode = readInt())
+    private fun DataInputStream.readPlace(list: SavedPlayback, format: Int) = list.copy(
+        index = readInt(), positionMs = readLong(), shuffle = readBoolean(), repeatMode = readInt(),
+        onlyQueued = format >= 2 && readBoolean(),
+    )
 
     /**
      * Format, checksum, content. The finished file replaces the old one in one step. Running out

@@ -121,10 +121,16 @@ open class PlaybackService : MediaLibraryService() {
         player.addListener(Saver())
         restoring = scope.launch {
             val found = resumable()
-            // Whatever was tapped in the meantime wins.
-            if (found != null && player.mediaItemCount == 0) {
+            if (found != null) {
                 val (saved, items) = found
-                player.restore(items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode)
+                if (player.mediaItemCount == 0) {
+                    player.restore(
+                        items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode, saved.onlyQueued,
+                    )
+                } else if (!player.savedListCameBack) {
+                    // Whatever was tapped in the meantime wins, but queued titles outlast every list.
+                    player.playNext(saved.waiting.map(items::get))
+                }
             }
             restored = true
             tellState()
@@ -262,6 +268,7 @@ open class PlaybackService : MediaLibraryService() {
         return SavedPlayback(
             items.map { it.mediaId.toLong() }, if (player.shuffleModeEnabled) player.order else null, index, position,
             player.shuffleModeEnabled, player.repeatMode, items.indices.filterTo(HashSet()) { items[it].isQueued }, player.origin,
+            player.onlyQueued,
         )
     }
 
@@ -285,7 +292,8 @@ open class PlaybackService : MediaLibraryService() {
         val (index, position) = place()
         val shuffle = player.shuffleModeEnabled
         val repeatMode = player.repeatMode
-        writer.launch { store.savePlace(index, position, shuffle, repeatMode) }
+        val onlyQueued = player.onlyQueued
+        writer.launch { store.savePlace(index, position, shuffle, repeatMode, onlyQueued) }
     }
 
     private fun saveRegularly() {

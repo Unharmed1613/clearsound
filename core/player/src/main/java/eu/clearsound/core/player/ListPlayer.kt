@@ -52,7 +52,12 @@ class ListPlayer(
     private var replacing = false
 
     /** The list consists of titles that were queued into nothing, and none of them has played yet. */
-    private var onlyQueued = false
+    var onlyQueued = false
+        private set
+
+    /** The saved list has been in the player, so its queued titles are here or have had their turn. */
+    var savedListCameBack = false
+        private set
 
     /** Stops when the current title ends. Playing again goes on with the next one. */
     var stopAtEndOfTitle: Boolean
@@ -91,10 +96,13 @@ class ListPlayer(
     /** Puts a saved list back, without shuffling it anew and without playing. */
     fun restore(
         items: List<MediaItem>, order: List<Int>?, index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int,
+        onlyQueued: Boolean = false,
     ) {
         exo.playWhenReady = false
         restoreModes(shuffle, repeatMode)
         replaceList(items, order.takeIf { exo.shuffleModeEnabled }) { exo.setMediaItems(it, index, positionMs) }
+        this.onlyQueued = onlyQueued
+        savedListCameBack = true
     }
 
     /** Shuffle and repeat outlast the list they were saved with. */
@@ -124,6 +132,7 @@ class ListPlayer(
         lastRemoved = emptyList()
         val awaited = expected?.takeIf { (ids, _) -> ids == items.map(MediaItem::mediaId) }
         expected = null
+        if (awaited != null) savedListCameBack = true
         val kept = when {
             awaited != null -> emptyList()
             onlyQueued -> this.order.map { exo.getMediaItemAt(it).withQueued(true) }
@@ -231,13 +240,21 @@ class ListPlayer(
         lastRemoved = emptyList()
         if (exo.mediaItemCount == 0) return
         settle()
-        removed.forEach { if (it.item.isQueued) putBackQueued(it) else putBack(it) }
+        val (queued, others) = removed.partition { it.item.isQueued }
+        // Neighbors in one step: with thousands of titles each single change takes its time.
+        var from = 0
+        while (from < queued.size) {
+            var to = from + 1
+            while (to < queued.size && queued[to].inOrder == queued[to - 1].item.entry) to++
+            putBackQueued(queued.subList(from, to))
+            from = to
+        }
+        others.forEach(::putBack)
     }
 
-    private fun putBackQueued(removed: Removed) {
-        val current = exo.currentMediaItemIndex
-        val before = indexOf(removed.inOrder)?.takeIf { it in waiting } ?: current
-        exo.addMediaItem(before + 1, removed.item)
+    private fun putBackQueued(neighbors: List<Removed>) {
+        val before = indexOf(neighbors.first().inOrder)?.takeIf { it in waiting } ?: exo.currentMediaItemIndex
+        exo.addMediaItems(before + 1, neighbors.map { it.item })
         mayHaveQueued = true
     }
 
@@ -345,12 +362,21 @@ class ListPlayer(
                 exo.stop()
                 // A queued title has left the list by now.
                 val began = indexOf(reaction.entry)
-                if (began != null) exo.seekTo(began, reaction.positionMs) else exo.seekTo(0)
+                when {
+                    began == null -> exo.seekTo(0)
+                    // Then it is the current one with nothing behind it. It has had its turn and leaves.
+                    exo.getMediaItemAt(began).isQueued -> exo.seekTo(following(began), 0)
+                    else -> exo.seekTo(began, reaction.positionMs)
+                }
                 settle()
             }
         }
         onUnplayable(failed)
     }
+
+    /** The title after [index] even when that one is repeated; at the end the first one, or itself if it is alone. */
+    private fun following(index: Int): Int =
+        exo.currentTimeline.getNextWindowIndex(index, REPEAT_MODE_ALL, exo.shuffleModeEnabled)
 
     /** No sound this device can decode, for example ALAC. The player itself would stay silent without an error. */
     private fun Tracks.isUnplayable() = groups.isNotEmpty() && !isTypeSupported(C.TRACK_TYPE_AUDIO)

@@ -99,14 +99,17 @@ class Reorder(
 
     private fun info(entry: Long): LazyListItemInfo? = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == entry }
 
-    /** Pixels the dragged title reaches over an edge that hides more of the list. */
+    /** Pixels the dragged title reaches over an edge that hides more places for it. */
     fun overEdge(): Float {
-        val size = info(dragged ?: return 0f)?.size ?: return 0f
+        val entry = dragged ?: return 0f
+        val size = info(entry)?.size ?: return 0f
+        val position = entries.indexOfFirst { it.entry == entry }
+        val range = entries.moveRange(position, current) ?: return 0f
         val above = top - list.layoutInfo.viewportStartOffset
         val below = top + size - list.layoutInfo.viewportEndOffset
         return when {
-            above < 0 && list.canScrollBackward -> above
-            below > 0 && list.canScrollForward -> below
+            above < 0 && position > range.first && list.canScrollBackward -> above
+            below > 0 && position < range.last && list.canScrollForward -> below
             else -> 0f
         }
     }

@@ -560,6 +560,67 @@ class PlaybackServiceTest {
         assertTrue(service.exo.playWhenReady)
     }
 
+    @Test fun tapBeforeTheSavedListIsBackKeepsItsQueuedTitles() {
+        listOf(savedQueue() to listOf(6), savedQueue(index = 0) to listOf(5, 6)).forEach { (saved, waiting) ->
+            store.saveList(saved)
+            TestService.source.held[1] = CompletableDeferred()
+            val service = start()
+            connect(service).tap(7, 8)
+            waitUntil { service.exo.isPlaying }
+            TestService.source.held.getValue(1).complete(Unit)
+            waitUntil { service.exo.ids() == listOf(7) + waiting + 8 }
+            assertEquals(waiting, service.exo.queuedIds())
+            assertTrue(service.exo.isPlaying)
+            restart()
+        }
+    }
+
+    /** Ends the service, as when a paused app is left. */
+    private fun restart() {
+        controllers.forEach { it.release() }
+        controllers.clear()
+        running!!.destroy()
+        running = null
+        idle()
+        TestService.clock = FakeClock(false)
+    }
+
+    @Test fun titlesQueuedIntoNothingSurviveARestartAndATap() {
+        queue(start(), 5, 6)
+        waitUntil { kept()?.ids == listOf(5L, 6L) }
+        restart()
+        var service = start()
+        waitUntil { service.exo.mediaItemCount == 2 }
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.ids() == listOf(1, 5, 6, 2) }
+        // The same if the tap is faster than the saved list.
+        restart()
+        store.clear()
+        queue(start(), 5, 6)
+        waitUntil { kept()?.ids == listOf(5L, 6L) }
+        restart()
+        TestService.source.held[5] = CompletableDeferred()
+        service = start()
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        TestService.source.held.getValue(5).complete(Unit)
+        waitUntil { service.exo.ids() == listOf(1, 5, 6, 2) }
+    }
+
+    @Test fun titlesQueuedIntoNothingAreAnOrdinaryListOncePlayed() {
+        var service = start()
+        queue(service, 5, 6)
+        connect(service).apply { prepare(); play() }
+        waitUntil { service.exo.isPlaying }
+        idle(100)
+        restart()
+        service = start()
+        waitUntil { service.exo.mediaItemCount == 2 }
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        assertEquals(listOf(1, 2), service.exo.ids())
+    }
+
     @Test fun queueingWhilePlayStillLoadsTheListIsNotLost() {
         store.saveList(savedQueue())
         val service = start()
