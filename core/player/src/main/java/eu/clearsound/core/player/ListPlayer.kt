@@ -30,6 +30,13 @@ class ListPlayer(
     /** The indices in the order they are really played. */
     val order: List<Int> get() = exo.playingOrder()
 
+    /** Stops when the current title ends. Playing again goes on with the next one. */
+    var stopAtEndOfTitle: Boolean
+        get() = exo.pauseAtEndOfMediaItems
+        set(value) {
+            exo.pauseAtEndOfMediaItems = value
+        }
+
     /** The next list, if it is this one, gets this order instead of a new one. */
     private var expected: Pair<List<String>, List<Int>>? = null
 

@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -70,6 +71,8 @@ open class PlaybackService : MediaLibraryService() {
     private lateinit var session: MediaLibrarySession
     private lateinit var source: TrackSource
     private lateinit var savedModes: Job
+    private lateinit var sleep: SleepControl
+    private var restored = false
     private var loading: Deferred<Resumable?>? = null
     internal val store by lazy { PlaybackStore(noBackupFilesDir) }
     private var watchingRemovals: Job? = null
@@ -103,7 +106,9 @@ open class PlaybackService : MediaLibraryService() {
         savedModes = scope.launch {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }
-        session = MediaLibrarySession.Builder(this, player, SessionCallback(scope, source, player, savedModes::join, ::resumable))
+        sleep = SleepControl(player, scope, SystemClock::elapsedRealtime, ::tellState)
+        val callback = SessionCallback(scope, source, player, savedModes::join, sleep::set, ::resumable)
+        session = MediaLibrarySession.Builder(this, player, callback)
             .setBitmapLoader(CacheBitmapLoader(Covers()))
             .apply { openApp()?.let(::setSessionActivity) }
             .build()
@@ -116,7 +121,8 @@ open class PlaybackService : MediaLibraryService() {
                 val (saved, items) = found
                 player.restore(items, saved.order, saved.index, saved.positionMs, saved.shuffle, saved.repeatMode)
             }
-            session.setSessionExtras(Bundle().apply { putBoolean(RESTORED, true) })
+            restored = true
+            tellState()
         }
     }
 
@@ -167,6 +173,14 @@ open class PlaybackService : MediaLibraryService() {
     private fun openApp(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
         PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
+
+    /** What the screens need to know beyond the player itself. */
+    private fun tellState() = session.setSessionExtras(
+        Bundle().apply {
+            putBoolean(RESTORED, restored)
+            putSleepTimer(sleep.timer)
+        },
+    )
 
     private fun tellUnplayable(item: MediaItem) {
         val title = Bundle().apply { putString(UNPLAYABLE_TITLE, item.mediaMetadata.title?.toString().orEmpty()) }

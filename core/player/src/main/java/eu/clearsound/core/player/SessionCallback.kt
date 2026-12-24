@@ -1,5 +1,6 @@
 package eu.clearsound.core.player
 
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -13,7 +14,9 @@ import androidx.media3.session.MediaSession.ConnectionResult
 import androidx.media3.session.MediaSession.ConnectionResult.AcceptedResultBuilder
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -31,19 +34,32 @@ internal class SessionCallback(
     private val source: TrackSource,
     private val player: ListPlayer,
     private val savedModes: suspend () -> Unit,
+    private val setSleepTimer: (SleepTimer) -> Unit,
     private val resumable: suspend () -> Resumable?,
 ) : MediaLibrarySession.Callback {
 
     /**
      * The system's media controls never show the list. Media3 would still hand them all of it at
      * every change of title, which stops the screens for about a second with 5,000 titles.
-     * Android Auto will want a part of it (ADR 0002).
+     * Android Auto will want a part of it (ADR 0002). Only the app itself may set the sleep timer.
      */
     override fun onConnect(session: MediaSession, controller: ControllerInfo): ConnectionResult {
-        if (!session.isMediaNotificationController(controller)) return super.onConnect(session, controller)
+        if (!session.isMediaNotificationController(controller)) {
+            if (controller.packageName != session.token.packageName) return super.onConnect(session, controller)
+            val commands = ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(SLEEP_COMMAND).build()
+            return AcceptedResultBuilder(session, controller).setAvailableSessionCommands(commands).build()
+        }
         val all = ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
         return AcceptedResultBuilder(session, controller)
             .setAvailablePlayerCommands(all.remove(Player.COMMAND_GET_TIMELINE).build()).build()
+    }
+
+    override fun onCustomCommand(
+        session: MediaSession, controller: ControllerInfo, customCommand: SessionCommand, args: Bundle,
+    ): ListenableFuture<SessionResult> {
+        if (customCommand != SLEEP_COMMAND) return super.onCustomCommand(session, controller, customCommand, args)
+        setSleepTimer(args.sleepTimer())
+        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 
     override fun onSetMediaItems(

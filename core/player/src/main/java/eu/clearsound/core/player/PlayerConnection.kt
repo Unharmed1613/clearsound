@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutionException
@@ -125,6 +126,10 @@ class PlayerConnection(
         }
     }
 
+    override fun setSleepTimer(timer: SleepTimer) = command {
+        it.sendCustomCommand(SLEEP_COMMAND, Bundle().apply { putSleepTimer(timer) })
+    }
+
     private fun command(run: (MediaController) -> Unit) {
         val connected = controller?.takeIf { it.isConnected }
         if (connected != null) return run(connected)
@@ -157,6 +162,7 @@ class PlayerConnection(
                 else -> Repeat.OFF
             },
             hasNext = c.hasNextMediaItem(),
+            sleepTimer = c.sessionExtras.sleepTimer(),
         )
     }
 
@@ -224,6 +230,8 @@ class PlayerConnection(
             if (this@PlayerConnection.controller !== controller) return
             this@PlayerConnection.controller = null
             connecting = null
+            // The timer ended with the service.
+            mutableState.update { it.copy(sleepTimer = SleepTimer.Off) }
         }
     }
 }
