@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -210,5 +211,199 @@ class ListPlayerTest {
         p.stopAtEndOfTitle = false
         p.play()
         runMainLooperUntil { p.currentMediaItemIndex == 1 && p.isPlaying }
+    }
+
+    // Queued titles have ids from 10 on
+
+    private fun ListPlayer.playNext(vararg ids: Int) = playNext(titles(ids.toList()))
+    private fun ListPlayer.idAt(index: Int) = getMediaItemAt(index).mediaId.toInt()
+    private fun ListPlayer.current() = idAt(currentMediaItemIndex)
+
+    /** In playing order, from the current title on. */
+    private fun ListPlayer.played() = order.dropWhile { it != currentMediaItemIndex }.map { idAt(it) }
+    private fun ListPlayer.inOrder() = order.map { idAt(it) }
+    private fun ListPlayer.queuedIds() = waiting.map { idAt(it) }
+    private fun ListPlayer.playUntil(id: Int) {
+        prepare()
+        play()
+        runMainLooperUntil { exo.currentMediaItem?.mediaId == "$id" && exo.isPlaying }
+    }
+
+    private fun ListPlayer.finishTitle() = seekTo(9_900)
+
+    @Test fun queuedTitlesPlayNextInTheOrderTheyWereAdded() {
+        val p = player(start = 1)
+        p.playNext(10)
+        p.playNext(11, 12)
+        assertEquals(listOf(1, 10, 11, 12, 2, 3, 4), p.played())
+        assertEquals(listOf(10, 11, 12), p.queuedIds())
+    }
+
+    @Test fun queuedTitlesPlayNextInShuffleToo() {
+        val p = player(start = 1)
+        p.shuffleModeEnabled = true
+        val rest = p.played().drop(1)
+        p.playNext(10)
+        p.playNext(11, 12)
+        assertEquals(listOf(1, 10, 11, 12) + rest, p.played())
+    }
+
+    @Test fun turningShuffleOnOrOffKeepsQueuedTitlesNext() {
+        val p = player(start = 1)
+        p.playNext(10, 11)
+        p.shuffleModeEnabled = true
+        assertEquals(listOf(1, 10, 11), p.played().take(3))
+        assertEquals(7, p.played().size)
+        p.seekTo(p.order.last(), 0)
+        val current = p.current()
+        assertEquals(listOf(current, 10, 11), p.played())
+        p.shuffleModeEnabled = false
+        assertEquals(listOf(current, 10, 11) + (current + 1..4), p.played())
+        assertEquals((0..current) + listOf(10, 11) + (current + 1..4), p.inOrder())
+    }
+
+    @Test fun queuedTitleLeavesTheListAfterPlaying() {
+        val p = player(start = 1)
+        p.playNext(10)
+        p.playUntil(1)
+        p.seekToNext()
+        p.playUntil(10)
+        p.finishTitle()
+        runMainLooperUntil { p.current() == 2 }
+        assertFalse("10" in p.mediaIds())
+        assertTrue(p.isPlaying)
+        p.seekToPrevious()
+        assertEquals(1, p.current())
+    }
+
+    @Test fun newListKeepsWaitingTitles() {
+        listOf(false, true).forEach { shuffle ->
+            val p = player(start = 1)
+            p.shuffleModeEnabled = shuffle
+            p.playNext(10, 11)
+            p.seekToNext()
+            p.setMediaItems(titles(20..23), 1, 0)
+            assertEquals(listOf(21, 11), p.played().take(2))
+            if (shuffle) assertEquals(setOf(20, 22, 23), p.played().drop(2).toSet())
+            else assertEquals(listOf(22, 23), p.played().drop(2))
+            assertFalse("10" in p.mediaIds())
+            assertEquals(listOf(11), p.queuedIds())
+            if (!shuffle) exo.release()
+        }
+    }
+
+    @Test fun jumpingAndGoingBackKeepWaitingTitles() {
+        val p = player(start = 1)
+        p.playNext(10, 11)
+        p.seekTo(p.mediaIds().indexOf("4"), 0)
+        assertEquals(listOf(4, 10, 11), p.played())
+        p.seekToPrevious()
+        assertEquals(listOf(3, 10, 11, 4), p.played())
+        p.seekTo(p.mediaIds().indexOf("11"), 0)
+        assertEquals(listOf(11, 10, 4), p.played())
+        assertEquals(listOf(0, 1, 2, 3, 11, 10, 4), p.inOrder())
+    }
+
+    @Test fun repeatListPlaysQueuedTitlesOnce() {
+        val p = player(count = 2, start = 1)
+        p.repeatMode = Player.REPEAT_MODE_ALL
+        p.playNext(10)
+        val seen = mutableListOf(1)
+        p.playUntil(1)
+        repeat(4) {
+            p.finishTitle()
+            runMainLooperUntil { p.current() != seen.last() }
+            seen += p.current()
+        }
+        assertEquals(listOf(1, 10, 0, 1, 0), seen)
+    }
+
+    @Test fun repeatedTitleLetsQueuedTitlesWaitUntilNext() {
+        val p = player(start = 1)
+        p.repeatMode = Player.REPEAT_MODE_ONE
+        p.playNext(10)
+        p.playUntil(1)
+        p.finishTitle()
+        runMainLooperUntil { p.currentPosition < 5_000 }
+        assertEquals(1, p.current())
+        assertEquals(listOf(10), p.queuedIds())
+        p.seekToNext()
+        assertEquals(10, p.current())
+    }
+
+    @Test fun queueingIntoNothingShowsTheFirstTitlePaused() {
+        val p = player(count = 0)
+        p.shuffleModeEnabled = true
+        p.playWhenReady = true
+        p.playNext(10, 11, 12, 13)
+        assertEquals("in the order they were added, also in shuffle", listOf(10, 11, 12, 13), p.played())
+        assertFalse(p.playWhenReady)
+        assertEquals(emptyList<Int>(), p.queuedIds())
+        assertFalse(p.currentMediaItem!!.isQueued)
+    }
+
+    @Test fun playAfterTheEndBeginsWithWaitingTitles() {
+        val p = player(start = 4)
+        p.playToTheEnd()
+        p.playNext(10)
+        assertEquals(p.mediaIds().indexOf("10"), p.indexAfterEnd)
+        p.play()
+        p.playUntil(10)
+        p.finishTitle()
+        advance(exo).untilState(Player.STATE_ENDED)
+        assertEquals(0, p.idAt(p.indexAfterEnd))
+    }
+
+    @Test fun theSameTitleMayBeInTheListTwice() {
+        val p = player(start = 1)
+        p.playNext(1)
+        assertEquals(listOf(0, 1, 1, 2, 3, 4), p.inOrder())
+        val original = p.getMediaItemAt(1).entry
+        assertNotEquals(original, p.getMediaItemAt(2).entry)
+        p.seekToNext()
+        p.seekToNext()
+        assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
+        assertEquals(original, p.getMediaItemAt(1).entry)
+        assertEquals(2, p.current())
+    }
+
+    @Test fun brokenQueuedTitleIsSkippedAndLeaves() {
+        val p = player(start = 1, source = FakeTracks(10))
+        p.playNext(10)
+        p.playUntil(1)
+        p.seekToNext()
+        p.playUntil(2)
+        assertEquals(listOf("10"), unplayable)
+        assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
+    }
+
+    @Test fun streakThatBeganWithAQueuedTitleStopsAtAnExistingOne() {
+        val p = player(count = 3, source = FakeTracks(10, 1, 2))
+        p.playNext(10)
+        p.playUntil(0)
+        p.seekToNext()
+        runMainLooperUntil { !exo.playWhenReady }
+        assertEquals(listOf("10", "1", "2"), unplayable)
+        assertEquals(listOf(0, 1, 2), p.inOrder())
+        assertEquals(2 to 0L, p.current() to p.currentPosition)
+    }
+
+    @Test fun queueingDoesNotInterruptTheMusic() {
+        // The last title: the fake titles are read to their end at once, so elsewhere the player
+        // would already be reading the title that no longer comes next.
+        val p = player(start = 4)
+        p.prepare()
+        p.play()
+        advance(exo).untilPosition(4, 3_000)
+        val states = mutableListOf<Int>()
+        p.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) { states += playbackState }
+        })
+        val before = p.currentPosition
+        p.playNext(10, 11)
+        assertEquals(before, p.currentPosition)
+        advance(exo).untilPosition(4, 5_000)
+        assertTrue(p.isPlaying)
+        assertEquals(emptyList<Int>(), states)
     }
 }

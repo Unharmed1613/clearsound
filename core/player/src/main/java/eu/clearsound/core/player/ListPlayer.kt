@@ -30,6 +30,23 @@ class ListPlayer(
     /** The indices in the order they are really played. */
     val order: List<Int> get() = exo.playingOrder()
 
+    /** The indices of the queued titles without the current one, in playing order. */
+    val waiting: List<Int>
+        get() = if (mayHaveQueued) order.filter { it != exo.currentMediaItemIndex && exo.getMediaItemAt(it).isQueued } else emptyList()
+
+    /** Where playing begins after the end of the list: queued titles first, then all over again. */
+    val indexAfterEnd: Int get() = waiting.firstOrNull() ?: exo.currentTimeline.getFirstWindowIndex(exo.shuffleModeEnabled)
+
+    /** Begins anywhere, so numbers from an earlier service match nothing. */
+    private var nextEntry = random.nextLong()
+
+    /** The entry that was current when the list was last put in order. */
+    private var settled: MediaItem? = null
+
+    /** False only if no title is queued, which spares looking through the whole list. */
+    private var mayHaveQueued = false
+    private var replacing = false
+
     /** Stops when the current title ends. Playing again goes on with the next one. */
     var stopAtEndOfTitle: Boolean
         get() = exo.pauseAtEndOfMediaItems
@@ -47,6 +64,8 @@ class ListPlayer(
     init {
         exo.setShuffleOrder(FixedShuffleOrder(emptyList()))
         exo.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = settle()
+
             override fun onPlayerError(error: PlaybackException) = onTitleFailed()
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -66,7 +85,7 @@ class ListPlayer(
     ) {
         exo.playWhenReady = false
         restoreModes(shuffle, repeatMode)
-        replaceList(order.takeIf { exo.shuffleModeEnabled }) { exo.setMediaItems(items, index, positionMs) }
+        replaceList(order.takeIf { exo.shuffleModeEnabled }) { exo.setMediaItems(items.numbered(), index, positionMs) }
     }
 
     /** Shuffle and repeat outlast the list they were saved with. */
@@ -81,24 +100,85 @@ class ListPlayer(
         expected = order?.takeIf { exo.shuffleModeEnabled }?.let { items.map(MediaItem::mediaId) to it }
     }
 
-    override fun setMediaItems(items: List<MediaItem>) = replaceList { exo.setMediaItems(items) }
+    override fun setMediaItems(items: List<MediaItem>) = replaceList { exo.setMediaItems(items.numbered()) }
     override fun setMediaItems(items: List<MediaItem>, resetPosition: Boolean) =
-        replaceList { exo.setMediaItems(items, resetPosition) }
+        replaceList { exo.setMediaItems(items.numbered(), resetPosition) }
     override fun setMediaItems(items: List<MediaItem>, startIndex: Int, startPositionMs: Long) =
-        replaceList { exo.setMediaItems(items, startIndex, startPositionMs) }
-    override fun setMediaItem(item: MediaItem) = replaceList { exo.setMediaItem(item) }
-    override fun setMediaItem(item: MediaItem, startPositionMs: Long) = replaceList { exo.setMediaItem(item, startPositionMs) }
-    override fun setMediaItem(item: MediaItem, resetPosition: Boolean) = replaceList { exo.setMediaItem(item, resetPosition) }
+        replaceList { exo.setMediaItems(items.numbered(), startIndex, startPositionMs) }
+    override fun setMediaItem(item: MediaItem) = setMediaItems(listOf(item))
+    override fun setMediaItem(item: MediaItem, startPositionMs: Long) = setMediaItems(listOf(item), 0, startPositionMs)
+    override fun setMediaItem(item: MediaItem, resetPosition: Boolean) = setMediaItems(listOf(item), resetPosition)
 
-    /** The order can only follow the titles, because the lengths must match. */
+    private fun List<MediaItem>.numbered(queued: Boolean? = null) = map { it.asEntry(nextEntry++, queued ?: it.isQueued) }
+
+    /** Waiting titles outlast the list and follow the first title of the new one. */
     private fun replaceList(order: List<Int>? = null, setItems: () -> Unit) {
         streak.reset()
+        val kept = waiting.map(exo::getMediaItemAt)
+        replacing = true
         setItems()
+        orderNewList(order)
+        if (exo.mediaItemCount > 0) exo.addMediaItems(exo.currentMediaItemIndex + 1, kept)
+        replacing = false
+        settled = null
+        mayHaveQueued = true
+        settle()
+    }
+
+    /** The order can only follow the titles, because the lengths must match. */
+    private fun orderNewList(order: List<Int>?) {
         val awaited = expected?.takeIf { (ids, _) -> ids.size == exo.mediaItemCount && ids == exo.mediaIds() }?.second
         expected = null
         val new = order ?: awaited ?: if (exo.shuffleModeEnabled) shuffledFromCurrent() else return
         exo.setShuffleOrder(FixedShuffleOrder(new))
     }
+
+    /** Queues [items] behind the current title and those already waiting. Without a list they become it, paused. */
+    fun playNext(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        if (exo.mediaItemCount == 0) {
+            exo.playWhenReady = false
+            replaceList(items.indices.toList()) { exo.setMediaItems(items.numbered(queued = false)) }
+            return
+        }
+        settle()
+        exo.addMediaItems(exo.currentMediaItemIndex + 1 + waiting.size, items.numbered(queued = true))
+        mayHaveQueued = true
+    }
+
+    /**
+     * Keeps the rule after every change: a queued title that was left is gone, and those waiting
+     * are directly behind the current one, in the list and in the shuffled order. Without anything
+     * to correct it does nothing, so the next title stays loaded.
+     */
+    private fun settle() {
+        if (replacing) return
+        val left = settled
+        settled = exo.currentMediaItem
+        if (!mayHaveQueued) return
+        if (left != null && left.isQueued && left.entry != settled?.entry) indexOf(left.entry)?.let(exo::removeMediaItem)
+        gatherWaiting()
+        mayHaveQueued = settled?.isQueued == true || waiting.isNotEmpty()
+    }
+
+    private fun gatherWaiting() {
+        while (true) {
+            val waiting = waiting
+            val current = exo.currentMediaItemIndex
+            val wrong = waiting.indices.firstOrNull { waiting[it] != current + 1 + it } ?: break
+            // Whole stretches at once.
+            val from = waiting[wrong]
+            val count = waiting.drop(wrong).withIndex().takeWhile { (i, index) -> index == from + i }.size
+            val target = current + 1 + wrong
+            exo.moveMediaItems(from, from + count, if (from < current) target - count else target)
+        }
+        if (!exo.shuffleModeEnabled) return
+        val order = order
+        val new = behindCurrent(order, exo.currentMediaItemIndex, waiting)
+        if (new != order) exo.setShuffleOrder(FixedShuffleOrder(new))
+    }
+
+    private fun indexOf(entry: Long?): Int? = (0 until exo.mediaItemCount).firstOrNull { exo.getMediaItemAt(it).entry == entry }
 
     override fun setRepeatMode(repeatMode: Int) {
         repeatChosen = true
@@ -107,7 +187,10 @@ class ListPlayer(
 
     override fun setShuffleModeEnabled(enabled: Boolean) {
         shuffleChosen = true
-        if (enabled && !exo.shuffleModeEnabled) exo.setShuffleOrder(FixedShuffleOrder(shuffledFromCurrent()))
+        settle()
+        if (enabled && !exo.shuffleModeEnabled) {
+            exo.setShuffleOrder(FixedShuffleOrder(behindCurrent(shuffledFromCurrent(), exo.currentMediaItemIndex, waiting)))
+        }
         exo.shuffleModeEnabled = enabled
     }
 
@@ -124,10 +207,10 @@ class ListPlayer(
         exo.playWhenReady = playWhenReady
     }
 
-    /** At the end of the list this goes back to its first title. */
+    /** At the end of the list this goes to queued titles, or back to its first one. */
     override fun seekToDefaultPosition() = chosen {
         if (exo.playbackState == STATE_ENDED) {
-            exo.seekToDefaultPosition(exo.currentTimeline.getFirstWindowIndex(exo.shuffleModeEnabled))
+            exo.seekToDefaultPosition(indexAfterEnd)
         } else {
             exo.seekToDefaultPosition()
         }
@@ -145,25 +228,31 @@ class ListPlayer(
     private fun chosen(seek: () -> Unit) {
         streak.reset()
         seek()
+        settle()
     }
 
     private fun onTitleFailed() {
         val failed = exo.currentMediaItem ?: return
+        val entry = failed.entry ?: return
         val index = exo.currentMediaItemIndex
         val next = when (exo.repeatMode) {
             REPEAT_MODE_ONE -> null
             else -> exo.currentTimeline.getNextWindowIndex(index, exo.repeatMode, exo.shuffleModeEnabled)
                 .takeIf { it != C.INDEX_UNSET && it != index }
         }
-        when (val reaction = streak.onError(index, exo.currentPosition, next)) {
+        when (val reaction = streak.onError(entry, exo.currentPosition, next)) {
             is Reaction.Skip -> {
                 exo.seekTo(reaction.to, 0)
+                settle()
                 exo.prepare()
             }
             is Reaction.Stop -> {
                 exo.playWhenReady = false
                 exo.stop()
-                exo.seekTo(reaction.index, reaction.positionMs)
+                // A queued title has left the list by now.
+                val began = indexOf(reaction.entry)
+                if (began != null) exo.seekTo(began, reaction.positionMs) else exo.seekTo(0)
+                settle()
             }
         }
         onUnplayable(failed)
