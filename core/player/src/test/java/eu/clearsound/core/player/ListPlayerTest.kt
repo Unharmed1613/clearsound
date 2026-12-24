@@ -406,4 +406,190 @@ class ListPlayerTest {
         assertTrue(p.isPlaying)
         assertEquals(emptyList<Int>(), states)
     }
+
+    // Moving, removing and bringing back
+
+    private fun ListPlayer.entryOf(id: Int, queued: Boolean = id >= 10) =
+        (0 until mediaItemCount).map(::getMediaItemAt).first { it.mediaId == "$id" && it.isQueued == queued }.entry!!
+    private fun ListPlayer.entriesOf(vararg ids: Int) = ids.map { entryOf(it) }
+    private fun ListPlayer.currentEntry() = currentMediaItem!!.entry!!
+
+    @Test fun movesWithinTheRestOfTheList() {
+        val p = player()
+        p.move(p.entryOf(4), after = p.entryOf(1))
+        assertEquals(listOf(0, 1, 4, 2, 3), p.inOrder())
+        p.move(p.entryOf(1), after = p.entryOf(3))
+        assertEquals(listOf(0, 4, 2, 3, 1), p.inOrder())
+    }
+
+    @Test fun movesWithinTheWaitingTitles() {
+        listOf(false, true).forEach { shuffle ->
+            val p = player()
+            p.shuffleModeEnabled = shuffle
+            p.playNext(10, 11, 12)
+            p.move(p.entryOf(12), after = p.currentEntry())
+            assertEquals(listOf(12, 10, 11), p.queuedIds())
+            p.shuffleModeEnabled = false
+            assertEquals(listOf(0, 12, 10, 11, 1, 2, 3, 4), p.inOrder())
+            if (!shuffle) exo.release()
+        }
+    }
+
+    @Test fun movingInShuffleChangesOnlyTheShuffledOrder() {
+        val p = player()
+        p.shuffleModeEnabled = true
+        val (first, second, third, fourth) = p.played().drop(1)
+        p.move(p.entryOf(fourth), after = p.entryOf(first))
+        assertEquals(listOf(0, first, fourth, second, third), p.played())
+        p.shuffleModeEnabled = false
+        assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
+    }
+
+    @Test fun movingAcrossTheSectionsDoesNothing() {
+        val p = player()
+        p.playNext(10, 11)
+        val before = p.inOrder()
+        p.move(p.entryOf(2), after = p.currentEntry())
+        p.move(p.entryOf(2), after = p.entryOf(10))
+        p.move(p.entryOf(10), after = p.entryOf(2))
+        assertEquals(before, p.inOrder())
+        p.move(p.entryOf(2), after = p.entryOf(11))
+        assertEquals(listOf(0, 10, 11, 2, 1, 3, 4), p.inOrder())
+    }
+
+    @Test fun currentPlayedAndUnknownTitlesStay() {
+        val p = player(start = 2)
+        val last = p.entryOf(4)
+        listOf(p.entryOf(1), p.currentEntry(), 77L).forEach {
+            p.move(it, after = last)
+            p.remove(listOf(it))
+        }
+        p.move(last, after = p.entryOf(0))
+        p.move(last, after = 77)
+        p.move(last, after = last)
+        assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
+    }
+
+    @Test fun removesTheRightOneOfTwoEqualTitles() {
+        val p = player()
+        p.playNext(2)
+        p.remove(listOf(p.entryOf(2, queued = true)))
+        assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
+        p.playNext(2)
+        p.remove(listOf(p.entryOf(2, queued = false)))
+        assertEquals(listOf(0, 2, 1, 3, 4), p.inOrder())
+        assertEquals(listOf(2), p.queuedIds())
+    }
+
+    @Test fun undoPutsATitleBack() {
+        listOf(false, true).forEach { shuffle ->
+            val p = player()
+            p.shuffleModeEnabled = shuffle
+            p.playNext(10, 11, 12)
+            val played = p.played()
+            (played - 0).forEach { id ->
+                val removed = p.entriesOf(id)
+                p.remove(removed)
+                assertEquals(played - id, p.played())
+                p.undoRemove(removed)
+                assertEquals("$id shuffle $shuffle", played, p.played())
+                assertEquals(listOf(10, 11, 12), p.queuedIds())
+            }
+            p.shuffleModeEnabled = false
+            assertEquals(listOf(0, 10, 11, 12, 1, 2, 3, 4), p.inOrder())
+            if (!shuffle) exo.release()
+        }
+    }
+
+    @Test fun undoAfterTheTitleChangedKeepsAQueuedTitleNext() {
+        val p = player()
+        p.playNext(10)
+        val removed = p.entriesOf(10)
+        p.remove(removed)
+        p.seekToNext()
+        p.undoRemove(removed)
+        assertEquals(listOf(0, 1, 10, 2, 3, 4), p.inOrder())
+        assertEquals(listOf(10), p.queuedIds())
+    }
+
+    @Test fun removesAllWaitingTitlesAtOnce() {
+        listOf(false, true).forEach { shuffle ->
+            val p = player()
+            p.shuffleModeEnabled = shuffle
+            val before = p.played()
+            p.playNext(10, 11, 12)
+            p.prepare()
+            p.play()
+            advance(exo).untilPosition(0, 3_000)
+            val position = p.currentPosition
+            p.remove(p.entriesOf(10, 11, 12))
+            assertEquals(before, p.played())
+            assertEquals(position, p.currentPosition)
+            advance(exo).untilPosition(0, 4_000)
+            if (!shuffle) exo.release()
+        }
+    }
+
+    @Test fun titleThatJustBeganStaysWhenAllAreRemoved() {
+        val p = player()
+        p.playNext(10, 11, 12)
+        val all = p.entriesOf(10, 11, 12)
+        p.seekToNext()
+        p.remove(all)
+        assertEquals(listOf(10, 1, 2, 3, 4), p.played())
+    }
+
+    @Test fun undoPutsAllBackInOrder() {
+        listOf(false, true).forEach { changed ->
+            val p = player()
+            p.playNext(10, 11, 12)
+            val all = p.entriesOf(10, 11, 12)
+            p.remove(all)
+            if (changed) p.seekToNext()
+            p.undoRemove(all)
+            assertEquals(if (changed) listOf(1, 10, 11, 12, 2, 3, 4) else listOf(0, 10, 11, 12, 1, 2, 3, 4), p.played())
+            if (!changed) exo.release()
+        }
+    }
+
+    @Test fun undoTwiceBringsNothingTwice() {
+        val p = player()
+        val removed = p.entriesOf(2)
+        p.remove(removed)
+        repeat(2) { p.undoRemove(removed) }
+        assertEquals(listOf(0, 1, 2, 3, 4), p.inOrder())
+    }
+
+    @Test fun undoAfterANewListDoesNothing() {
+        val p = player()
+        val removed = p.entriesOf(2)
+        p.remove(removed)
+        p.setMediaItems(titles(20..22), 0, 0)
+        p.undoRemove(removed)
+        assertEquals(listOf(20, 21, 22), p.inOrder())
+    }
+
+    @Test fun undoOnlyKnowsTheLastRemoval() {
+        val p = player()
+        val first = p.entriesOf(2)
+        val second = p.entriesOf(3)
+        p.remove(first)
+        p.remove(second)
+        p.undoRemove(first)
+        assertEquals(listOf(0, 1, 4), p.inOrder())
+        p.undoRemove(second)
+        assertEquals(listOf(0, 1, 3, 4), p.inOrder())
+    }
+
+    /** The place in the album stays, also if the title before it has played by now. */
+    @Test fun undoOfATitleThatWasPassedPutsItBackInItsPlace() {
+        val p = player()
+        val removed = p.entriesOf(2)
+        p.remove(removed)
+        p.seekTo(2, 0)
+        p.playNext(10)
+        p.undoRemove(removed)
+        assertEquals(listOf(0, 1, 2, 3, 10, 4), p.inOrder())
+        assertEquals(3, p.current())
+    }
 }

@@ -114,6 +114,7 @@ class ListPlayer(
     /** Waiting titles outlast the list and follow the first title of the new one. */
     private fun replaceList(order: List<Int>? = null, setItems: () -> Unit) {
         streak.reset()
+        lastRemoved = emptyList()
         val kept = waiting.map(exo::getMediaItemAt)
         replacing = true
         setItems()
@@ -160,6 +161,83 @@ class ListPlayer(
         gatherWaiting()
         mayHaveQueued = settled?.isQueued == true || waiting.isNotEmpty()
     }
+
+    /** Removed titles in playing order, with the entries before them in the list and in playing order. */
+    private class Removed(val item: MediaItem, val inList: Long?, val inOrder: Long?)
+
+    private var lastRemoved = emptyList<Removed>()
+
+    /**
+     * Puts an upcoming title directly behind [after]. Queued titles stay among themselves and so
+     * do the others; anything else does nothing. In shuffle the list itself keeps its order.
+     */
+    fun move(entry: Long, after: Long) {
+        settle()
+        val title = indexOf(entry) ?: return
+        val target = indexOf(after) ?: return
+        val order = order
+        val from = order.indexOf(title)
+        val current = order.indexOf(exo.currentMediaItemIndex)
+        val lastWaiting = current + waiting.size
+        val allowed = when {
+            from <= current -> return
+            from <= lastWaiting -> current..lastWaiting
+            else -> lastWaiting..order.lastIndex
+        }
+        if (title == target || order.indexOf(target) !in allowed) return
+        if (exo.shuffleModeEnabled) {
+            exo.setShuffleOrder(FixedShuffleOrder(behindCurrent(order, target, listOf(title))))
+            settle()
+        } else {
+            exo.moveMediaItem(title, if (title < target) target else target + 1)
+        }
+    }
+
+    /** Takes upcoming titles out of the list; all others and unknown numbers are skipped. */
+    fun remove(entries: List<Long>) {
+        settle()
+        val wanted = entries.toSet()
+        val order = order
+        val titles = order.withIndex().drop(order.indexOf(exo.currentMediaItemIndex) + 1)
+            .filter { (_, index) -> exo.getMediaItemAt(index).entry in wanted }
+        if (titles.isEmpty()) return
+        lastRemoved = titles.map { (place, index) ->
+            Removed(exo.getMediaItemAt(index), if (index > 0) entryAt(index - 1) else null, entryAt(order[place - 1]))
+        }
+        exo.removeStretches(titles.map { it.value })
+        settle()
+    }
+
+    /** Brings everything back that the last [remove] took, if one of [entries] was part of it. */
+    fun undoRemove(entries: List<Long>) {
+        if (lastRemoved.none { it.item.entry in entries }) return
+        val removed = lastRemoved
+        lastRemoved = emptyList()
+        if (exo.mediaItemCount == 0) return
+        settle()
+        removed.forEach { if (it.item.isQueued) putBackQueued(it) else putBack(it) }
+    }
+
+    private fun putBackQueued(removed: Removed) {
+        val current = exo.currentMediaItemIndex
+        val before = indexOf(removed.inOrder)?.takeIf { it in waiting } ?: current
+        exo.addMediaItem(before + 1, removed.item)
+        mayHaveQueued = true
+    }
+
+    /** Never between the current title and the queued ones. */
+    private fun putBack(removed: Removed) {
+        val front = waiting + exo.currentMediaItemIndex
+        val behindQueued = front.max()
+        fun place(before: Long?) = indexOf(before)?.takeIf { it !in front } ?: behindQueued
+        val index = if (removed.inList == null) 0 else place(removed.inList) + 1
+        val before = place(removed.inOrder)
+        exo.addMediaItem(index, removed.item)
+        if (!exo.shuffleModeEnabled) return
+        exo.setShuffleOrder(FixedShuffleOrder(behindCurrent(order, if (before >= index) before + 1 else before, listOf(index))))
+    }
+
+    private fun entryAt(index: Int) = exo.getMediaItemAt(index).entry
 
     private fun gatherWaiting() {
         while (true) {
@@ -263,6 +341,18 @@ class ListPlayer(
 }
 
 fun Player.mediaIds(): List<String> = (0 until mediaItemCount).map { getMediaItemAt(it).mediaId }
+
+/** From the end, whole stretches at once: with thousands of titles each single change takes its time. */
+internal fun Player.removeStretches(indices: Collection<Int>) {
+    val sorted = indices.sortedDescending()
+    var i = 0
+    while (i < sorted.size) {
+        var last = i
+        while (last + 1 < sorted.size && sorted[last + 1] == sorted[last] - 1) last++
+        removeMediaItems(sorted[last], sorted[i] + 1)
+        i = last + 1
+    }
+}
 
 /** The indices of the list in the order they are really played, shuffled or not. */
 fun Player.playingOrder(): List<Int> = currentTimeline.playingOrder(shuffleModeEnabled)
