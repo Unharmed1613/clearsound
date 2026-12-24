@@ -51,6 +51,9 @@ class ListPlayer(
     private var mayHaveQueued = false
     private var replacing = false
 
+    /** The list consists of titles that were queued into nothing, and none of them has played yet. */
+    private var onlyQueued = false
+
     /** Stops when the current title ends. Playing again goes on with the next one. */
     var stopAtEndOfTitle: Boolean
         get() = exo.pauseAtEndOfMediaItems
@@ -78,7 +81,9 @@ class ListPlayer(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 // Asks the player itself: the event may be older than a skip.
-                if (exo.isPlaying && !exo.currentTracks.isUnplayable()) streak.onPlaying()
+                if (!exo.isPlaying || exo.currentTracks.isUnplayable()) return
+                streak.onPlaying()
+                onlyQueued = false
             }
         })
     }
@@ -119,7 +124,12 @@ class ListPlayer(
         lastRemoved = emptyList()
         val awaited = expected?.takeIf { (ids, _) -> ids == items.map(MediaItem::mediaId) }
         expected = null
-        val kept = if (awaited == null) waiting.map(exo::getMediaItemAt) else emptyList()
+        val kept = when {
+            awaited != null -> emptyList()
+            onlyQueued -> this.order.map { exo.getMediaItemAt(it).withQueued(true) }
+            else -> waiting.map(exo::getMediaItemAt)
+        }
+        onlyQueued = false
         origin = items.firstOrNull()?.origin
         replacing = true
         setItems(items.map { it.asEntry(nextEntry++) })
@@ -139,6 +149,7 @@ class ListPlayer(
         if (exo.mediaItemCount == 0) {
             exo.playWhenReady = false
             replaceList(items, items.indices.toList()) { exo.setMediaItems(it) }
+            onlyQueued = true
             return
         }
         settle()
@@ -165,6 +176,12 @@ class ListPlayer(
     private class Removed(val item: MediaItem, val inList: Long?, val inOrder: Long?)
 
     private var lastRemoved = emptyList<Removed>()
+
+    /** Plays the title of the list with this number from its beginning. */
+    fun jumpTo(entry: Long) {
+        seekTo(indexOf(entry) ?: return, 0)
+        play()
+    }
 
     /**
      * Puts an upcoming title directly behind [after]. Queued titles stay among themselves and so

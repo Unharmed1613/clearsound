@@ -387,13 +387,13 @@ class PlayerUiTest {
         player.nowPlaying(2)
         player.state.value = player.state.value.copy(currentIndex = 40)
         // In shuffled order: 99, 98, 97 …
-        player.queue.value = (99 downTo 0).map { QueueEntry(it, it.toLong(), "Entry $it", "Artist", 61_000) }
+        player.queue.value = (99 downTo 0).map { QueueEntry(it + 1_000L, it, it.toLong(), "Entry $it", "Artist", 61_000) }
         openPlayer()
         button("Current list").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Entry 40").assertIsDisplayed().assert(hasStateDescription("Playing now"))
         rule.onNodeWithText("Entry 39").performClick()
-        assertEquals(listOf(39), player.jumps)
+        assertEquals(listOf(1_039L), player.jumps)
     }
 
     private fun controlsAreReachable() {

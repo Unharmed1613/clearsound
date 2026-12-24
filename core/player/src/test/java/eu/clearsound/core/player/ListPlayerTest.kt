@@ -630,4 +630,18 @@ class ListPlayerTest {
         assertEquals(Triple(7L, true, "a"), Triple(item.entry, item.isQueued, item.origin))
         assertEquals("a", item.asEntry(8).origin)
     }
+
+    /** Titles queued with nothing playing look like a list, but a tap must not lose them. */
+    @Test fun titlesQueuedIntoNothingSurviveATapUntilTheyPlayed() {
+        val p = player(count = 0)
+        p.playNext(10, 11)
+        p.setMediaItems(titles(1..2), 0, 0)
+        assertEquals(listOf(1, 10, 11, 2), p.inOrder())
+        assertEquals(listOf(10, 11), p.queuedIds())
+        p.clearMediaItems()
+        p.playNext(12, 13)
+        p.playUntil(12)
+        p.setMediaItems(titles(1..2), 0, 0)
+        assertEquals(listOf(1, 2), p.inOrder())
+    }
 }

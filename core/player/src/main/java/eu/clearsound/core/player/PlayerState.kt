@@ -9,8 +9,14 @@ data class NowPlaying(
     val id: Long, val title: String, val artist: String, val album: String, val artworkUri: Uri?, val durationMs: Long?,
 )
 
-/** [index] is the place in the list for [PlayerControl.jumpTo], not the place in the playing order. */
-data class QueueEntry(val index: Int, val id: Long, val title: String, val artist: String, val durationMs: Long?)
+/**
+ * [entry] is what the commands of [PlayerControl] go by; the same title may be in the list twice.
+ * [index] is the place in the list, not the place in the playing order. [queued] by hand.
+ */
+data class QueueEntry(
+    val entry: Long, val index: Int, val id: Long, val title: String, val artist: String, val durationMs: Long?,
+    val queued: Boolean = false,
+)
 
 enum class Repeat { OFF, LIST, ONE }
 
@@ -43,7 +49,17 @@ interface PlayerControl {
     fun next()
     fun previous()
     fun seekTo(positionMs: Long)
-    fun jumpTo(index: Int)
+
+    /** Queues titles behind the current one and those already waiting. Never starts the music. */
+    fun playNext(ids: List<Long>)
+
+    // These take a [QueueEntry.entry]. One that is no longer in the list does nothing.
+    fun jumpTo(entry: Long)
+    fun move(entry: Long, after: Long)
+    fun remove(entries: List<Long>)
+
+    /** Brings back what the last [remove] took. */
+    fun undoRemove(entries: List<Long>)
     fun setShuffle(on: Boolean)
     fun cycleRepeat()
     fun setSleepTimer(timer: SleepTimer)

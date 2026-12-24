@@ -84,7 +84,7 @@ class PlayerConnectionTest {
         waitUntil { connection.queue.value.map { it.index } == service.exo.playingOrder() }
         val third = connection.queue.value[2]
         assertEquals("Title ${third.id}", third.title)
-        connection.jumpTo(third.index)
+        connection.jumpTo(third.entry)
         waitUntil { state.current?.id == third.id }
     }
 
@@ -363,5 +363,111 @@ class PlayerConnectionTest {
         waitUntil { state.current?.id == 5L && state.origin == "b" }
         repeat(20) { waitUntil { true } }
         assertEquals(listOf("5", "6") to "b", service.exo.mediaIds() to state.origin)
+    }
+
+    // Queued titles
+
+    private val queue get() = connection.queue.value
+    private fun ids() = service.exo.mediaIds().map(String::toInt)
+    private fun entry(id: Long) = queue.first { it.id == id }.entry
+    private fun settle() = repeat(20) { waitUntil { true }; Thread.sleep(2) }
+
+    /** As after a restart, with [ids] saved and the answer for them held back. */
+    private fun startWithSaved(vararg ids: Long): CompletableDeferred<Unit> {
+        running.destroy()
+        service.store.saveList(SavedPlayback(ids.toList(), null, 0, 0, false, Player.REPEAT_MODE_OFF))
+        TestService.clock = FakeClock(false)
+        val loading = CompletableDeferred<Unit>()
+        TestService.source.held[ids.first()] = loading
+        running = Robolectric.buildService(TestService::class.java).create()
+        service = running.get()
+        return loading
+    }
+
+    @Test fun playNextShowsQueuedTitles() {
+        playing(1, 2)
+        connection.playNext(listOf(5, 6))
+        waitUntil { queue.map { it.id } == listOf(1L, 5L, 6L, 2L) }
+        assertEquals(listOf(false, true, true, false), queue.map { it.queued })
+        assertEquals("Title 5" to "Artist 5", queue[1].let { it.title to it.artist })
+        assertEquals(4, queue.map { it.entry }.toSet().size)
+    }
+
+    @Test fun queuedInTheOrderOfTheCommands() {
+        playing(1, 2)
+        TestService.source.held[5] = CompletableDeferred()
+        connection.playNext(listOf(5))
+        connection.playNext(listOf(6))
+        settle()
+        TestService.source.held.getValue(5).complete(Unit)
+        waitUntil { ids() == listOf(1, 5, 6, 2) }
+    }
+
+    @Test fun queueingBeforeTheConnectionSurvivesATap() {
+        connection.playNext(listOf(7))
+        connection.play(PlayRequest(listOf(1, 2), 0))
+        connection.connect()
+        waitUntil { service.exo.isPlaying && ids() == listOf(1, 7, 2) }
+        settle()
+        assertEquals(listOf(1, 7, 2), ids())
+    }
+
+    @Test fun queueingWaitsForTheSavedList() {
+        val loading = startWithSaved(1, 2)
+        connection.connect()
+        connection.playNext(listOf(7))
+        settle()
+        assertEquals(emptyList<Int>(), ids())
+        loading.complete(Unit)
+        waitUntil { ids() == listOf(1, 7, 2) }
+        assertFalse(service.exo.playWhenReady)
+    }
+
+    @Test fun queueingMissingTitlesDoesNothing() {
+        playing(1, 2)
+        connection.playNext(listOf(99))
+        connection.playNext(emptyList())
+        connection.playNext(listOf(5))
+        waitUntil { ids() == listOf(1, 5, 2) }
+    }
+
+    @Test fun moveRemoveAndUndoReachThePlayer() {
+        playing(1, 2, 3)
+        waitUntil { queue.size == 3 }
+        connection.move(entry(3), after = entry(1))
+        waitUntil { ids() == listOf(1, 3, 2) && queue.map { it.id } == listOf(1L, 3L, 2L) }
+        val removed = listOf(entry(3))
+        connection.remove(removed)
+        waitUntil { ids() == listOf(1, 2) }
+        connection.undoRemove(removed)
+        waitUntil { ids() == listOf(1, 3, 2) }
+    }
+
+    @Test fun jumpFindsTheTitleAfterTheListShifted() {
+        playing(1, 2, 3)
+        connection.playNext(listOf(5))
+        waitUntil { queue.size == 4 }
+        val third = entry(3)
+        connection.next()
+        waitUntil { state.current?.id == 5L }
+        // The service has dropped title 5 by the time the jump arrives, whatever the screens knew.
+        connection.next()
+        connection.jumpTo(third)
+        waitUntil { state.current?.id == 3L && ids() == listOf(1, 2, 3) }
+    }
+
+    @Test fun unknownEntryDoesNothing() {
+        playing(1, 2, 3)
+        waitUntil { queue.size == 3 }
+        connection.togglePlay()
+        waitUntil { !state.isPlaying }
+        connection.jumpTo(77)
+        connection.move(77, entry(1))
+        connection.move(entry(3), 77)
+        connection.remove(listOf(77))
+        connection.undoRemove(listOf(77))
+        settle()
+        assertEquals(listOf(1, 2, 3) to 0, ids() to service.exo.currentMediaItemIndex)
+        assertFalse(service.exo.playWhenReady)
     }
 }

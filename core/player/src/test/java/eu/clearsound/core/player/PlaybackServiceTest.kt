@@ -573,4 +573,20 @@ class PlaybackServiceTest {
         assertEquals(listOf(6, 7), service.exo.queuedIds())
         assertEquals(2_500L, service.exo.currentPosition)
     }
+
+    @Test fun otherAppsCannotUseTheQueue() {
+        val service = start()
+        val own = service.sessions.single() as MediaLibrarySession
+        val (callback, stranger) = asStranger(service)
+        val controller = connect(service)
+        controller.tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        QUEUE_COMMANDS.forEach { command ->
+            assertFalse(callback.onConnect(own, stranger).availableSessionCommands.contains(command))
+            assertTrue(controller.isSessionCommandAvailable(command))
+        }
+        controller.addMediaItem(MediaItem.Builder().setMediaId("5").build())
+        idle(200)
+        assertEquals("not even this app, except by its own command", listOf(1, 2), service.exo.ids())
+    }
 }

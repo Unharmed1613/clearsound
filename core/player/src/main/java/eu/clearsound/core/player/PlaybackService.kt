@@ -74,6 +74,7 @@ open class PlaybackService : MediaLibraryService() {
         private set
     private lateinit var source: TrackSource
     private lateinit var savedModes: Job
+    private lateinit var restoring: Job
     private lateinit var sleep: SleepControl
     private var restored = false
     private var toldOrigin: String? = null
@@ -111,14 +112,14 @@ open class PlaybackService : MediaLibraryService() {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }
         sleep = SleepControl(player, scope, SystemClock::elapsedRealtime, ::tellState)
-        callback = SessionCallback(scope, source, player, savedModes::join, sleep::set, ::resumable)
+        callback = SessionCallback(scope, source, player, savedModes::join, { restoring.join() }, sleep::set, ::resumable)
         session = MediaLibrarySession.Builder(this, player, callback)
             .setBitmapLoader(CacheBitmapLoader(Covers()))
             .apply { openApp()?.let(::setSessionActivity) }
             .build()
         addSession(session)
         player.addListener(Saver())
-        scope.launch {
+        restoring = scope.launch {
             val found = resumable()
             // Whatever was tapped in the meantime wins.
             if (found != null && player.mediaItemCount == 0) {

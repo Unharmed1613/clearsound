@@ -28,10 +28,10 @@ fun QueueSheet(currentIndex: Int, onClose: () -> Unit) {
         SectionTitle(stringResource(R.string.current_list))
         val start = queue.indexOfFirst { it.index == currentIndex }.coerceAtLeast(0)
         LazyColumn(state = rememberLazyListState(start)) {
-            items(queue, key = { it.index }) { entry ->
+            items(queue, key = { it.entry }) { entry ->
                 ListRow(
                     entry.title, subtitle = entry.artist, playing = entry.index == currentIndex,
-                    onClick = { player.jumpTo(entry.index) },
+                    onClick = { player.jumpTo(entry.entry) },
                     trailing = entry.durationMs?.let {
                         { Text(formatTime(it + 500), style = MaterialTheme.typography.bodyMedium, color = c.body) }
                     },
