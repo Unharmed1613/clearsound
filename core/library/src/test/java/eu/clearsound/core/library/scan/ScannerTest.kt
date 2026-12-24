@@ -8,7 +8,9 @@ import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.rules.rawTags
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -343,5 +345,94 @@ class ScannerTest {
         tagged("p:M/c.mp3", "Kept")
         scan()
         assertEquals(listOf("p:M/keep.mp3"), favorites())
+    }
+
+    // Playlists
+
+    /** A playlist with a place for each of [paths]. */
+    private suspend fun playlist(name: String, vararg paths: String) = withContext(Dispatchers.IO) {
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("INSERT INTO playlist (name, createdAt) VALUES (?, 1)", arrayOf(name))
+        paths.forEachIndexed { i, path ->
+            sql.execSQL(
+                "INSERT INTO playlist_track (playlistId, position, documentId) SELECT id, ?, ? FROM playlist WHERE name = ?",
+                arrayOf<Any>(i, path, name),
+            )
+        }
+    }
+
+    /** Entry, position and file of every place, as far as the file is there. */
+    private suspend fun places() = withContext(Dispatchers.IO) {
+        db.query(
+            "SELECT p.entry, p.position, p.documentId FROM playlist_track p JOIN track t ON t.documentId = p.documentId ORDER BY p.entry", null,
+        ).use { c -> buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getInt(1), c.getString(2))) } }
+    }
+
+    @Test fun movedFileStaysInItsPlaylists() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3", size = 7)
+        tagged("p:M/1.mp3", "Song")
+        scan()
+        favor("p:M/1.mp3")
+        playlist("A", "p:M/1.mp3", "p:M/1.mp3")
+        playlist("B", "p:M/1.mp3")
+        val before = places()
+        source.files.remove("p:M/1.mp3")
+        source.put("p:M/new/other.mp3", size = 7)
+        tagged("p:M/new/other.mp3", "Song")
+        scan()
+        assertEquals(3, before.size)
+        assertEquals(before.map { it.copy(third = "p:M/new/other.mp3") }, places())
+        assertEquals(listOf("p:M/new/other.mp3"), favorites())
+    }
+
+    @Test fun playlistSurvivesRemovingAndAddingTheFolder() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        source.put("p:M/2.mp3")
+        scan()
+        playlist("A", "p:M/2.mp3", "p:M/1.mp3")
+        val before = places()
+        dao.removeFolder(f)
+        assertTrue(places().isEmpty())
+        addFolder()
+        scan()
+        assertEquals(before, places())
+    }
+
+    @Test fun anotherFileDoesNotTakeAPlaceInThePlaylist() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3", size = 7)
+        source.put("p:M/keep.mp3", size = 9)
+        tagged("p:M/1.mp3", "Song")
+        tagged("p:M/keep.mp3", "Kept")
+        scan()
+        playlist("A", "p:M/1.mp3", "p:M/keep.mp3")
+        source.files.remove("p:M/1.mp3")
+        source.put("p:M/a.mp3", size = 8)
+        source.put("p:M/b.mp3", size = 7)
+        source.put("p:M/c.mp3", size = 9)
+        tagged("p:M/a.mp3", "Song")
+        tagged("p:M/b.mp3", "Song", durationMs = 2000)
+        tagged("p:M/c.mp3", "Kept")
+        scan()
+        assertEquals(listOf("p:M/keep.mp3"), places().map { it.third })
+    }
+
+    @Test fun twoCopiesThatMoveKeepTheirOwnPlaces() = runTest {
+        addFolder()
+        for (path in listOf("p:M/a/1.mp3", "p:M/b/1.mp3")) {
+            source.put(path, size = 7)
+            tagged(path, "Song")
+        }
+        scan()
+        playlist("A", "p:M/a/1.mp3", "p:M/b/1.mp3")
+        source.files.clear()
+        for (path in listOf("p:M/c/1.mp3", "p:M/d/1.mp3")) {
+            source.put(path, size = 7)
+            tagged(path, "Song")
+        }
+        scan()
+        assertEquals(setOf("p:M/c/1.mp3", "p:M/d/1.mp3"), places().map { it.third }.toSet())
     }
 }

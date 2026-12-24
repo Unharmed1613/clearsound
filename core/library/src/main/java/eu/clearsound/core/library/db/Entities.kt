@@ -94,8 +94,29 @@ data class AlbumArtist(val albumId: Long, val artistId: Long, val position: Int)
 data class Favorite(
     @PrimaryKey val documentId: String,
     val addedAt: Long,
-    /** What the file was like when it vanished, to know it again under another name or in another folder. */
-    val lostTitle: String? = null,
-    val lostSize: Long? = null,
-    val lostDurationMs: Long? = null,
 )
+
+@Entity(tableName = "playlist")
+data class Playlist(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val createdAt: Long)
+
+/** A place in a playlist. Like a heart it belongs to the file. */
+@Entity(
+    tableName = "playlist_track",
+    indices = [Index("playlistId", "position"), Index("documentId")],
+    foreignKeys = [ForeignKey(Playlist::class, ["id"], ["playlistId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PlaylistTrack(
+    /** Names this place; the same track may have several. */
+    @PrimaryKey(autoGenerate = true) val entry: Long = 0,
+    val playlistId: Long,
+    /** Rising, with gaps where something was removed. */
+    val position: Int,
+    val documentId: String,
+)
+
+/**
+ * What a file with a heart or a place in a playlist was like when it vanished, to know it again
+ * under another name or in another folder.
+ */
+@Entity(tableName = "lost_file")
+data class LostFile(@PrimaryKey val documentId: String, val title: String, val size: Long, val durationMs: Long)

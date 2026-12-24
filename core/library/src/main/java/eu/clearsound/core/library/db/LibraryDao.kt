@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 /** SQLite on old Android versions takes at most 999 values in one statement. */
 private const val MAX_IDS = 900
 
+/** Files that matter to the user beyond the library itself. */
+private const val KEPT = "SELECT documentId FROM favorite UNION SELECT documentId FROM playlist_track"
+
 data class ArtistAndYear(val firstArtistId: Long?, val year: Int?)
 
 /** An album and one of the folders its tracks are in. */
@@ -96,7 +99,7 @@ abstract class LibraryDao {
                 durationMs = write.durationMs,
             )
             val trackId = if (before == null) insertTrack(track) else before.id.also { updateTrack(track) }
-            if (before == null) takeOverFavorite(track)
+            if (before == null) takeOverLostFile(track)
             if (before != null) {
                 replacedAny = true
                 touched += before.albumId
@@ -115,7 +118,7 @@ abstract class LibraryDao {
     open suspend fun removeTracks(ids: List<Long>) {
         val touched = ids.chunked(MAX_IDS).flatMap { albumsOfTracks(it) }.toSet()
         ids.chunked(MAX_IDS).forEach {
-            describeLostFavorites(it)
+            describeLostFiles(it)
             deleteTracks(it)
         }
         touched.forEach { refreshAlbum(it) }
@@ -150,12 +153,15 @@ abstract class LibraryDao {
         updateAlbum(album.copy(coverDocumentId = documentId, coverStamp = stamp, coverVersion = album.coverVersion + 1))
     }
 
-    /** A file that was moved or renamed keeps its heart. Scans remove what vanished before they add what is new. */
-    private suspend fun takeOverFavorite(track: Track) {
+    /** A file that was moved or renamed keeps its heart and its places in playlists. Scans remove what vanished before they add what is new. */
+    private suspend fun takeOverLostFile(track: Track) {
         // Without a length the file could not be read, which says too little.
         if (track.durationMs <= 0) return
-        val lost = lostFavorite(track.title, track.size, track.durationMs) ?: return
+        val lost = lostFile(track.title, track.size, track.durationMs) ?: return
         moveFavorite(lost, track.documentId)
+        deleteFavorite(lost)
+        moveInPlaylists(lost, track.documentId)
+        deleteLostFile(lost)
     }
 
     private suspend fun artistId(name: String): Long {
@@ -219,22 +225,26 @@ abstract class LibraryDao {
     @Query("UPDATE track SET folderId = :new WHERE folderId IN (:old)")
     protected abstract suspend fun moveTracks(old: List<Long>, new: Long)
 
+    /** Remembers what vanishing files with a heart or a place in a playlist are like. */
     @Query(
-        """UPDATE favorite SET
-           lostTitle = (SELECT t.title FROM track t WHERE t.documentId = favorite.documentId),
-           lostSize = (SELECT t.size FROM track t WHERE t.documentId = favorite.documentId),
-           lostDurationMs = (SELECT t.durationMs FROM track t WHERE t.documentId = favorite.documentId)
-           WHERE documentId IN (SELECT t.documentId FROM track t WHERE t.id IN (:trackIds))""",
+        """INSERT OR REPLACE INTO lost_file (documentId, title, size, durationMs)
+           SELECT documentId, title, size, durationMs FROM track WHERE id IN (:trackIds) AND documentId IN ($KEPT)""",
     )
-    protected abstract suspend fun describeLostFavorites(trackIds: List<Long>)
+    protected abstract suspend fun describeLostFiles(trackIds: List<Long>)
     @Query(
-        """SELECT documentId FROM favorite WHERE lostTitle = :title AND lostSize = :size AND lostDurationMs = :durationMs
-           AND documentId NOT IN (SELECT documentId FROM track) LIMIT 1""",
+        """SELECT documentId FROM lost_file WHERE title = :title AND size = :size AND durationMs = :durationMs
+           AND documentId IN ($KEPT) AND documentId NOT IN (SELECT documentId FROM track) LIMIT 1""",
     )
-    protected abstract suspend fun lostFavorite(title: String, size: Long, durationMs: Long): String?
+    protected abstract suspend fun lostFile(title: String, size: Long, durationMs: Long): String?
     /** Does nothing if the new file has a heart of its own. */
     @Query("UPDATE OR IGNORE favorite SET documentId = :to WHERE documentId = :from")
     protected abstract suspend fun moveFavorite(from: String, to: String)
+    @Query("DELETE FROM favorite WHERE documentId = :documentId")
+    protected abstract suspend fun deleteFavorite(documentId: String)
+    @Query("UPDATE playlist_track SET documentId = :to WHERE documentId = :from")
+    protected abstract suspend fun moveInPlaylists(from: String, to: String)
+    @Query("DELETE FROM lost_file WHERE documentId = :documentId")
+    protected abstract suspend fun deleteLostFile(documentId: String)
 
     @Query("DELETE FROM track WHERE id IN (:ids)") protected abstract suspend fun deleteTracks(ids: List<Long>)
     @Query("DELETE FROM track_artist WHERE trackId = :trackId") protected abstract suspend fun deleteTrackArtists(trackId: Long)
