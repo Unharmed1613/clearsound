@@ -58,8 +58,8 @@ class ListPlayer(
             exo.pauseAtEndOfMediaItems = value
         }
 
-    /** The next list, if it is this one, gets this order instead of a new one. */
-    private var expected: Pair<List<String>, List<Int>>? = null
+    /** The next list, if it is this one, is the old one put back: it gets this order and brings its own queued titles. */
+    private var expected: Pair<List<String>, List<Int>?>? = null
 
     /** What was chosen here counts more than what was saved. */
     private var shuffleChosen = false
@@ -101,7 +101,7 @@ class ListPlayer(
     /** Before the session puts [items] back itself: keeps their order, shuffle and repeat. */
     fun expect(items: List<MediaItem>, order: List<Int>?, shuffle: Boolean, repeatMode: Int) {
         restoreModes(shuffle, repeatMode)
-        expected = order?.takeIf { exo.shuffleModeEnabled }?.let { items.map(MediaItem::mediaId) to it }
+        expected = items.map(MediaItem::mediaId) to order.takeIf { exo.shuffleModeEnabled }
     }
 
     override fun setMediaItems(items: List<MediaItem>) = replaceList(items) { exo.setMediaItems(it) }
@@ -117,24 +117,20 @@ class ListPlayer(
     private fun replaceList(items: List<MediaItem>, order: List<Int>? = null, setItems: (List<MediaItem>) -> Unit) {
         streak.reset()
         lastRemoved = emptyList()
-        val kept = waiting.map(exo::getMediaItemAt)
+        val awaited = expected?.takeIf { (ids, _) -> ids == items.map(MediaItem::mediaId) }
+        expected = null
+        val kept = if (awaited == null) waiting.map(exo::getMediaItemAt) else emptyList()
         origin = items.firstOrNull()?.origin
         replacing = true
         setItems(items.map { it.asEntry(nextEntry++) })
-        orderNewList(order)
+        // The order can only follow the titles, because the lengths must match.
+        val new = order ?: awaited?.second ?: if (exo.shuffleModeEnabled) shuffledFromCurrent() else null
+        if (new != null) exo.setShuffleOrder(FixedShuffleOrder(new))
         if (exo.mediaItemCount > 0) exo.addMediaItems(exo.currentMediaItemIndex + 1, kept)
         replacing = false
         settled = null
         mayHaveQueued = true
         settle()
-    }
-
-    /** The order can only follow the titles, because the lengths must match. */
-    private fun orderNewList(order: List<Int>?) {
-        val awaited = expected?.takeIf { (ids, _) -> ids.size == exo.mediaItemCount && ids == exo.mediaIds() }?.second
-        expected = null
-        val new = order ?: awaited ?: if (exo.shuffleModeEnabled) shuffledFromCurrent() else return
-        exo.setShuffleOrder(FixedShuffleOrder(new))
     }
 
     /** Queues [items] behind the current title and those already waiting. Without a list they become it, paused. */

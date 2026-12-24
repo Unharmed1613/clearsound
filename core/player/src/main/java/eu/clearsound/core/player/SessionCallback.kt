@@ -94,6 +94,13 @@ internal class SessionCallback(
         session: MediaSession, controller: ControllerInfo, isForPlayback: Boolean,
     ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
         val (saved, items) = resumable() ?: throw UnsupportedOperationException("Nothing to continue")
+        if (isForPlayback && player.mediaItemCount > 0) {
+            // The service was faster, and something may have been queued since.
+            val current = (0 until player.mediaItemCount).map(player::getMediaItemAt)
+                .mapIndexed { i, item -> if (i == 0) item.withOrigin(player.origin) else item }
+            player.expect(current, player.order, player.shuffleModeEnabled, player.repeatMode)
+            return@future MediaItemsWithStartPosition(current, player.currentMediaItemIndex, player.currentPosition)
+        }
         if (isForPlayback) player.expect(items, saved.order, saved.shuffle, saved.repeatMode)
         MediaItemsWithStartPosition(items, saved.index, saved.positionMs)
     }

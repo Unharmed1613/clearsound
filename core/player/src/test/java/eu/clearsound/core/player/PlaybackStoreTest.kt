@@ -9,7 +9,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.File
+import java.util.zip.CRC32
 
 @RunWith(RobolectricTestRunner::class)
 class PlaybackStoreTest {
@@ -89,5 +92,51 @@ class PlaybackStoreTest {
         store.saveList(list)
         PlaybackStore(folder.root).savePlace(1, 77, true, Player.REPEAT_MODE_OFF)
         assertEquals(1 to 77L, reopened()!!.let { it.index to it.positionMs })
+    }
+
+    @Test fun savesAndLoadsQueuedTitles() {
+        val queued = list.copy(queued = setOf(0, 3))
+        store.saveList(queued)
+        assertEquals(queued, reopened())
+        store.savePlace(1, 7, true, Player.REPEAT_MODE_ALL)
+        assertEquals(queued.copy(index = 1, positionMs = 7), reopened())
+    }
+
+    @Test fun keepOnlyKeepsTheMarks() {
+        val left = list.copy(queued = setOf(1, 2), origin = "a").keepOnly(setOf(1, 3, 4))!!
+        assertEquals(Triple(listOf(1L, 3L, 4L), setOf(1), "a"), Triple(left.ids, left.queued, left.origin))
+    }
+
+    @Test fun savesAndLoadsTheOrigin() =
+        listOf("album/Björk – Début 🎧", null, "", "ü".repeat(100_000)).forEach {
+            store.saveList(list.copy(origin = it))
+            assertEquals(list.copy(origin = it), reopened())
+        }
+
+    /** As version 1.0 wrote it: format, checksum, content. */
+    private fun writeFormat1(name: String, content: DataOutputStream.() -> Unit) {
+        val bytes = ByteArrayOutputStream().also { DataOutputStream(it).content() }.toByteArray()
+        DataOutputStream(File(folder.root, name).outputStream()).use {
+            it.writeInt(1)
+            it.writeLong(CRC32().apply { update(bytes) }.value)
+            it.write(bytes)
+        }
+    }
+
+    @Test fun readsAListSavedBeforeTheUpdate() {
+        writeFormat1("playback-list") {
+            writeLong(42)
+            writeInt(4)
+            list.ids.forEach(::writeLong)
+            writeBoolean(true)
+            list.order!!.forEach(::writeInt)
+            writeInt(2); writeLong(900); writeBoolean(true); writeInt(Player.REPEAT_MODE_ALL)
+        }
+        assertEquals(list, reopened())
+        writeFormat1("playback-place") {
+            writeLong(42)
+            writeInt(3); writeLong(1_234); writeBoolean(true); writeInt(Player.REPEAT_MODE_ONE)
+        }
+        assertEquals(list.copy(index = 3, positionMs = 1_234, repeatMode = Player.REPEAT_MODE_ONE), reopened())
     }
 }

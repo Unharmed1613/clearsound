@@ -12,7 +12,8 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.CRC32
 import kotlin.random.Random
 
-private const val FORMAT = 1
+/** Format 1 is a list without queued titles and origin. */
+private const val FORMAT = 2
 
 /**
  * Keeps the list and the place in it across restarts. They are two files, because the place is
@@ -35,6 +36,12 @@ class PlaybackStore(dir: File) {
             p.ids.forEach(::writeLong)
             writeBoolean(p.order != null)
             p.order?.forEach(::writeInt)
+            writeInt(p.queued.size)
+            p.queued.forEach(::writeInt)
+            // Not writeUTF, which fails for long texts, and a title comes unchecked from a file.
+            val origin = p.origin?.toByteArray()
+            writeInt(origin?.size ?: -1)
+            origin?.let(::write)
             writePlace(p.index, p.positionMs, p.shuffle, p.repeatMode)
         }
         listNumber = number
@@ -63,12 +70,14 @@ class PlaybackStore(dir: File) {
         placeFile.delete()
     }
 
-    private fun readList(): Pair<Long, SavedPlayback>? = listFile.read {
+    private fun readList(): Pair<Long, SavedPlayback>? = listFile.read { format ->
         val number = readLong()
         val ids = List(readInt()) { readLong() }
         val order = if (readBoolean()) List(ids.size) { readInt() } else null
+        val queued = if (format >= 2) List(readInt()) { readInt() }.toSet() else emptySet()
+        val origin = if (format >= 2) readInt().takeIf { it >= 0 }?.let { String(ByteArray(it).also(::readFully)) } else null
         listNumber = number
-        number to readPlace(SavedPlayback(ids, order, 0, 0, false, 0))
+        number to readPlace(SavedPlayback(ids, order, 0, 0, false, 0, queued, origin))
     }
 
     private fun DataOutputStream.writePlace(index: Int, positionMs: Long, shuffle: Boolean, repeatMode: Int) {
@@ -104,13 +113,13 @@ class PlaybackStore(dir: File) {
         }
     }
 
-    /** Null for anything but a complete file of this format. */
-    private fun <T> File.read(content: DataInputStream.() -> T?): T? = try {
+    /** Null for anything but a complete file of a known format. */
+    private fun <T> File.read(content: DataInputStream.(format: Int) -> T?): T? = try {
         val file = DataInputStream(ByteArrayInputStream(readBytes()))
         val format = file.readInt()
         val sum = file.readLong()
         val bytes = file.readBytes()
-        if (format == FORMAT && sum == checksum(bytes)) DataInputStream(ByteArrayInputStream(bytes)).content() else null
+        if (format in 1..FORMAT && sum == checksum(bytes)) DataInputStream(ByteArrayInputStream(bytes)).content(format) else null
     } catch (_: IOException) {
         null
     }

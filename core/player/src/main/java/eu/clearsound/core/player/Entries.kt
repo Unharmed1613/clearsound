@@ -21,6 +21,9 @@ internal fun MediaItem.asEntry(entry: Long, queued: Boolean = isQueued): MediaIt
     putBoolean(QUEUED, queued)
 }
 
+/** The mark alone, for a saved list whose entries get new numbers. */
+internal fun MediaItem.withQueued(queued: Boolean): MediaItem = withExtras { putBoolean(QUEUED, queued) }
+
 /** Everything else in the extras stays. */
 internal fun MediaItem.withExtras(change: Bundle.() -> Unit): MediaItem {
     val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply(change)
