@@ -1,5 +1,6 @@
 package eu.clearsound.core.library.scan
 
+import eu.clearsound.core.library.db.ArtistFolder
 import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.db.LibraryDao
 import eu.clearsound.core.library.db.MusicFolder
@@ -7,6 +8,7 @@ import eu.clearsound.core.library.db.Track
 import eu.clearsound.core.library.db.TrackWrite
 import eu.clearsound.core.library.rules.AlbumGrouping
 import eu.clearsound.core.library.rules.isInsideFolder
+import eu.clearsound.core.library.rules.parseArtistInfo
 import eu.clearsound.core.library.tags.TagReader
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -25,6 +27,7 @@ class Scanner(
     private class Work(
         val folder: MusicFolder,
         val covers: Map<String, CoverFile>,
+        val artists: Map<String, ArtistFiles>,
         val complete: Boolean,
         val known: Set<String>,
         val toRead: List<SourceFile>,
@@ -46,6 +49,7 @@ class Scanner(
                 onProgress(ScanProgress(true, done, total))
             }
             applyCovers(item, parents = null)
+            applyArtistFiles(item)
             dao.finishScan(item.folder.id, FolderStatus.OK, now(), item.folder.fullScanRequestedAt)
         }
         onProgress(ScanProgress(false, total, total))
@@ -54,9 +58,11 @@ class Scanner(
     /** Lists the folder and removes vanished tracks. Null if there is nothing more to do for it. */
     private suspend fun prepare(folder: MusicFolder, count: (Int) -> Unit): Work? {
         val known = dao.tracksOfFolder(folder.id)
-        val (files, covers, complete) = when (val listing = source.list(folder.treeUri)) {
-            is Listing.Complete -> Triple(listing.files, listing.coverByParent, true)
-            is Listing.Partial -> Triple(listing.files, listing.coverByParent, false)
+        val listing = source.list(folder.treeUri)
+        val complete = listing is Listing.Complete
+        val (files, covers, artists) = when (listing) {
+            is Listing.Complete -> Triple(listing.files, listing.coverByParent, listing.artistsByFolder)
+            is Listing.Partial -> Triple(listing.files, listing.coverByParent, listing.artistsByFolder)
             Listing.Unreachable -> return stop(folder, FolderStatus.UNREACHABLE)
             Listing.NoPermission -> return stop(folder, FolderStatus.NO_PERMISSION)
         }
@@ -72,7 +78,10 @@ class Scanner(
         }
         count(files.size)
         val byDocument = known.associateBy { it.documentId }
-        return Work(folder, covers, complete, byDocument.keys, files.filter { needsReading(it, byDocument[it.documentId], folder) })
+        return Work(
+            folder, covers, artists, complete, byDocument.keys,
+            files.filter { needsReading(it, byDocument[it.documentId], folder) },
+        )
     }
 
     private suspend fun stop(folder: MusicFolder, status: FolderStatus): Work? {
@@ -115,7 +124,43 @@ class Scanner(
             }
     }
 
+    /** Stores the pictures and info files of artists. Writes only what has changed. */
+    private suspend fun applyArtistFiles(work: Work) {
+        val known = dao.artistFolders(work.folder.id).associateBy { it.path }
+        for (batch in work.artists.toList().chunked(BATCH)) {
+            val rows = batch.mapParallel { (path, files) -> artistFolder(work.folder, path, files, known[path]) }
+            dao.putArtistFolders(rows.filterNotNull().filter { it != known[it.path] })
+        }
+        if (work.complete) dao.deleteArtistFolders((known.keys - work.artists.keys).toList())
+    }
+
+    /** Null if there is nothing to tell yet. */
+    private suspend fun artistFolder(folder: MusicFolder, path: String, files: ArtistFiles, known: ArtistFolder?): ArtistFolder? {
+        currentCoroutineContext().ensureActive()
+        val empty = ArtistFolder(path, folder.id, null, null, null, null, null, null, null, null, null, "", "", known?.artistKey)
+        val file = files.info
+        val withInfo = when {
+            file == null -> empty
+            known != null && folder.fullScanRequestedAt == null && known.infoId == file.documentId && known.infoStamp == file.stamp -> known
+            else -> {
+                // Broken and huge files are stored without content, so they are not read each time.
+                source.readFile(folder.treeUri, file.documentId, MAX_INFO_BYTES)?.let { bytes ->
+                    val info = parseArtistInfo(bytes)
+                    empty.copy(
+                        infoId = file.documentId, infoStamp = file.stamp,
+                        name = info?.name, biography = info?.biography,
+                        source = info?.source, provider = info?.provider, license = info?.license,
+                        similar = info?.similar.orEmpty().joinToString("\n"), popular = info?.popular.orEmpty().joinToString("\n"),
+                    )
+                } ?: known ?: empty
+            }
+        }
+        return withInfo.copy(pictureId = files.picture?.documentId, pictureStamp = files.picture?.stamp)
+            .takeIf { it.pictureId != null || it.infoId != null }
+    }
+
     private companion object {
+        const val MAX_INFO_BYTES = 256 * 1024
         const val BATCH = 50
     }
 }

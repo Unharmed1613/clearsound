@@ -6,10 +6,9 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import eu.clearsound.core.library.rules.LOCAL_AUTHORITY
 import eu.clearsound.core.library.rules.parentOf
+import eu.clearsound.core.library.scan.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 
 /** No playlist is that long; somebody chose a film. */
 private const val MAX_BYTES = 10 * 1024 * 1024
@@ -17,7 +16,7 @@ private const val MAX_BYTES = 10 * 1024 * 1024
 /** Reads and writes the files the user has chosen in the system's dialogs. */
 internal class M3uFiles(private val resolver: ContentResolver) {
     /** Null if the file cannot be read or is too large for a playlist. */
-    suspend fun read(file: Uri): ByteArray? = attempt { resolver.openInputStream(file)?.use { it.readLimited() } }
+    suspend fun read(file: Uri): ByteArray? = attempt { resolver.openInputStream(file)?.use { it.readAtMost(MAX_BYTES) } }
 
     suspend fun write(target: Uri, text: String): Boolean = attempt {
         // "t": otherwise the end of a longer file would stay.
@@ -35,17 +34,6 @@ internal class M3uFiles(private val resolver: ContentResolver) {
         parentOf(DocumentsContract.getDocumentId(file))
     } catch (_: IllegalArgumentException) {
         null
-    }
-
-    private fun InputStream.readLimited(): ByteArray? {
-        val bytes = ByteArrayOutputStream()
-        val buffer = ByteArray(64 * 1024)
-        while (true) {
-            val count = read(buffer)
-            if (count < 0) return bytes.toByteArray()
-            bytes.write(buffer, 0, count)
-            if (bytes.size() > MAX_BYTES) return null
-        }
     }
 
     /** Other apps answer, and they may fail in any way. */

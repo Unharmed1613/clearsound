@@ -8,6 +8,11 @@ import eu.clearsound.core.library.tags.TagReader
 class FakeFolderSource : FolderSource {
     val files = linkedMapOf<String, SourceFile>()
     val covers = linkedMapOf<String, Long>()
+    /** Pictures and info files of artists with their stamp. */
+    val artistFiles = linkedMapOf<String, Long>()
+    /** What [readFile] finds; a file that is missing here cannot be read. */
+    val contents = mutableMapOf<String, ByteArray>()
+    val readFiles = mutableListOf<String>()
     /** Answers that replace the real listing, by tree uri. */
     val answers = mutableMapOf<String, (Listing.Complete) -> Listing>()
 
@@ -23,8 +28,21 @@ class FakeFolderSource : FolderSource {
                 val best = paths.minBy { coverRank(it.substringAfterLast('/'))!! }
                 CoverFile(best, covers.getValue(best))
             }
-        val real = Listing.Complete(files.values.filter { it.documentId.startsWith("$root/") }, coverByParent)
+        val artists = artistFiles.keys.filter { it.startsWith("$root/") }.groupBy { parentOf(it)!! }.mapValues { (_, paths) ->
+            fun file(path: String) = CoverFile(path, artistFiles.getValue(path))
+            ArtistFiles(
+                paths.filter { artistPictureRank(it.substringAfterLast('/')) != null }
+                    .minByOrNull { artistPictureRank(it.substringAfterLast('/'))!! }?.let(::file),
+                paths.firstOrNull { isArtistInfo(it.substringAfterLast('/')) }?.let(::file),
+            )
+        }
+        val real = Listing.Complete(files.values.filter { it.documentId.startsWith("$root/") }, coverByParent, artists)
         return answers[treeUri]?.invoke(real) ?: real
+    }
+
+    override suspend fun readFile(treeUri: String, documentId: String, maxBytes: Int): ByteArray? {
+        readFiles += documentId
+        return contents[documentId]?.let { if (it.size > maxBytes) ByteArray(0) else it }
     }
 
     override suspend fun exists(file: SourceFile) = file.documentId in files

@@ -84,4 +84,27 @@ class LibraryMigrationTest {
             db.close()
         }
     }
+
+    @Test fun heartsAndPlaylistsSurviveVersion5() = runTest {
+        create("old4.db", 4) {
+            it.execSQL("INSERT INTO music_folder VALUES (1, 'tree:p:M', 'p:M', 'M', 'OK', 5, NULL)")
+            it.execSQL("INSERT INTO album (id, groupKey, title, titleSearch, hasAlbumArtistTag, isVarious, coverVersion) VALUES (1, 'x', 'X', 'x', 0, 0, 0)")
+            it.execSQL(
+                """INSERT INTO track (id, folderId, documentId, parentPath, fileName, size, lastModified, readAt, title, titleSearch, albumId, durationMs)
+                   VALUES (9, 1, 'p:M/1.flac', 'p:M', '1.flac', 1, 1, 5, 'Old', 'old', 1, 1000)""",
+            )
+            it.execSQL("INSERT INTO favorite VALUES ('p:M/1.flac', 5)")
+            it.execSQL("INSERT INTO playlist VALUES (3, 'Summer', 5)")
+            it.execSQL("INSERT INTO playlist_track VALUES (7, 3, 0, 'p:M/1.flac')")
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old4.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            assertEquals(listOf(9L), db.queries().favoriteIds())
+            assertEquals("Summer", db.playlists().playlist(3)!!.name)
+            assertEquals(listOf(9L), db.playlists().tracks(3).map { it.track.track.id })
+            assertEquals(emptyList<ArtistFolder>(), db.dao().allArtistFolders())
+        } finally {
+            db.close()
+        }
+    }
 }

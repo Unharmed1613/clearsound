@@ -2,6 +2,7 @@ package eu.clearsound.core.library.db
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
@@ -63,6 +64,21 @@ abstract class LibraryDao {
     abstract suspend fun addFavorite(trackId: Long, at: Long)
     @Query("DELETE FROM favorite WHERE documentId = (SELECT documentId FROM track WHERE id = :trackId)")
     abstract suspend fun removeFavorite(trackId: Long)
+
+    // Folders of artists
+
+    @Query("SELECT * FROM artist_folder WHERE folderId = :folderId") abstract suspend fun artistFolders(folderId: Long): List<ArtistFolder>
+    @Query("SELECT * FROM artist_folder") abstract suspend fun allArtistFolders(): List<ArtistFolder>
+
+    /** Inserts or replaces. Those of a music folder that was removed in the meantime are left out. */
+    @Transaction
+    open suspend fun putArtistFolders(rows: List<ArtistFolder>) {
+        val folders = allFolders().mapTo(HashSet()) { it.id }
+        replaceArtistFolders(rows.filter { it.folderId in folders })
+    }
+
+    @Transaction
+    open suspend fun deleteArtistFolders(paths: List<String>) = paths.chunked(MAX_IDS).forEach { deleteArtistFolderRows(it) }
 
     // Writing
 
@@ -216,6 +232,9 @@ abstract class LibraryDao {
     @Update protected abstract suspend fun updateAlbum(album: Album)
     @Insert protected abstract suspend fun insertTrackArtists(rows: List<TrackArtist>)
     @Insert protected abstract suspend fun insertAlbumArtists(rows: List<AlbumArtist>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) protected abstract suspend fun replaceArtistFolders(rows: List<ArtistFolder>)
+    @Query("DELETE FROM artist_folder WHERE path IN (:paths)") protected abstract suspend fun deleteArtistFolderRows(paths: List<String>)
 
     @Query("SELECT * FROM artist WHERE id = :id") protected abstract suspend fun artist(id: Long): Artist?
     @Query("SELECT id FROM artist WHERE nameKey = :key") protected abstract suspend fun artistIdByKey(key: String): Long?

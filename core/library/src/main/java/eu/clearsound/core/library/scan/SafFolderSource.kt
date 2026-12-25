@@ -4,8 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** Lists music folders the user has shared through the system folder picker (ADR 0001). */
 class SafFolderSource(context: Context) : FolderSource {
@@ -19,6 +21,7 @@ class SafFolderSource(context: Context) : FolderSource {
         val root = DocumentsContract.getTreeDocumentId(tree)
         val files = mutableListOf<SourceFile>()
         val covers = mutableMapOf<String, CoverFile>()
+        val artists = mutableMapOf<String, ArtistFiles>()
         var complete = true
         var open = listOf(root)
         // One level of folders after the other.
@@ -35,10 +38,11 @@ class SafFolderSource(context: Context) : FolderSource {
                     null
                 } ?: continue
                 addEntries(tree, folder, entries, files, covers, next)
+                artistFiles(entries)?.let { artists[folder] = it }
             }
             open = next
         }
-        return if (complete) Listing.Complete(files, covers) else Listing.Partial(files, covers)
+        return if (complete) Listing.Complete(files, covers, artists) else Listing.Partial(files, covers, artists)
     }
 
     /** Sorts the content of one folder into [files], [covers] and [folders]. */
@@ -58,9 +62,27 @@ class SafFolderSource(context: Context) : FolderSource {
                 val rank = coverRank(entry.name) ?: continue
                 if (rank < bestCover) {
                     bestCover = rank
-                    covers[folder] = CoverFile(entry.id, entry.modified ?: entry.size)
+                    covers[folder] = entry.asCover()
                 }
             }
+        }
+    }
+
+    private fun Entry.asCover() = CoverFile(id, modified ?: size)
+
+    private fun artistFiles(entries: List<Entry>): ArtistFiles? {
+        val files = entries.filter { !it.isFolder }
+        val picture = files.filter { artistPictureRank(it.name) != null }.minByOrNull { artistPictureRank(it.name)!! }
+        val info = files.firstOrNull { isArtistInfo(it.name) }
+        return if (picture == null && info == null) null else ArtistFiles(picture?.asCover(), info?.asCover())
+    }
+
+    override suspend fun readFile(treeUri: String, documentId: String, maxBytes: Int): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(Uri.parse(treeUri), documentId))
+                ?.use { it.readAtMost(maxBytes) ?: ByteArray(0) }
+        } catch (_: Exception) {
+            null
         }
     }
 

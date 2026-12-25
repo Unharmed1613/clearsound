@@ -124,3 +124,34 @@ data class PlaylistTrack(
  */
 @Entity(tableName = "lost_file")
 data class LostFile(@PrimaryKey val documentId: String, val title: String, val size: Long, val durationMs: Long)
+
+/** A folder with a picture or an info file of an artist. */
+@Entity(
+    tableName = "artist_folder",
+    indices = [Index("folderId"), Index("artistKey")],
+    foreignKeys = [ForeignKey(MusicFolder::class, ["id"], ["folderId"], onDelete = ForeignKey.CASCADE)],
+)
+data class ArtistFolder(
+    /** Document id of the folder. */
+    @PrimaryKey val path: String,
+    val folderId: Long,
+    val pictureId: String?,
+    val pictureStamp: Long?,
+    val infoId: String?,
+    val infoStamp: Long?,
+    val name: String?,
+    val biography: String?,
+    val source: String?,
+    val provider: String?,
+    val license: String?,
+    /** One name per line. */
+    val similar: String,
+    /** One title per line, the most popular first. */
+    val popular: String,
+    /** The nameKey of the artist it belongs to. */
+    val artistKey: String? = null,
+)
+
+/** An artist with a heart. It belongs to the name, so it outlives a music folder that is taken away and added again. */
+@Entity(tableName = "favorite_artist")
+data class FavoriteArtist(@PrimaryKey val nameKey: String, val name: String, val addedAt: Long)

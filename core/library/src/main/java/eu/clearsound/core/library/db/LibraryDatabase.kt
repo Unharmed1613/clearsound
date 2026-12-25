@@ -8,9 +8,10 @@ import androidx.room.RoomDatabase
     entities = [
         MusicFolder::class, Track::class, Artist::class, Album::class, TrackArtist::class, AlbumArtist::class,
         Favorite::class, Playlist::class, PlaylistTrack::class, LostFile::class,
+        ArtistFolder::class, FavoriteArtist::class,
     ],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 4, to = 5)],
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun dao(): LibraryDao

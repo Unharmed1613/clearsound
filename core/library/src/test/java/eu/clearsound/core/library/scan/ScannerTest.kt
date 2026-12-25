@@ -453,4 +453,145 @@ class ScannerTest {
         assertEquals(before, places())
         assertEquals(paths.toSet(), favorites().toSet())
     }
+
+    // Pictures and info files of artists
+
+    private val info = "p:M/Keane/artist.nfo"
+    private fun info(biography: String, stamp: Long = 1) {
+        source.artistFiles[info] = stamp
+        source.contents[info] = "<artist><biography>$biography</biography></artist>".toByteArray()
+    }
+    private suspend fun artistFolder() = dao.allArtistFolders().single()
+
+    @Test fun pictureNamesAreRanked() {
+        assertEquals(listOf(0, 1, 2, 3), listOf("artist.jpg", "Artist.JPEG", "artist.png", "ARTIST.webp").map(::artistPictureRank))
+        assertEquals(listOf(null, null, null), listOf("artist.gif", "artists.jpg", "cover.jpg").map(::artistPictureRank))
+        assertEquals(listOf(true, true, false), listOf("artist.nfo", "Artist.NFO", "album.nfo").map(::isArtistInfo))
+    }
+
+    @Test fun pictureAndInfoOfAFolderAreStored() = runTest {
+        val f = addFolder()
+        source.artistFiles["p:M/Keane/artist.webp"] = 1
+        source.artistFiles["p:M/Keane/artist.png"] = 2
+        info("Band.")
+        scan()
+        val row = artistFolder()
+        assertEquals(listOf<Any?>("p:M/Keane", f, "p:M/Keane/artist.png", 2L, info, 1L, "Band."),
+            listOf(row.path, row.folderId, row.pictureId, row.pictureStamp, row.infoId, row.infoStamp, row.biography))
+    }
+
+    @Test fun unchangedInfoIsNotReadAgain() = runTest {
+        val f = addFolder()
+        info("One.")
+        repeat(2) { scan() }
+        assertEquals(1, source.readFiles.size)
+        info("Two.", stamp = 2)
+        scan()
+        assertEquals(2 to "Two.", source.readFiles.size to artistFolder().biography)
+        requestFullScan(f)
+        scan()
+        assertEquals(3, source.readFiles.size)
+    }
+
+    @Test fun aNewPictureComesWithoutNewMusic() = runTest {
+        addFolder()
+        source.put("p:M/Keane/1.mp3")
+        source.artistFiles["p:M/Keane/artist.jpg"] = 1
+        scan()
+        source.artistFiles["p:M/Keane/artist.jpg"] = 2
+        scan()
+        assertEquals(1 to 2L, reader.readCount to artistFolder().pictureStamp)
+    }
+
+    @Test fun deletedFilesGo() = runTest {
+        addFolder()
+        source.artistFiles["p:M/Keane/artist.jpg"] = 1
+        info("Band.")
+        scan()
+        source.artistFiles.remove(info)
+        scan()
+        assertEquals(listOf(null, null, 1L), artistFolder().let { listOf(it.infoId, it.biography, it.pictureStamp) })
+        source.artistFiles.clear()
+        scan()
+        assertTrue(dao.allArtistFolders().isEmpty())
+    }
+
+    @Test fun partialListingKeepsArtistFolders() = runTest {
+        addFolder()
+        info("Band.")
+        scan()
+        val before = artistFolder()
+        source.artistFiles.clear()
+        source.answers["tree:p:M"] = { Listing.Partial(it.files, it.coverByParent, it.artistsByFolder) }
+        scan()
+        assertEquals(before, artistFolder())
+    }
+
+    @Test fun unreachableFolderKeepsArtistFolders() = runTest {
+        addFolder()
+        info("Band.")
+        scan()
+        val before = artistFolder()
+        source.answers["tree:p:M"] = { Listing.Unreachable }
+        scan()
+        assertEquals(before, artistFolder())
+    }
+
+    @Test fun brokenInfoKeepsThePicture() = runTest {
+        val f = addFolder()
+        source.artistFiles["p:M/Keane/artist.jpg"] = 1
+        source.artistFiles[info] = 1
+        source.contents[info] = "<artist>".toByteArray()
+        repeat(2) { scan() }
+        assertEquals("p:M/Keane/artist.jpg" to null, artistFolder().let { it.pictureId to it.biography })
+        assertEquals(FolderStatus.OK, dao.folder(f)!!.status)
+        assertEquals(1, source.readFiles.size)
+    }
+
+    @Test fun anInfoFileThatCannotBeReadKeepsWhatIsKnown() = runTest {
+        addFolder()
+        info("Old.")
+        scan()
+        source.artistFiles[info] = 2
+        val new = source.contents.remove(info)!!
+        scan()
+        assertEquals("Old." to 1L, artistFolder().let { it.biography to it.infoStamp })
+        source.contents[info] = new
+        scan()
+        assertEquals(3 to 2L, source.readFiles.size to artistFolder().infoStamp)
+    }
+
+    @Test fun anUnknownInfoFileThatCannotBeReadIsTriedAgain() = runTest {
+        addFolder()
+        source.artistFiles["p:M/Keane/artist.jpg"] = 1
+        source.artistFiles[info] = 1
+        scan()
+        assertEquals("p:M/Keane/artist.jpg" to null, artistFolder().let { it.pictureId to it.infoId })
+        info("Band.")
+        scan()
+        assertEquals("Band.", artistFolder().biography)
+    }
+
+    @Test fun aHugeInfoFileCountsAsNone() = runTest {
+        addFolder()
+        info("x".repeat(300 * 1024))
+        repeat(2) { scan() }
+        assertEquals(1 to null, source.readFiles.size to artistFolder().biography)
+    }
+
+    @Test fun folderWithoutMusicCounts() = runTest {
+        addFolder()
+        source.artistFiles["p:M/Freunde der Sonne/artist.png"] = 1
+        scan()
+        assertEquals("p:M/Freunde der Sonne", artistFolder().path)
+    }
+
+    @Test fun folderRemovedWhileScanningLeavesNoArtistFolder() = runTest {
+        val f = addFolder()
+        source.put("p:M/Keane/1.mp3")
+        info("Band.")
+        reader.onRead = { kotlinx.coroutines.runBlocking { dao.removeFolder(f) } }
+        scan()
+        assertTrue(dao.allArtistFolders().isEmpty())
+    }
 }
