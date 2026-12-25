@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">Želite izbrisati »%1$s«? Vaše glasbene datoteke se ohranijo.</string>
     <string name="remove_from_playlist">Odstrani s seznama</string>
     <string name="removed_from_playlist">»%1$s« ni več na seznamu predvajanja</string>
+    <string name="playlists_changed">Seznami predvajanja za »%1$s« so spremenjeni</string>
     <string name="empty_playlist">Ni še skladb</string>
     <string name="empty_playlist_text">Odprite meni ob skladbi in izberite »Dodaj na seznam«.</string>
     <string name="import_playlist">Uvozi seznam predvajanja</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Seznama predvajanja ni bilo mogoče shraniti.</string>
     <string name="no_file_picker">V tej napravi ni aplikacije za izbiranje datotek.</string>
     <string name="no_favorites">Ni še priljubljenih</string>
-    <string name="no_favorites_text">Tapnite srce ob skladbi, da jo shranite sem.</string>
+    <string name="no_favorites_text">Odprite meni ob skladbi in izberite »Dodaj med priljubljene«.</string>
     <string name="favorite">Priljubljena: %1$s</string>
+    <string name="favorite_add">Dodaj med priljubljene</string>
+    <string name="favorite_remove">Odstrani iz priljubljenih</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bitov</string>
     <string name="search">Iskanje</string>
     <string name="search_hint">Izvajalec, album ali skladba</string>
     <string name="search_clear">Počisti iskanje</string>
@@ -172,6 +177,12 @@
         <item quantity="two">»%2$s« je zdaj na %1$d seznamih predvajanja</item>
         <item quantity="few">»%2$s« je zdaj na %1$d seznamih predvajanja</item>
         <item quantity="other">»%2$s« je zdaj na %1$d seznamih predvajanja</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">Odstranjeno z %1$d seznama predvajanja: »%2$s«</item>
+        <item quantity="two">Odstranjeno z %1$d seznamov predvajanja: »%2$s«</item>
+        <item quantity="few">Odstranjeno s %1$d seznamov predvajanja: »%2$s«</item>
+        <item quantity="other">Odstranjeno s %1$d seznamov predvajanja: »%2$s«</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d skladbe ni bilo mogoče najti</item>

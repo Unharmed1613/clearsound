@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">Excluir “%1$s”? Seus arquivos de música serão mantidos.</string>
     <string name="remove_from_playlist">Remover da playlist</string>
     <string name="removed_from_playlist">“%1$s” saiu da playlist</string>
+    <string name="playlists_changed">Playlists de “%1$s” alteradas</string>
     <string name="empty_playlist">Nenhuma faixa ainda</string>
     <string name="empty_playlist_text">Abra o menu ao lado de uma faixa e escolha “Adicionar à playlist”.</string>
     <string name="import_playlist">Importar playlist</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Não foi possível salvar a playlist.</string>
     <string name="no_file_picker">Este dispositivo não tem um app para escolher arquivos.</string>
     <string name="no_favorites">Nenhum favorito ainda</string>
-    <string name="no_favorites_text">Toque no coração ao lado de uma faixa para guardá-la aqui.</string>
+    <string name="no_favorites_text">Abra o menu ao lado de uma faixa e escolha “Adicionar aos favoritos”.</string>
     <string name="favorite">Favorito: %1$s</string>
+    <string name="favorite_add">Adicionar aos favoritos</string>
+    <string name="favorite_remove">Remover dos favoritos</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bits</string>
     <string name="search">Buscar</string>
     <string name="search_hint">Artista, álbum ou faixa</string>
     <string name="search_clear">Limpar busca</string>
@@ -166,6 +171,11 @@
         <item quantity="one">“%2$s” foi para %1$d playlist</item>
         <item quantity="many">“%2$s” foi para %1$d de playlists</item>
         <item quantity="other">“%2$s” foi para %1$d playlists</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">“%2$s” saiu de %1$d playlist</item>
+        <item quantity="many">“%2$s” saiu de %1$d de playlists</item>
+        <item quantity="other">“%2$s” saiu de %1$d playlists</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d faixa não encontrada</item>

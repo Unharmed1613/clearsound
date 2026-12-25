@@ -237,7 +237,7 @@ private fun NavController.openTab(tab: Tab) = navigate(tab.start) {
 @Composable
 private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
     val c = LocalClearColors.current
-    NavigationBar(containerColor = c.raised, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
+    NavigationBar(containerColor = c.page, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
         for (tab in Tab.entries) {
             NavigationBarItem(
                 selected = tab == current,

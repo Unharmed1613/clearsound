@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">Supprimer «\u00A0%1$s\u00A0»\u00A0? Vos fichiers de musique sont conservés.</string>
     <string name="remove_from_playlist">Retirer de la playlist</string>
     <string name="removed_from_playlist">«\u00A0%1$s\u00A0» retiré de la playlist</string>
+    <string name="playlists_changed">Playlists de «\u00A0%1$s\u00A0» modifiées</string>
     <string name="empty_playlist">Aucun titre pour l’instant</string>
     <string name="empty_playlist_text">Ouvrez le menu à côté d’un titre et choisissez «\u00A0Ajouter à une playlist\u00A0».</string>
     <string name="import_playlist">Importer une playlist</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Impossible d’enregistrer la playlist.</string>
     <string name="no_file_picker">Cet appareil n’a aucune application pour choisir des fichiers.</string>
     <string name="no_favorites">Aucun favori pour l’instant</string>
-    <string name="no_favorites_text">Touchez le cœur à côté d’un titre pour le retrouver ici.</string>
+    <string name="no_favorites_text">Ouvrez le menu à côté d’un titre et choisissez «\u00A0Ajouter aux favoris\u00A0».</string>
     <string name="favorite">Favori\u00A0: %1$s</string>
+    <string name="favorite_add">Ajouter aux favoris</string>
+    <string name="favorite_remove">Retirer des favoris</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bits</string>
     <string name="search">Rechercher</string>
     <string name="search_hint">Artiste, album ou titre</string>
     <string name="search_clear">Effacer la recherche</string>
@@ -166,6 +171,11 @@
         <item quantity="one">«\u00A0%2$s\u00A0» ajouté à %1$d playlist</item>
         <item quantity="many">«\u00A0%2$s\u00A0» ajouté à %1$d de playlists</item>
         <item quantity="other">«\u00A0%2$s\u00A0» ajouté à %1$d playlists</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">«\u00A0%2$s\u00A0» retiré de %1$d playlist</item>
+        <item quantity="many">«\u00A0%2$s\u00A0» retiré de %1$d de playlists</item>
+        <item quantity="other">«\u00A0%2$s\u00A0» retiré de %1$d playlists</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d titre introuvable</item>

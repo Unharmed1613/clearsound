@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">Eliminare “%1$s”? I tuoi file musicali vengono conservati.</string>
     <string name="remove_from_playlist">Rimuovi dalla playlist</string>
     <string name="removed_from_playlist">“%1$s” rimosso dalla playlist</string>
+    <string name="playlists_changed">Playlist di “%1$s” modificate</string>
     <string name="empty_playlist">Ancora nessun brano</string>
     <string name="empty_playlist_text">Apri il menu accanto a un brano e scegli “Aggiungi a playlist”.</string>
     <string name="import_playlist">Importa playlist</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Impossibile salvare la playlist.</string>
     <string name="no_file_picker">Su questo dispositivo non c’è un’app per scegliere i file.</string>
     <string name="no_favorites">Ancora nessun preferito</string>
-    <string name="no_favorites_text">Tocca il cuore accanto a un brano per ritrovarlo qui.</string>
+    <string name="no_favorites_text">Apri il menu accanto a un brano e scegli “Aggiungi ai preferiti”.</string>
     <string name="favorite">Preferito: %1$s</string>
+    <string name="favorite_add">Aggiungi ai preferiti</string>
+    <string name="favorite_remove">Rimuovi dai preferiti</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bit</string>
     <string name="search">Cerca</string>
     <string name="search_hint">Artista, album o brano</string>
     <string name="search_clear">Cancella ricerca</string>
@@ -166,6 +171,11 @@
         <item quantity="one">“%2$s” aggiunto a %1$d playlist</item>
         <item quantity="many">“%2$s” aggiunto a %1$d di playlist</item>
         <item quantity="other">“%2$s” aggiunto a %1$d playlist</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">“%2$s” rimosso da %1$d playlist</item>
+        <item quantity="many">“%2$s” rimosso da %1$d di playlist</item>
+        <item quantity="other">“%2$s” rimosso da %1$d playlist</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d brano non trovato</item>

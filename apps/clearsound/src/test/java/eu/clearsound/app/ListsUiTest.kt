@@ -179,9 +179,9 @@ class ListsUiTest {
     @Test fun pickerAddsOnlyOnDone() {
         openPicker()
         tap("Autofahrt")
-        rule.onNodeWithText("Add to playlist").performTouchInput { swipeDown(startY = centerY, endY = centerY + 2_000) }
+        rule.onNodeWithText("Playlists").performTouchInput { swipeDown(startY = centerY, endY = centerY + 2_000) }
         rule.waitForIdle()
-        rule.onNodeWithText("Add to playlist").assertDoesNotExist()
+        rule.onNodeWithText("Playlists").assertDoesNotExist()
         assertEquals(emptyList<String>(), library.edits)
         reopenPicker()
         rule.onNodeWithText("Autofahrt").assertIsOff()
@@ -189,17 +189,57 @@ class ListsUiTest {
         tap("Done")
         assertEquals(listOf("add [2] to [1] and []"), library.edits)
         shows("“Track 2” added to Autofahrt")
-        rule.onNodeWithText("Add to playlist").assertDoesNotExist()
+        rule.onNodeWithText("Playlists").assertDoesNotExist()
     }
 
     @Test fun pickerShowsWhereTheTrackAlreadyIs() {
         openPicker()
-        rule.onNodeWithText("Sommer").assertIsOn().assertIsNotEnabled().assert(hasStateDescription("Already in it"))
+        rule.onNodeWithText("Sommer").assertIsOn().assertIsEnabled()
         rule.onNodeWithText("Done").assertIsNotEnabled()
         tap("Autofahrt")
         rule.onNodeWithText("Done").assertIsEnabled()
         tap("Autofahrt")
         rule.onNodeWithText("Done").assertIsNotEnabled()
+    }
+
+    @Test fun pickerTakesATrackOutOfAPlaylist() {
+        openPicker()
+        tap("Sommer")
+        rule.onNodeWithText("Sommer").assertIsOff()
+        assertEquals(emptyList<String>(), library.edits)
+        tap("Done")
+        assertEquals(listOf("remove 2 from [3]"), library.edits)
+        shows("“Track 2” removed from the playlist")
+        tap("Undo")
+        assertEquals("restore 3", library.edits.last())
+    }
+
+    @Test fun pickerTakesATrackOutOfSeveralPlaylists() {
+        library.lists.value = listOf(playlist(1, "Autofahrt", 2), playlist(3, "Sommer", 2))
+        openPicker()
+        tap("Autofahrt")
+        tap("Sommer")
+        tap("Done")
+        assertEquals(listOf("remove 2 from [1, 3]"), library.edits)
+        shows("“Track 2” removed from 2 playlists")
+    }
+
+    @Test fun pickerAddsAndRemovesAtOnce() {
+        openPicker()
+        tap("Autofahrt")
+        tap("Sommer")
+        tap("Done")
+        assertEquals(listOf("add [2] to [1] and []", "remove 2 from [3]"), library.edits)
+        shows("Playlists of “Track 2” changed")
+    }
+
+    @Test fun anAlbumCanOnlyBeAdded() {
+        rule.setContent { ClearTheme { AppNavigation(player, settings) } }
+        tap("Albums")
+        tap("Debut")
+        press("More actions")
+        tap("Add to playlist…")
+        rule.onNodeWithText("Sommer").assertIsOn().assertIsNotEnabled().assert(hasStateDescription("Already in it"))
     }
 
     @Test fun newPlaylistInThePickerIsMadeOnDone() {

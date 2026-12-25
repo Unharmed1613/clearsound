@@ -44,7 +44,10 @@ import eu.clearsound.core.design.LocalClearColors
 /** Asks which playlists shall hold these tracks, together called name. */
 val LocalAddToPlaylist = staticCompositionLocalOf<(ids: List<Long>, name: String) -> Unit> { error("No playlists") }
 
-/** Nothing changes before "Done", also a new playlist is only made then. */
+/**
+ * Nothing changes before "Done", also a new playlist is only made then.
+ * A single track can also be taken out of its playlists; several together can only be added.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToPlaylistSheet(ids: List<Long>, name: String, onClose: () -> Unit) {
@@ -53,9 +56,11 @@ fun AddToPlaylistSheet(ids: List<Long>, name: String, onClose: () -> Unit) {
     val edit = LocalEditLibrary.current
     val showMessage = LocalMessages.current
     val resources = LocalContext.current.resources
+    val undo = stringResource(R.string.undo)
     val state by libraryState("playlists") { playlists }
     val holding by remember(library, ids) { library.playlistsWith(ids) }.collectAsStateWithLifecycle(null)
     var chosen by rememberSaveable { mutableStateOf(listOf<Long>()) }
+    var dropped by rememberSaveable { mutableStateOf(listOf<Long>()) }
     var newNames by rememberSaveable { mutableStateOf(listOf<String>()) }
     var naming by rememberSaveable { mutableStateOf(false) }
 
@@ -67,8 +72,10 @@ fun AddToPlaylistSheet(ids: List<Long>, name: String, onClose: () -> Unit) {
         val already = holding ?: return@ModalBottomSheet
         // Whatever has been deleted or filled elsewhere in the meantime no longer counts.
         val targets = playlists.filter { it.id in chosen && it.id !in already }
+        val single = ids.singleOrNull()
+        val leaving = playlists.filter { it.id in dropped && it.id in already }
         Row(Modifier.fillMaxWidth().padding(end = 8.dp)) {
-            Box(Modifier.weight(1f).alignByBaseline()) { SectionTitle(stringResource(R.string.add_to_playlist_title)) }
+            Box(Modifier.weight(1f).alignByBaseline()) { SectionTitle(stringResource(if (single != null) R.string.playlists else R.string.add_to_playlist_title)) }
             TextButton(
                 { naming = true }, Modifier.alignByBaseline(),
                 colors = ButtonDefaults.textButtonColors(contentColor = c.mark),
@@ -77,25 +84,41 @@ fun AddToPlaylistSheet(ids: List<Long>, name: String, onClose: () -> Unit) {
         LazyColumn(Modifier.weight(1f, fill = false)) {
             items(newNames, key = { "new/$it" }) { new -> ChoiceRow(new, checked = true) { newNames -= new } }
             items(playlists, key = { it.id }) { list ->
-                ChoiceRow(list.name, checked = list.id in chosen, already = list.id in already) {
-                    if (it) chosen += list.id else chosen -= list.id
+                if (single != null && list.id in already) {
+                    ChoiceRow(list.name, checked = list.id !in dropped) { if (it) dropped -= list.id else dropped += list.id }
+                } else {
+                    ChoiceRow(list.name, checked = list.id in chosen, already = list.id in already) {
+                        if (it) chosen += list.id else chosen -= list.id
+                    }
                 }
             }
         }
         Button(
             {
                 onClose()
-                edit { addToPlaylists(targets.map { it.id }.toSet(), newNames, ids) }
                 val names = newNames + targets.map { it.name }
-                showMessage(
-                    Message(
-                        names.singleOrNull()?.let { resources.getString(R.string.added_to_one, name, it) }
-                            ?: resources.getQuantityString(R.plurals.added_to_several, names.size, names.size, name),
-                    ),
-                )
+                edit {
+                    if (names.isNotEmpty()) addToPlaylists(targets.map { it.id }.toSet(), newNames, ids)
+                    if (single == null || leaving.isEmpty()) return@edit
+                    val removed = removeFromPlaylists(leaving.map { it.id }.toSet(), single)
+                    if (names.isEmpty()) {
+                        val text = if (leaving.size == 1) resources.getString(R.string.removed_from_playlist, name)
+                        else resources.getQuantityString(R.plurals.removed_from_several, leaving.size, leaving.size, name)
+                        showMessage(Message(text, undo) { edit { removed.forEach { restoreToPlaylist(it) } } })
+                    }
+                }
+                if (names.isNotEmpty()) {
+                    showMessage(
+                        Message(
+                            if (leaving.isNotEmpty()) resources.getString(R.string.playlists_changed, name)
+                            else names.singleOrNull()?.let { resources.getString(R.string.added_to_one, name, it) }
+                                ?: resources.getQuantityString(R.plurals.added_to_several, names.size, names.size, name),
+                        ),
+                    )
+                }
             },
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            enabled = targets.isNotEmpty() || newNames.isNotEmpty(),
+            enabled = targets.isNotEmpty() || newNames.isNotEmpty() || leaving.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = c.action, contentColor = c.onAction),
         ) { Text(stringResource(R.string.done)) }
         if (naming) {

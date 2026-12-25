@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">“%1$s” को हटाएँ? आपकी संगीत फ़ाइलें बनी रहेंगी।</string>
     <string name="remove_from_playlist">प्लेलिस्ट से निकालें</string>
     <string name="removed_from_playlist">“%1$s” को प्लेलिस्ट से निकाला गया</string>
+    <string name="playlists_changed">“%1$s” की प्लेलिस्ट बदली गईं</string>
     <string name="empty_playlist">अभी कोई गाना नहीं</string>
     <string name="empty_playlist_text">किसी गाने के पास वाला मेन्यू खोलें और “प्लेलिस्ट में जोड़ें” चुनें।</string>
     <string name="import_playlist">प्लेलिस्ट इंपोर्ट करें</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">प्लेलिस्ट सेव नहीं हो सकी।</string>
     <string name="no_file_picker">इस डिवाइस पर फ़ाइलें चुनने के लिए कोई ऐप नहीं है।</string>
     <string name="no_favorites">अभी कोई पसंदीदा नहीं</string>
-    <string name="no_favorites_text">किसी गाने को यहाँ रखने के लिए उसके पास वाले दिल पर टैप करें।</string>
+    <string name="no_favorites_text">किसी गाने के पास वाला मेन्यू खोलें और “पसंदीदा में जोड़ें” चुनें।</string>
     <string name="favorite">पसंदीदा: %1$s</string>
+    <string name="favorite_add">पसंदीदा में जोड़ें</string>
+    <string name="favorite_remove">पसंदीदा से निकालें</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s बिट</string>
     <string name="search">खोजें</string>
     <string name="search_hint">कलाकार, एल्बम या गाना</string>
     <string name="search_clear">खोज साफ़ करें</string>
@@ -160,6 +165,10 @@
     <plurals name="added_to_several">
         <item quantity="one">“%2$s” को %1$d प्लेलिस्ट में जोड़ा गया</item>
         <item quantity="other">“%2$s” को %1$d प्लेलिस्ट में जोड़ा गया</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">“%2$s” को %1$d प्लेलिस्ट से निकाला गया</item>
+        <item quantity="other">“%2$s” को %1$d प्लेलिस्ट से निकाला गया</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d गाना नहीं मिला</item>

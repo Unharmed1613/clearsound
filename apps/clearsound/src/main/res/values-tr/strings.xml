@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">“%1$s” silinsin mi? Müzik dosyalarınız korunur.</string>
     <string name="remove_from_playlist">Çalma listesinden çıkar</string>
     <string name="removed_from_playlist">“%1$s” çalma listesinden çıkarıldı</string>
+    <string name="playlists_changed">“%1$s” için çalma listeleri değiştirildi</string>
     <string name="empty_playlist">Henüz parça yok</string>
     <string name="empty_playlist_text">Bir parçanın yanındaki menüyü açıp “Çalma listesine ekle” seçeneğini seçin.</string>
     <string name="import_playlist">Çalma listesini içe aktar</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Çalma listesi kaydedilemedi.</string>
     <string name="no_file_picker">Bu cihazda dosya seçmek için bir uygulama yok.</string>
     <string name="no_favorites">Henüz favori yok</string>
-    <string name="no_favorites_text">Bir parçayı burada tutmak için yanındaki kalbe dokunun.</string>
+    <string name="no_favorites_text">Bir parçanın yanındaki menüyü açıp “Favorilere ekle” seçeneğine dokunun.</string>
     <string name="favorite">Favori: %1$s</string>
+    <string name="favorite_add">Favorilere ekle</string>
+    <string name="favorite_remove">Favorilerden çıkar</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bit</string>
     <string name="search">Ara</string>
     <string name="search_hint">Sanatçı, albüm veya parça</string>
     <string name="search_clear">Aramayı temizle</string>
@@ -160,6 +165,10 @@
     <plurals name="added_to_several">
         <item quantity="one">“%2$s” %1$d çalma listesine eklendi</item>
         <item quantity="other">“%2$s” %1$d çalma listesine eklendi</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">“%2$s” %1$d çalma listesinden çıkarıldı</item>
+        <item quantity="other">“%2$s” %1$d çalma listesinden çıkarıldı</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d parça bulunamadı</item>

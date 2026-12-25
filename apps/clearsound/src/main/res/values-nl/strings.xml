@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">‘%1$s’ verwijderen? Je muziekbestanden blijven behouden.</string>
     <string name="remove_from_playlist">Uit afspeellijst verwijderen</string>
     <string name="removed_from_playlist">‘%1$s’ uit de afspeellijst verwijderd</string>
+    <string name="playlists_changed">Afspeellijsten van ‘%1$s’ gewijzigd</string>
     <string name="empty_playlist">Nog geen nummers</string>
     <string name="empty_playlist_text">Open het menu naast een nummer en kies ‘Aan afspeellijst toevoegen’.</string>
     <string name="import_playlist">Afspeellijst importeren</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">De afspeellijst kon niet worden opgeslagen.</string>
     <string name="no_file_picker">Op dit apparaat staat geen app om bestanden te kiezen.</string>
     <string name="no_favorites">Nog geen favorieten</string>
-    <string name="no_favorites_text">Tik op het hart naast een nummer om het hier te bewaren.</string>
+    <string name="no_favorites_text">Open het menu naast een nummer en kies ‘Aan favorieten toevoegen’.</string>
     <string name="favorite">Favoriet: %1$s</string>
+    <string name="favorite_add">Aan favorieten toevoegen</string>
+    <string name="favorite_remove">Uit favorieten verwijderen</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bit</string>
     <string name="search">Zoeken</string>
     <string name="search_hint">Artiest, album of nummer</string>
     <string name="search_clear">Zoekopdracht wissen</string>
@@ -160,6 +165,10 @@
     <plurals name="added_to_several">
         <item quantity="one">‘%2$s’ toegevoegd aan %1$d afspeellijst</item>
         <item quantity="other">‘%2$s’ toegevoegd aan %1$d afspeellijsten</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">‘%2$s’ uit %1$d afspeellijst verwijderd</item>
+        <item quantity="other">‘%2$s’ uit %1$d afspeellijsten verwijderd</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d nummer niet gevonden</item>

@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">¿Eliminar «%1$s»? Tus archivos de música se conservan.</string>
     <string name="remove_from_playlist">Quitar de la lista</string>
     <string name="removed_from_playlist">«%1$s» se ha quitado de la lista de reproducción</string>
+    <string name="playlists_changed">Se han cambiado las listas de «%1$s»</string>
     <string name="empty_playlist">Aún no hay canciones</string>
     <string name="empty_playlist_text">Abre el menú junto a una canción y elige «Añadir a lista».</string>
     <string name="import_playlist">Importar lista de reproducción</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">No se ha podido guardar la lista de reproducción.</string>
     <string name="no_file_picker">Este dispositivo no tiene ninguna aplicación para elegir archivos.</string>
     <string name="no_favorites">Aún no hay favoritos</string>
-    <string name="no_favorites_text">Toca el corazón junto a una canción para guardarla aquí.</string>
+    <string name="no_favorites_text">Abre el menú junto a una canción y elige «Añadir a favoritos».</string>
     <string name="favorite">Favorito: %1$s</string>
+    <string name="favorite_add">Añadir a favoritos</string>
+    <string name="favorite_remove">Quitar de favoritos</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bits</string>
     <string name="search">Buscar</string>
     <string name="search_hint">Artista, álbum o canción</string>
     <string name="search_clear">Borrar búsqueda</string>
@@ -166,6 +171,11 @@
         <item quantity="one">«%2$s» se ha añadido a %1$d lista</item>
         <item quantity="many">«%2$s» se ha añadido a %1$d de listas</item>
         <item quantity="other">«%2$s» se ha añadido a %1$d listas</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">«%2$s» se ha quitado de %1$d lista</item>
+        <item quantity="many">«%2$s» se ha quitado de %1$d de listas</item>
+        <item quantity="other">«%2$s» se ha quitado de %1$d listas</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">%d canción no encontrada</item>

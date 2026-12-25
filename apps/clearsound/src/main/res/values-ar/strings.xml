@@ -33,6 +33,7 @@
     <string name="delete_playlist_text">هل تريد حذف «\u2068%1$s\u2069»؟ ستبقى ملفات الموسيقى لديك.</string>
     <string name="remove_from_playlist">إزالة من قائمة التشغيل</string>
     <string name="removed_from_playlist">تمت إزالة «\u2068%1$s\u2069» من قائمة التشغيل</string>
+    <string name="playlists_changed">تم تغيير قوائم التشغيل لـ «\u2068%1$s\u2069»</string>
     <string name="empty_playlist">لا توجد أغانٍ بعد</string>
     <string name="empty_playlist_text">افتح القائمة بجانب أغنية واختر «إضافة إلى قائمة تشغيل».</string>
     <string name="import_playlist">استيراد قائمة تشغيل</string>
@@ -45,8 +46,12 @@
     <string name="export_failed">تعذّر حفظ قائمة التشغيل.</string>
     <string name="no_file_picker">لا يوجد على هذا الجهاز تطبيق لاختيار الملفات.</string>
     <string name="no_favorites">لا توجد مفضلة بعد</string>
-    <string name="no_favorites_text">اضغط على القلب بجانب أغنية لتجدها هنا.</string>
+    <string name="no_favorites_text">افتح القائمة بجانب أغنية واختر «إضافة إلى المفضلة».</string>
     <string name="favorite">المفضلة: \u2068%1$s\u2069</string>
+    <string name="favorite_add">إضافة إلى المفضلة</string>
+    <string name="favorite_remove">إزالة من المفضلة</string>
+    <string name="sample_rate">\u2068%1$s\u2069 كيلوهرتز</string>
+    <string name="bit_depth">\u2068%1$s\u2069 بت</string>
     <string name="search">بحث</string>
     <string name="search_hint">فنان أو ألبوم أو أغنية</string>
     <string name="search_clear">مسح البحث</string>
@@ -185,6 +190,14 @@
         <item quantity="few">تمت إضافة «\u2068%2$s\u2069» إلى %1$d قوائم تشغيل</item>
         <item quantity="many">تمت إضافة «\u2068%2$s\u2069» إلى %1$d قائمة تشغيل</item>
         <item quantity="other">تمت إضافة «\u2068%2$s\u2069» إلى %1$d قائمة تشغيل</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="zero">تمت إزالة «\u2068%2$s\u2069» من %1$d قائمة تشغيل</item>
+        <item quantity="one">تمت إزالة «\u2068%2$s\u2069» من قائمة تشغيل واحدة</item>
+        <item quantity="two">تمت إزالة «\u2068%2$s\u2069» من قائمتي تشغيل</item>
+        <item quantity="few">تمت إزالة «\u2068%2$s\u2069» من %1$d قوائم تشغيل</item>
+        <item quantity="many">تمت إزالة «\u2068%2$s\u2069» من %1$d قائمة تشغيل</item>
+        <item quantity="other">تمت إزالة «\u2068%2$s\u2069» من %1$d قائمة تشغيل</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="zero">لم يُعثر على %d أغنية</item>

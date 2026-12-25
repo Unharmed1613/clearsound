@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">Hapus “%1$s”? File musik Anda tetap disimpan.</string>
     <string name="remove_from_playlist">Keluarkan dari playlist</string>
     <string name="removed_from_playlist">“%1$s” dikeluarkan dari playlist</string>
+    <string name="playlists_changed">Playlist untuk “%1$s” diubah</string>
     <string name="empty_playlist">Belum ada lagu</string>
     <string name="empty_playlist_text">Buka menu di samping lagu, lalu pilih “Tambahkan ke playlist”.</string>
     <string name="import_playlist">Impor playlist</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Playlist tidak dapat disimpan.</string>
     <string name="no_file_picker">Perangkat ini tidak memiliki aplikasi untuk memilih file.</string>
     <string name="no_favorites">Belum ada favorit</string>
-    <string name="no_favorites_text">Ketuk ikon hati di samping lagu untuk menyimpannya di sini.</string>
+    <string name="no_favorites_text">Buka menu di samping lagu dan pilih “Tambahkan ke favorit”.</string>
     <string name="favorite">Favorit: %1$s</string>
+    <string name="favorite_add">Tambahkan ke favorit</string>
+    <string name="favorite_remove">Keluarkan dari favorit</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bit</string>
     <string name="search">Cari</string>
     <string name="search_hint">Artis, album, atau lagu</string>
     <string name="search_clear">Hapus pencarian</string>
@@ -154,6 +159,9 @@
     </plurals>
     <plurals name="added_to_several">
         <item quantity="other">“%2$s” ditambahkan ke %1$d playlist</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="other">“%2$s” dikeluarkan dari %1$d playlist</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="other">%d lagu tidak ditemukan</item>

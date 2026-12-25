@@ -30,7 +30,10 @@ internal class RoomPlaylistEdits(
         dao.add(ids, newNames, trackIds, now())
     override suspend fun moveInPlaylist(entry: Long, after: Long?) = dao.move(entry, after)
     override suspend fun removeFromPlaylist(entry: Long): RemovedEntry? =
-        dao.remove(entry)?.run { RemovedEntry(this.entry, playlistId, position, documentId) }
+        dao.remove(entry)?.toRemoved()
+    override suspend fun removeFromPlaylists(ids: Set<Long>, trackId: Long): List<RemovedEntry> =
+        dao.removeTrack(ids, trackId).map { it.toRemoved() }
+    private fun PlaylistTrack.toRemoved() = RemovedEntry(entry, playlistId, position, documentId)
     override suspend fun restoreToPlaylist(removed: RemovedEntry) =
         dao.restore(with(removed) { PlaylistTrack(entry, playlistId, position, documentId) })
 

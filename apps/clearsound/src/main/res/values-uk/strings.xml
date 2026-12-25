@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">Видалити «%1$s»? Ваші музичні файли збережуться.</string>
     <string name="remove_from_playlist">Прибрати з плейлиста</string>
     <string name="removed_from_playlist">«%1$s» більше не в плейлисті</string>
+    <string name="playlists_changed">Плейлисти змінено: «%1$s»</string>
     <string name="empty_playlist">Треків ще немає</string>
     <string name="empty_playlist_text">Відкрийте меню поруч із треком і виберіть «Додати до плейлиста».</string>
     <string name="import_playlist">Імпортувати плейлист</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">Не вдалося зберегти плейлист.</string>
     <string name="no_file_picker">На цьому пристрої немає застосунку для вибору файлів.</string>
     <string name="no_favorites">У вибраному ще порожньо</string>
-    <string name="no_favorites_text">Торкніться серця поруч із треком, і він з’явиться тут.</string>
+    <string name="no_favorites_text">Відкрийте меню поруч із треком і виберіть «Додати до вибраного».</string>
     <string name="favorite">Вибране: %1$s</string>
+    <string name="favorite_add">Додати до вибраного</string>
+    <string name="favorite_remove">Прибрати з вибраного</string>
+    <string name="sample_rate">%1$s кГц</string>
+    <string name="bit_depth">%1$s біт</string>
     <string name="search">Пошук</string>
     <string name="search_hint">Виконавець, альбом або трек</string>
     <string name="search_clear">Очистити пошук</string>
@@ -172,6 +177,12 @@
         <item quantity="few">«%2$s» тепер у %1$d плейлистах</item>
         <item quantity="many">«%2$s» тепер у %1$d плейлистах</item>
         <item quantity="other">«%2$s» тепер у %1$d плейлиста</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="one">Прибрано з %1$d плейлиста: «%2$s»</item>
+        <item quantity="few">Прибрано з %1$d плейлистів: «%2$s»</item>
+        <item quantity="many">Прибрано з %1$d плейлистів: «%2$s»</item>
+        <item quantity="other">Прибрано з %1$d плейлиста: «%2$s»</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="one">Не знайдено %d трек</item>

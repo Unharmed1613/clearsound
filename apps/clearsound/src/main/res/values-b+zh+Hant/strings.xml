@@ -32,6 +32,7 @@
     <string name="delete_playlist_text">要刪除「%1$s」嗎？您的音樂檔案會保留。</string>
     <string name="remove_from_playlist">從播放清單移除</string>
     <string name="removed_from_playlist">已從播放清單移除「%1$s」</string>
+    <string name="playlists_changed">已變更「%1$s」所在的播放清單</string>
     <string name="empty_playlist">還沒有歌曲</string>
     <string name="empty_playlist_text">開啟歌曲旁的選單，然後選擇「加到播放清單」。</string>
     <string name="import_playlist">匯入播放清單</string>
@@ -44,8 +45,12 @@
     <string name="export_failed">無法儲存播放清單。</string>
     <string name="no_file_picker">此裝置沒有可選擇檔案的應用程式。</string>
     <string name="no_favorites">還沒有收藏</string>
-    <string name="no_favorites_text">輕觸歌曲旁的愛心，即可收藏到這裡。</string>
+    <string name="no_favorites_text">開啟歌曲旁的選單，選擇「加到收藏」。</string>
     <string name="favorite">收藏：%1$s</string>
+    <string name="favorite_add">加到收藏</string>
+    <string name="favorite_remove">從收藏移除</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s 位元</string>
     <string name="search">搜尋</string>
     <string name="search_hint">藝人、專輯或歌曲</string>
     <string name="search_clear">清除搜尋</string>
@@ -154,6 +159,9 @@
     </plurals>
     <plurals name="added_to_several">
         <item quantity="other">已將「%2$s」加到 %1$d 個播放清單</item>
+    </plurals>
+    <plurals name="removed_from_several">
+        <item quantity="other">已從 %1$d 個播放清單移除「%2$s」</item>
     </plurals>
     <plurals name="tracks_missing">
         <item quantity="other">找不到 %d 首歌曲</item>

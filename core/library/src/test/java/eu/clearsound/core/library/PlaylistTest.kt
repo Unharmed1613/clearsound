@@ -146,6 +146,19 @@ class PlaylistTest {
         assertEquals("a b", titles(list))
     }
 
+    @Test fun aTrackLeavesSeveralPlaylistsAndComesBack() = runTest {
+        val (a, b) = add("a", "b")
+        val twice = edits.createPlaylist("P")
+        db.playlists().insertTracks(listOf("a", "b", "a").mapIndexed { i, name -> PlaylistTrack(0, twice, i, "p:M/$name.mp3") })
+        val once = playlist("Q", listOf(b, a))
+        val kept = playlist("R", listOf(a))
+        val removed = edits.removeFromPlaylists(setOf(twice, once), a)
+        assertEquals(listOf("b", "b", "a"), listOf(twice, once, kept).map { titles(it) })
+        assertEquals(setOf(kept), views.playlistsWith(listOf(a)).first())
+        removed.forEach { edits.restoreToPlaylist(it) }
+        assertEquals(listOf("a b a", "b a", "a"), listOf(twice, once, kept).map { titles(it) })
+    }
+
     @Test fun coversAreTheFirstDifferentAlbums() = runTest {
         val x = add("1", "2", album = "X")
         val list = playlist("P", x + add("3", album = "Y") + add("4", album = "Z"))
