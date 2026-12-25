@@ -42,6 +42,10 @@ data class Track(
     val year: Int?,
     val genre: String?,
     val durationMs: Long,
+    /** In Hertz. */
+    val sampleRate: Int? = null,
+    /** Only for formats that have one. */
+    val bitsPerSample: Int? = null,
 )
 
 @Entity(tableName = "artist", indices = [Index("nameKey", unique = true)])

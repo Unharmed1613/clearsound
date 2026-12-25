@@ -6,11 +6,15 @@ Stand 25.12.2026, noch nicht freigegeben. Begriffe nach [GLOSSARY.md](../../../G
 
 ## Worum es geht
 
-Ganz links kommt ein neuer Reiter mit Vorschlägen für Interpreten, Alben, Playlists und Titel, passend zum eigenen Hören (T). Er heißt „Start“ und ist die erste Ansicht nach dem Öffnen (V).
+Ganz links kommt ein neuer Reiter mit Vorschlägen für Interpreten, Alben, Playlists und Titel, passend zum eigenen Hören (T). Er heißt „Bibliothek“ (T) und ist die erste Ansicht nach dem Öffnen (V).
+
+Ganz oben stehen Knöpfe zu allem, was es in der Bibliothek gibt (T): **Interpreten, Alben, Titel, Genres, Ordner, Listen**, zwei nebeneinander (V). Weitere können dazukommen. Darunter folgen die Vorschläge.
+
+- „Titel“ (alle Titel der Bibliothek) und „Genres“ gibt es noch nicht als Ansicht. Ein Knopf erscheint erst, wenn es sie gibt (V).
 
 ## Was man sieht (V)
 
-Von oben nach unten, jede Zeile seitlich wischbar. Eine Zeile mit weniger als 3 Einträgen fehlt, außer „Weiterhören“.
+Unter den Knöpfen von oben nach unten, jede Zeile seitlich wischbar. Eine Zeile mit weniger als 3 Einträgen fehlt, außer „Weiterhören“.
 
 | Zeile | Inhalt | Regel |
 |---|---|---|
@@ -50,6 +54,8 @@ Die Vorschläge ändern sich nicht, während man hinschaut, sondern beim nächst
 - **Feste Regeln auf dem Handy (V):** nachvollziehbar, ohne Netz, auch bei kleiner Bibliothek brauchbar.
 - **Vorschläge von ListenBrainz oder Last.fm:** kennen auch fremde Musik, brauchen aber ein Konto und schicken den Hörverlauf ins Netz. Passt nicht zu „ohne Konto“.
 
-## Fünf Reiter
+## Leiste unten
 
-Start, Interpreten, Alben, Ordner, Listen. Mehr als fünf sieht Android nicht vor. „Interpreten“ wird dadurch noch schmaler und schrumpft bei großer Schrift stärker (V: hinnehmen und auf Timos Handy prüfen).
+Vier Reiter: **Bibliothek, Interpreten, Alben, Listen** (T). „Ordner“ fällt aus der Leiste und ist nur noch ein Knopf auf der Startseite (T).
+
+Fünf wären möglich, mehr sieht Android nicht vor. Vier sind besser (V): „Interpreten“ ist schon heute breit, und in anderen Sprachen und bei großer Schrift werden die Namen noch länger. Drei würden Interpreten oder Alben einen Tipp weiter weg legen, ohne dass etwas gewonnen ist. Genres bleiben deshalb ein Knopf auf der Startseite.

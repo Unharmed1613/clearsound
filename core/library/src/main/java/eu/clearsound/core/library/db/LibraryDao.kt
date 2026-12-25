@@ -97,6 +97,8 @@ abstract class LibraryDao {
                 year = write.year,
                 genre = write.genre,
                 durationMs = write.durationMs,
+                sampleRate = write.sampleRate,
+                bitsPerSample = write.bitsPerSample,
             )
             val trackId = if (before == null) insertTrack(track) else before.id.also { updateTrack(track) }
             if (before == null) takeOverLostFile(track)

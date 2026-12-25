@@ -13,6 +13,10 @@ data class RawTags(
     val year: Int?,
     val genre: String?,
     val durationMs: Long,
+    /** In Hertz. */
+    val sampleRate: Int? = null,
+    /** Only for formats that have one: FLAC and WAV. */
+    val bitsPerSample: Int? = null,
 )
 
 interface TagReader {

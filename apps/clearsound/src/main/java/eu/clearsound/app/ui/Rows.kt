@@ -43,11 +43,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
 import eu.clearsound.app.lists.LocalAddToPlaylist
@@ -91,6 +93,7 @@ fun ListRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     endPadding: Dp = 20.dp,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     val c = LocalClearColors.current
     val playingNow = stringResource(R.string.playing_now)
@@ -107,7 +110,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.heading, fontWeight = if (playing) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = titleStyle, color = c.heading, fontWeight = if (playing) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrEmpty()) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.body, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
@@ -153,11 +156,12 @@ fun ArtistListRow(artist: ArtistRow, onClick: () -> Unit) =
     ListRow(artist.displayName(), subtitle = artist.albumSummary(), onClick = onClick)
 
 @Composable
-fun AlbumListRow(album: AlbumRow, showArtist: Boolean, onClick: () -> Unit) {
+fun AlbumListRow(album: AlbumRow, showArtist: Boolean, large: Boolean = false, onClick: () -> Unit) {
     val details = listOfNotNull(album.displayArtist().takeIf { showArtist }, album.year?.toString())
     ListRow(
         album.displayTitle(), subtitle = details.joinToString(" · "), onClick = onClick,
-        leading = { Cover(album.cover, Modifier.size(56.dp)) },
+        leading = { Cover(album.cover, Modifier.size(if (large) 112.dp else 56.dp)) },
+        titleStyle = MaterialTheme.typography.bodyLarge.let { if (large) it.copy(fontSize = 18.sp) else it },
     )
 }
 
@@ -179,23 +183,29 @@ fun MenuEntries(entries: List<MenuEntry>, onClose: () -> Unit) = entries.forEach
     )
 }
 
+/** Queues the tracks called [name] and says so. */
+@Composable
+fun playNextAction(ids: List<Long>, name: String): () -> Unit {
+    val player = LocalPlayer.current
+    val showMessage = LocalMessages.current
+    val openList = LocalOpenQueue.current
+    val message = stringResource(R.string.queued_message, name)
+    val openLabel = stringResource(R.string.open_list)
+    return {
+        player.playNext(ids)
+        showMessage(Message(message, openLabel, openList))
+    }
+}
+
 /** The button with three dots and its menu, for a track or a whole list called [name]. [extra] comes last. */
 @Composable
 fun TrackMenu(
     label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit, extra: List<MenuEntry> = emptyList(),
 ) {
     val c = LocalClearColors.current
-    val player = LocalPlayer.current
-    val showMessage = LocalMessages.current
-    val openList = LocalOpenQueue.current
     val addToPlaylist = LocalAddToPlaylist.current
-    val message = stringResource(R.string.queued_message, name)
-    val openLabel = stringResource(R.string.open_list)
     val forTracks = listOf(
-        MenuEntry(stringResource(R.string.play_next)) {
-            player.playNext(ids)
-            showMessage(Message(message, openLabel, openList))
-        },
+        MenuEntry(stringResource(R.string.play_next), playNextAction(ids, name)),
         MenuEntry(stringResource(R.string.add_to_playlist)) { addToPlaylist(ids, name) },
     )
     Box {
@@ -211,7 +221,7 @@ fun TrackMenu(
 /** [playing] marks the current title, for eyes and for TalkBack. A long press opens the same menu as its button. */
 @Composable
 fun TrackListRow(
-    track: TrackRow, subtitle: String, playing: Boolean, number: Int? = null, extra: List<MenuEntry> = emptyList(), onClick: () -> Unit,
+    track: TrackRow, subtitle: String, playing: Boolean, extra: List<MenuEntry> = emptyList(), onClick: () -> Unit,
 ) {
     val c = LocalClearColors.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -223,7 +233,6 @@ fun TrackListRow(
         onClick = onClick,
         onLongClick = { menuOpen = true },
         playing = playing,
-        leading = number?.let { { Text("$it", style = MaterialTheme.typography.bodyMedium, color = c.body) } },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!below && duration.isNotEmpty()) Text(duration, style = MaterialTheme.typography.bodyMedium, color = c.body)

@@ -9,7 +9,7 @@ import androidx.room.RoomDatabase
         MusicFolder::class, Track::class, Artist::class, Album::class, TrackArtist::class, AlbumArtist::class,
         Favorite::class, Playlist::class, PlaylistTrack::class, LostFile::class,
     ],
-    version = 3,
+    version = 4,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class LibraryDatabase : RoomDatabase() {

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +29,6 @@ import eu.clearsound.app.ui.ListHeader
 import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.PlayButtons
 import eu.clearsound.app.ui.SectionTitle
-import eu.clearsound.app.ui.TrackListRow
 import eu.clearsound.app.ui.TrackMenu
 import eu.clearsound.app.ui.displayArtist
 import eu.clearsound.app.ui.displayTitle
@@ -61,10 +62,18 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
                 val album = detail.album
-                val year = album.year?.let { " · $it" }.orEmpty()
+                val facts = detail.facts()
                 ListHeader(
                     album.displayTitle(),
-                    { ArtistLinks(album.displayArtist(), detail.artists, onArtist, after = year, textAlign = TextAlign.Center) },
+                    {
+                        ArtistLinks(album.displayArtist(), detail.artists, onArtist, textAlign = TextAlign.Center)
+                        if (facts.isNotEmpty()) {
+                            Text(
+                                facts, style = MaterialTheme.typography.bodyMedium, color = LocalClearColors.current.body,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    },
                 ) { Cover(album.cover, it) }
             }
             item { PlayButtons(detail.tracks.map { it.id }, origin) }
@@ -76,8 +85,8 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
                     // The artists of the album are linked above.
                     val guests = detail.trackArtists[track.id].orEmpty() - detail.artists.toSet()
                     val toGuests = guests.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } }
-                    TrackListRow(
-                        track, artists.takeIf { it != detail.album.artist }.orEmpty(), track.id == current, track.trackNumber, toGuests,
+                    AlbumTrackRow(
+                        track, artists.takeIf { it != detail.album.artist }.orEmpty(), track.id == current, toGuests,
                     ) {
                         player.play(playRequest(PlayFrom.LIST, detail.tracks, track.id, origin))
                     }

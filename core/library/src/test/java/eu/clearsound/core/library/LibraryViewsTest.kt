@@ -38,10 +38,12 @@ class LibraryViewsTest {
     private suspend fun add(
         path: String, artist: String? = "A", album: String? = "X", albumArtist: String? = null,
         title: String? = path.substringAfterLast('/').substringBeforeLast('.'), disc: Int? = null, number: Int? = null,
+        genre: String? = null, sampleRate: Int? = null, bits: Int? = null,
     ) {
         val file = SourceFile("p:M/$path", "u", parentOf("p:M/$path")!!, path.substringAfterLast('/'), 1, 1)
         val tags = rawTags(title, listOfNotNull(artist), albumArtists = listOfNotNull(albumArtist), album = album)
-        db.dao().writeTracks(listOf(TrackWrite.of(folderId, file, tags.copy(discNumber = disc, trackNumber = number), 1)))
+        val all = tags.copy(discNumber = disc, trackNumber = number, genre = genre, sampleRate = sampleRate, bitsPerSample = bits)
+        db.dao().writeTracks(listOf(TrackWrite.of(folderId, file, all, 1)))
     }
 
     private suspend fun artist(name: String?) = views.artists.first().single { it.name == name }
@@ -66,6 +68,30 @@ class LibraryViewsTest {
         assertEquals(listOf(a), detail.artists)
         assertEquals(mapOf(detail.tracks.single().id to listOf(a, b)), detail.trackArtists)
         assertEquals(listOf(a, b), views.artistsOfTrack(detail.tracks.single().id).first())
+    }
+
+    private suspend fun onlyAlbum() = views.album(views.albums.first().single().id).first()!!
+
+    @Test fun albumHasTheGenreOfMostTracks() = runTest {
+        add("1.mp3", genre = "Live")
+        add("2.mp3", genre = "Pop")
+        add("3.mp3", genre = "Pop")
+        add("4.mp3")
+        assertEquals("Pop", onlyAlbum().genre)
+    }
+
+    @Test fun albumTellsHowGoodItSounds() = runTest {
+        add("1.flac", sampleRate = 44_100, bits = 16)
+        assertEquals(AudioQuality(44_100..44_100, 16..16), onlyAlbum().quality)
+        add("2.flac", sampleRate = 96_000, bits = 24)
+        assertEquals(AudioQuality(44_100..96_000, 16..24), onlyAlbum().quality)
+        add("3.mp3", sampleRate = 48_000)
+        assertEquals(AudioQuality(44_100..96_000, null), onlyAlbum().quality)
+    }
+
+    @Test fun albumWithoutTheseTagsHasNeither() = runTest {
+        add("1.mp3")
+        assertEquals(null to null, onlyAlbum().let { it.genre to it.quality })
     }
 
     @Test fun albumWithoutAlbumArtistTagLeadsToItsOnlyArtist() = runTest {

@@ -39,7 +39,7 @@ fun ArtistScreen(id: Long, onAlbum: (Long) -> Unit, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             if (detail.albums.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.tab_albums)) }
-                items(detail.albums, key = { "a${it.id}" }) { AlbumListRow(it, showArtist = false) { onAlbum(it.id) } }
+                items(detail.albums, key = { "a${it.id}" }) { AlbumListRow(it, showArtist = false, large = true) { onAlbum(it.id) } }
             }
             if (detail.alsoOn.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.also_on)) }

@@ -23,7 +23,7 @@ class TagLibReaderTest {
         return Uri.fromFile(file).toString()
     }
 
-    private fun checkTwoArtists(name: String) {
+    private fun checkTwoArtists(name: String, sampleRate: Int, bits: Int? = null) {
         val uri = asset(name)
         val tags = requireNotNull(reader.read(uri))
         assertEquals("Größe", tags.title)
@@ -35,14 +35,16 @@ class TagLibReaderTest {
         assertEquals(2019, tags.year)
         assertEquals("Pop", tags.genre)
         assertTrue("duration ${tags.durationMs}", tags.durationMs in 900..1200)
+        assertEquals(sampleRate, tags.sampleRate)
+        assertEquals(bits, tags.bitsPerSample)
         assertNotNull(reader.readCover(uri))
     }
 
-    @Test fun mp3() = checkTwoArtists("two-artists.mp3")
-    @Test fun flac() = checkTwoArtists("two-artists.flac")
-    @Test fun ogg() = checkTwoArtists("two-artists.ogg")
-    @Test fun opus() = checkTwoArtists("two-artists.opus")
-    @Test fun m4a() = checkTwoArtists("two-artists.m4a")
+    @Test fun mp3() = checkTwoArtists("two-artists.mp3", 44_100)
+    @Test fun flac() = checkTwoArtists("two-artists.flac", 44_100, bits = 16)
+    @Test fun ogg() = checkTwoArtists("two-artists.ogg", 44_100)
+    @Test fun opus() = checkTwoArtists("two-artists.opus", 48_000)
+    @Test fun m4a() = checkTwoArtists("two-artists.m4a", 44_100)
 
     @Test fun untaggedFilesHaveADurationAndNoCover() {
         for (name in listOf("no-tags.wav", "no-tags.aac")) {
@@ -51,6 +53,7 @@ class TagLibReaderTest {
             assertNull(name, tags.title)
             assertTrue(name, tags.artists.isEmpty())
             assertTrue("$name ${tags.durationMs}", tags.durationMs in 800..1300)
+            assertEquals(name, 16.takeIf { name.endsWith("wav") }, tags.bitsPerSample)
             assertNull(name, reader.readCover(uri))
         }
     }

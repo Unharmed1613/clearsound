@@ -83,7 +83,8 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onClose: () -> Un
         remember { library.artistsOfTrack(current.id) }.collectAsStateWithLifecycle(emptyList()).value
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(current, artists, state.sleepTimer, onArtist, onClose) { showSleep = true }
+        Header(current, artists, onArtist, onClose)
+        val onSleep = { showSleep = true }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val scroll = rememberScrollState()
             // Without anything to scroll, a pull belongs to the sheet.
@@ -91,12 +92,12 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onClose: () -> Un
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
                     NowPlayingCover(current, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
-                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist) }
+                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist, onSleep) }
                 }
             } else {
                 val room = constraints.maxHeight
                 CoverAbove(room, scrolling.padding(horizontal = 24.dp), { NowPlayingCover(current, Modifier.fillMaxSize()) }) {
-                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist) }
+                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist, onSleep) }
                 }
             }
         }
@@ -122,27 +123,17 @@ private fun CoverAbove(room: Int, modifier: Modifier, cover: @Composable () -> U
 }
 
 @Composable
-private fun Header(
-    current: NowPlaying, artists: List<ArtistLink>, sleepTimer: SleepTimer,
-    onArtist: (Long) -> Unit, onClose: () -> Unit, onSleep: () -> Unit,
-) {
+private fun Header(current: NowPlaying, artists: List<ArtistLink>, onArtist: (Long) -> Unit, onClose: () -> Unit) {
     val c = LocalClearColors.current
     var menuOpen by remember { mutableStateOf(false) }
-    val colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClose, colors = colors) {
+        IconButton(onClose, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
             Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.close_player), Modifier.size(32.dp))
         }
         Text(
             current.album, Modifier.weight(1f), color = c.body, style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        ModeButton(
-            Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), sleepTimer != SleepTimer.Off, sleepText(sleepTimer), onSleep,
-        )
-        IconButton(LocalOpenQueue.current, colors = colors) {
-            Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list))
-        }
         TrackMenu(
             stringResource(R.string.more_actions_for, current.title), listOf(current.id), current.title, menuOpen, { menuOpen = it },
             extra = artists.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } },
@@ -151,7 +142,9 @@ private fun Header(
 }
 
 @Composable
-private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit) {
+private fun Controls(
+    current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit, onSleep: () -> Unit,
+) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     val addToPlaylist = LocalAddToPlaylist.current
@@ -199,6 +192,15 @@ private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: Play
             ),
             player::cycleRepeat,
         )
+    }
+    // The list is right below repeat.
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        ModeButton(
+            Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), state.sleepTimer != SleepTimer.Off, sleepText(state.sleepTimer), onSleep,
+        )
+        IconButton(LocalOpenQueue.current, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
+            Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list))
+        }
     }
 }
 
