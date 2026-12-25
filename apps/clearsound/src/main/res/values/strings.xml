@@ -71,6 +71,10 @@
     <string name="queued_message">“%1$s” added to the queue</string>
     <string name="go_to_artist">Go to %1$s</string>
     <string name="open_artist">open artist page</string>
+    <string name="view">View</string>
+    <string name="view_large">Large tiles</string>
+    <string name="view_small">Small tiles</string>
+    <string name="view_list">List</string>
     <string name="sort">Sort</string>
     <string name="sort_name">Name</string>
     <string name="sort_album_count">Number of albums</string>

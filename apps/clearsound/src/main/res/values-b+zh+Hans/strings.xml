@@ -70,6 +70,10 @@
     <string name="queued_message">已将“%1$s”加入队列</string>
     <string name="go_to_artist">前往 %1$s</string>
     <string name="open_artist">打开艺人页面</string>
+    <string name="view">视图</string>
+    <string name="view_large">大图块</string>
+    <string name="view_small">小图块</string>
+    <string name="view_list">列表</string>
     <string name="sort">排序</string>
     <string name="sort_name">名称</string>
     <string name="sort_album_count">专辑数量</string>

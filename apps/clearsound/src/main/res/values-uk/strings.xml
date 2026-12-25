@@ -70,6 +70,10 @@
     <string name="queued_message">«%1$s» тепер у черзі</string>
     <string name="go_to_artist">Перейти до: %1$s</string>
     <string name="open_artist">відкрити сторінку виконавця</string>
+    <string name="view">Вигляд</string>
+    <string name="view_large">Велика плитка</string>
+    <string name="view_small">Мала плитка</string>
+    <string name="view_list">Список</string>
     <string name="sort">Сортувати</string>
     <string name="sort_name">Ім’я</string>
     <string name="sort_album_count">Кількість альбомів</string>

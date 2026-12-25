@@ -70,6 +70,10 @@
     <string name="queued_message">‘%1$s’ toegevoegd aan de wachtrij</string>
     <string name="go_to_artist">Naar %1$s</string>
     <string name="open_artist">artiestpagina openen</string>
+    <string name="view">Weergave</string>
+    <string name="view_large">Grote tegels</string>
+    <string name="view_small">Kleine tegels</string>
+    <string name="view_list">Lijst</string>
     <string name="sort">Sorteren</string>
     <string name="sort_name">Naam</string>
     <string name="sort_album_count">Aantal albums</string>

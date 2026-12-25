@@ -70,6 +70,10 @@
     <string name="queued_message">“%1$s” को कतार में जोड़ा गया</string>
     <string name="go_to_artist">%1$s पर जाएँ</string>
     <string name="open_artist">कलाकार का पेज खोलें</string>
+    <string name="view">दृश्य</string>
+    <string name="view_large">बड़ी टाइलें</string>
+    <string name="view_small">छोटी टाइलें</string>
+    <string name="view_list">सूची</string>
     <string name="sort">क्रम से लगाएँ</string>
     <string name="sort_name">नाम</string>
     <string name="sort_album_count">एल्बमों की संख्या</string>

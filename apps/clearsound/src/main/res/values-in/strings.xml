@@ -70,6 +70,10 @@
     <string name="queued_message">“%1$s” ditambahkan ke antrean</string>
     <string name="go_to_artist">Buka %1$s</string>
     <string name="open_artist">buka halaman artis</string>
+    <string name="view">Tampilan</string>
+    <string name="view_large">Petak besar</string>
+    <string name="view_small">Petak kecil</string>
+    <string name="view_list">Daftar</string>
     <string name="sort">Urutkan</string>
     <string name="sort_name">Nama</string>
     <string name="sort_album_count">Jumlah album</string>

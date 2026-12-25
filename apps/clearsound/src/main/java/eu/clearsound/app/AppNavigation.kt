@@ -69,6 +69,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import eu.clearsound.app.albums.AlbumScreen
+import eu.clearsound.app.albums.AlbumViewButton
 import eu.clearsound.app.albums.AlbumsTab
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
@@ -194,7 +195,7 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
         fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
 
         composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
-        composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
+        composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
         composable(Tab.FOLDERS.route, listOf(navArgument("path") { nullable = true; defaultValue = null })) {
             val path = it.arguments?.getString("path")
             TabScreen(nav, path?.let(::folderName), if (path != null) it.onBack() else null) {
