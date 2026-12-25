@@ -31,7 +31,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
@@ -61,9 +60,13 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading, disabledContentColor = c.body.copy(alpha = 0.38f))
-            IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
-            IconButton(player::next, enabled = state.hasNext, colors = colors) {
-                Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(28.dp))
+            LeftToRight {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
+                    IconButton(player::next, enabled = state.hasNext, colors = colors) {
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(28.dp))
+                    }
+                }
             }
         }
     }
@@ -79,8 +82,7 @@ private fun ProgressLine(current: NowPlaying) {
         Modifier.fillMaxWidth().height(2.dp).background(c.tint).drawBehind {
             if (duration == null || duration <= 0) return@drawBehind
             val done = size.width * (position.value.toFloat() / duration).coerceIn(0f, 1f)
-            val start = if (layoutDirection == LayoutDirection.Rtl) size.width - done else 0f
-            drawRect(c.mark, Offset(start, 0f), Size(done, size.height))
+            drawRect(c.mark, Offset.Zero, Size(done, size.height))
         },
     )
 }

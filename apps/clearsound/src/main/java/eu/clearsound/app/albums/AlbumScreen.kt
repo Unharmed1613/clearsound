@@ -61,7 +61,7 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
                 val album = detail.album
-                val year = album.year?.let { " · $it" }.orEmpty()
+                val year = album.year?.let { " · %d".format(it) }.orEmpty()
                 ListHeader(
                     album.displayTitle(),
                     { ArtistLinks(album.displayArtist(), detail.artists, onArtist, after = year, textAlign = TextAlign.Center) },

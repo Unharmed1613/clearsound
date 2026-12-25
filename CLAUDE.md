@@ -41,4 +41,6 @@ A module is created when it gets code, not ahead of time. Domain terms: [GLOSSAR
 - Lyrics only from files on the device, never online.
 - Android Auto stays off until after the MVP: no `automotive_app_desc.xml` (ADR 0002).
 - Not built: widget, tag editing, Chromecast/DLNA, online lyrics.
-- Every string in English (`values`) and German (`values-de`).
+- clearsound: every string in English (`values`), German and the 15 other languages (`values-*`). Lint and `TranslationsTest` fail if a text or a placeholder is missing. Terms and form of address as in clearnotes (`docs/i18n.md` there). clearpods and clearbooks: English and German.
+- Never decline or add a suffix to a placeholder. In Arabic every name (`%1$s`) stands between `\u2068` and `\u2069`.
+- Seek bar and playback buttons stay left to right in every language (`LeftToRight`).
