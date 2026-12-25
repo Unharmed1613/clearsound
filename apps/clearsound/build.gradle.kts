@@ -1,6 +1,13 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Machine-specific settings: SDK path, where the signing key lives.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -14,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
     }
 
     signingConfigs {
@@ -23,6 +30,27 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        // App signing key, shared by the Play bundle and a later website APK; Google Play gets a copy.
+        // Key and password are kept outside the repo: appSigning.keystoreProperties in local.properties
+        // names the file with storeFile (relative to that file), passwords and alias.
+        // Without that entry release builds are left unsigned; if the file is missing, too, but with a warning.
+        val releaseProps = localProperties.getProperty("appSigning.keystoreProperties")?.let { file(it) }
+        if (releaseProps != null && releaseProps.exists()) {
+            val p = Properties()
+            releaseProps.inputStream().use { p.load(it) }
+            create("release") {
+                storeFile = releaseProps.resolveSibling(p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        } else if (releaseProps != null) {
+            logger.warn(
+                "WARNING: release builds are not signed, because the file named by appSigning.keystoreProperties " +
+                    "in local.properties does not exist: $releaseProps\n" +
+                    "Write the path with / instead of \\, which is lost in a properties file.",
+            )
         }
     }
 
@@ -33,9 +61,18 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+        // Release code under its own package id, to try the shrunk app next to the debug and store versions.
+        create("trial") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".trial"
+            versionNameSuffix = "-trial"
+            matchingFallbacks += "release"
         }
     }
 

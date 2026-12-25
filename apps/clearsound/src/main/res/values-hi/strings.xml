@@ -140,6 +140,7 @@
     <string name="info_version">वर्शन %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen. सोर्स कोड सार्वजनिक है, लेकिन ओपन सोर्स नहीं है।</string>
     <string name="info_privacy">कोई विज्ञापन नहीं, कोई खाता नहीं। यह वर्शन इंटरनेट से कनेक्ट नहीं होता।</string>
+    <string name="privacy_policy">निजता नीति</string>
     <string name="info_licenses">इस्तेमाल की गई लाइब्रेरी</string>
     <string name="info_source">सोर्स कोड: %1$s</string>
     <plurals name="albums_count">

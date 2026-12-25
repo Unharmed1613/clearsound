@@ -140,6 +140,7 @@
     <string name="info_version">Sürüm %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen. Kaynak kodu herkese açıktır, ancak açık kaynak lisanslı değildir.</string>
     <string name="info_privacy">Reklam yok, hesap yok. Bu sürüm internete bağlanmaz.</string>
+    <string name="privacy_policy">Gizlilik politikası</string>
     <string name="info_licenses">Kullanılan kitaplıklar</string>
     <string name="info_source">Kaynak kodu: %1$s</string>
     <plurals name="albums_count">

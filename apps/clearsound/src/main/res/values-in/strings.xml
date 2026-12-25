@@ -140,6 +140,7 @@
     <string name="info_version">Versi %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen. Kode sumbernya terbuka untuk dilihat, tetapi bukan open source.</string>
     <string name="info_privacy">Tanpa iklan, tanpa akun. Versi ini tidak terhubung ke internet.</string>
+    <string name="privacy_policy">Kebijakan privasi</string>
     <string name="info_licenses">Pustaka yang digunakan</string>
     <string name="info_source">Kode sumber: %1$s</string>
     <plurals name="albums_count">

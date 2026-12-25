@@ -22,6 +22,8 @@ Test music: `python tools/make-test-music.py <folder>` generates a small library
 
 Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install and test in the emulator `emulator-5582` (always `adb -s emulator-5582`), with freely licensed test music only, never bought files.
 
+Release: `:apps:clearsound:bundleRelease` signs with the key named by `appSigning.keystoreProperties` in the git-ignored `local.properties`; without that entry the bundle is unsigned. `:apps:clearsound:assembleTrial` builds the shrunk release code as `eu.clearsound.app.trial`, to try it next to the debug and store versions.
+
 ## Layout
 
 - `apps/clearsound`: the clearsound app (`eu.clearsound.app`).

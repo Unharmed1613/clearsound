@@ -140,6 +140,7 @@
     <string name="info_version">Версія %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen. Вихідний код відкритий для перегляду, але це не open source.</string>
     <string name="info_privacy">Без реклами й без облікового запису. Ця версія не під’єднується до інтернету.</string>
+    <string name="privacy_policy">Політика конфіденційності</string>
     <string name="info_licenses">Використані бібліотеки</string>
     <string name="info_source">Вихідний код: %1$s</string>
     <plurals name="albums_count">

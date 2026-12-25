@@ -593,6 +593,7 @@ class PlaybackServiceTest {
         waitUntil { service.exo.mediaItemCount == 2 }
         connect(service).tap(1, 2)
         waitUntil { service.exo.ids() == listOf(1, 5, 6, 2) }
+        waitUntil { kept()?.ids == listOf(1L, 5L, 6L, 2L) } // or it may be written after clear()
         // The same if the tap is faster than the saved list.
         restart()
         store.clear()

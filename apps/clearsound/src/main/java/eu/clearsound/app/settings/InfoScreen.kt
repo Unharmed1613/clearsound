@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.BuildConfig
@@ -44,9 +45,13 @@ private val USED_LIBRARIES = listOf(
     UsedLibrary("Okio", APACHE, "apache-2.0.txt", "https://github.com/square/okio"),
 )
 
+/** Google Play requires the link inside the app, too. */
+internal const val PRIVACY_POLICY = "https://clearapps.eu/clearsound/privacy.html"
+
 @Composable
 fun InfoScreen(onLicense: (String) -> Unit, onBack: () -> Unit) {
     val c = LocalClearColors.current
+    val browser = LocalUriHandler.current
     Scaffold(containerColor = c.page, topBar = { ClearTopBar(stringResource(R.string.info), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
@@ -56,6 +61,13 @@ fun InfoScreen(onLicense: (String) -> Unit, onBack: () -> Unit) {
                 Text(
                     stringResource(it), Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.bodyMedium, color = c.body,
+                )
+            }
+            item {
+                // Without any browser openUri throws; the address in the subtitle is then still readable.
+                ListRow(
+                    stringResource(R.string.privacy_policy), subtitle = PRIVACY_POLICY.removePrefix("https://"),
+                    onClick = { runCatching { browser.openUri(PRIVACY_POLICY) } },
                 )
             }
             item { SectionTitle(stringResource(R.string.info_licenses)) }

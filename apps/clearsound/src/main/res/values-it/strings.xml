@@ -140,6 +140,7 @@
     <string name="info_version">Versione %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen. Il codice sorgente è pubblico, ma non open source.</string>
     <string name="info_privacy">Nessuna pubblicità, nessun account. Questa versione non si connette a Internet.</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
     <string name="info_licenses">Librerie utilizzate</string>
     <string name="info_source">Codice sorgente: %1$s</string>
     <plurals name="albums_count">

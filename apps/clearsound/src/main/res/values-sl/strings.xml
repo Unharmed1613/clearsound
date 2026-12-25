@@ -140,6 +140,7 @@
     <string name="info_version">Različica %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen. Izvorna koda je javna, vendar ni odprtokodna.</string>
     <string name="info_privacy">Brez oglasov, brez računa. Ta različica se ne povezuje z internetom.</string>
+    <string name="privacy_policy">Pravilnik o zasebnosti</string>
     <string name="info_licenses">Uporabljene knjižnice</string>
     <string name="info_source">Izvorna koda: %1$s</string>
     <plurals name="albums_count">

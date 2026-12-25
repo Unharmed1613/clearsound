@@ -140,6 +140,7 @@
     <string name="info_version">版本 %1$s</string>
     <string name="info_rights">© 2026 Timo Genzen。源代码公开可见，但并非开源软件。</string>
     <string name="info_privacy">没有广告，无需账户。此版本不会连接互联网。</string>
+    <string name="privacy_policy">隐私政策</string>
     <string name="info_licenses">使用的程序库</string>
     <string name="info_source">源代码：%1$s</string>
     <plurals name="albums_count">
