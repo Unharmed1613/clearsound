@@ -9,9 +9,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
@@ -26,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -101,6 +103,7 @@ import eu.clearsound.app.ui.ScanLine
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.app.ui.rememberEditLibrary
 import eu.clearsound.app.ui.rememberShowMessage
+import eu.clearsound.app.ui.cornerInsets
 import eu.clearsound.app.ui.viewSettings
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
@@ -161,7 +164,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
             PlayerSheet(open = playerOpen && hasList, openArtist) { playerOpen = false }
             // Clear of the buttons: above mini player and tabs, below those of the full player.
             val above = if (playerOpen && hasList) 16.dp else if (hasList) 168.dp else 88.dp
-            SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = above))
+            SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(cornerInsets())).padding(bottom = above))
             if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
             adding?.let { (ids, name) ->
                 AddToPlaylistSheet(remember(ids) { ids.toList() }, name) { adding = null }
@@ -212,7 +215,7 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
         composable("info") { InfoScreen({ file -> it.ifCurrent { nav.navigate("license/$file") } }, it.onBack()) }
         composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
     }
-    if (miniPlayer) MiniPlayer(onOpenPlayer, if (tab == null) Modifier.navigationBarsPadding() else Modifier)
+    if (miniPlayer) MiniPlayer(onOpenPlayer, if (tab == null) Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(cornerInsets())) else Modifier)
     if (tab != null) TabBar(tab) { nav.openTab(it) }
 }
 
@@ -233,7 +236,7 @@ private fun NavController.openTab(tab: Tab) = navigate(tab.start) {
 @Composable
 private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
     val c = LocalClearColors.current
-    NavigationBar(containerColor = c.raised) {
+    NavigationBar(containerColor = c.raised, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
         for (tab in Tab.entries) {
             NavigationBarItem(
                 selected = tab == current,

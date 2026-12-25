@@ -3,6 +3,7 @@ package eu.clearsound.app.player
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -99,7 +100,8 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
         val entries = reorder.items
         val waiting = remember(queue) { queue.drop(1).takeWhile { it.queued }.map { it.entry } }
         val rest = 1 + waiting.size
-        Box(contentAlignment = Alignment.BottomCenter) {
+        // Always the full height: the sheet stays where it is, however few titles are left.
+        Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
             LazyColumn(Modifier.fillMaxWidth(), state = list) {
                 fun LazyListScope.rows(positions: IntRange) = itemsIndexed(
                     entries.subList(positions.first, positions.last + 1), key = { _, entry -> entry.entry },
