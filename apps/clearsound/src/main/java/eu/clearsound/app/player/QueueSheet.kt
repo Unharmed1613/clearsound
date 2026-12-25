@@ -21,6 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -55,7 +58,9 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     val resources = LocalContext.current.resources
-    val queue by player.queue.collectAsStateWithLifecycle()
+    val whole by player.queue.collectAsStateWithLifecycle()
+    // What is over leaves the sheet but stays in the player, for "previous" and for repeating the list.
+    val queue = remember(whole, currentIndex) { whole.drop(whole.indexOfFirst { it.index == currentIndex }.coerceAtLeast(0)) }
     val messages = remember { SnackbarHostState() }
     val showMessage = rememberShowMessage(messages)
     val undo = stringResource(R.string.undo)
@@ -76,35 +81,44 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium, color = c.body, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        val current = queue.indexOfFirst { it.index == currentIndex }.coerceAtLeast(0)
-        val list = rememberLazyListState(current)
-        val reorder = rememberReorder(queue, list, { it.entry }, { moveRange(it, current) }, version = current) { entry, after ->
+        val list = rememberLazyListState()
+        var jumped by remember { mutableStateOf(false) }
+        LaunchedEffect(currentIndex) {
+            // The title that was tapped moves up to the top. When one just follows the other, the list stays put.
+            if (jumped) list.scrollToItem(0)
+            jumped = false
+        }
+        fun jumpTo(entry: QueueEntry) {
+            jumped = entry.index != currentIndex
+            player.jumpTo(entry.entry)
+        }
+        val reorder = rememberReorder(queue, list, { it.entry }, { moveRange(it, 0) }, version = currentIndex) { entry, after ->
             // Never first: the current title is always before it.
             if (after != null) player.move(entry, after)
         }
         val entries = reorder.items
-        val waiting = remember(queue, current) { queue.drop(current + 1).takeWhile { it.queued }.map { it.entry } }
-        val rest = current + 1 + waiting.size
+        val waiting = remember(queue) { queue.drop(1).takeWhile { it.queued }.map { it.entry } }
+        val rest = 1 + waiting.size
         Box(contentAlignment = Alignment.BottomCenter) {
             LazyColumn(Modifier.fillMaxWidth(), state = list) {
                 fun LazyListScope.rows(positions: IntRange) = itemsIndexed(
                     entries.subList(positions.first, positions.last + 1), key = { _, entry -> entry.entry },
                 ) { i, entry ->
                     val position = positions.first + i
-                    if (position <= current) {
-                        EntryRow(entry, playing = position == current, onClick = { player.jumpTo(entry.entry) })
+                    if (position == 0) {
+                        EntryRow(entry, playing = true, onClick = { jumpTo(entry) })
                     } else {
-                        UpcomingRow(entry, position, reorder, { player.jumpTo(entry.entry) }) {
+                        UpcomingRow(entry, position, reorder, { jumpTo(entry) }) {
                             remove(listOf(entry.entry), resources.getString(R.string.removed_message, entry.title))
                         }
                     }
                 }
-                rows(0..minOf(current, entries.lastIndex))
+                rows(0..minOf(0, entries.lastIndex))
                 if (waiting.isNotEmpty()) {
                     item(key = "queued") {
                         QueuedHeader { remove(waiting, resources.getQuantityString(R.plurals.queued_cleared, waiting.size, waiting.size)) }
                     }
-                    rows(current + 1..<rest)
+                    rows(1..<rest)
                     if (rest < entries.size) item(key = "rest") { SectionTitle(stringResource(R.string.after_that)) }
                 }
                 if (rest < entries.size) rows(rest..entries.lastIndex)

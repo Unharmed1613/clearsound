@@ -8,10 +8,16 @@ const val UNKNOWN_ARTIST_ID = 0L
 /** A new [version] means the picture may have changed. */
 data class CoverRef(val albumId: Long, val version: Long)
 
-/** [name] is null for [UNKNOWN_ARTIST_ID]. [otherAlbumCount]: albums of others with tracks by this artist. */
-data class ArtistRow(val id: Long, val name: String?, val albumCount: Int, val otherAlbumCount: Int)
+/**
+ * [name] is null for [UNKNOWN_ARTIST_ID]. [otherAlbumCount]: albums of others with tracks by this artist.
+ * [newestTrack] is the highest track id, which tells what came into the library last.
+ */
+data class ArtistRow(val id: Long, val name: String?, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long = 0)
 
-/** [artist] is null for samplers ([isVarious]) and for albums without any artist tag. */
+/**
+ * [artist] is null for samplers ([isVarious]) and for albums without any artist tag.
+ * [newestTrack] as in [ArtistRow], only known in [LibraryViews.albums].
+ */
 data class AlbumRow(
     val id: Long,
     val title: String,
@@ -19,6 +25,7 @@ data class AlbumRow(
     val isVarious: Boolean,
     val year: Int?,
     val cover: CoverRef,
+    val newestTrack: Long = 0,
 )
 
 /** [discNumber]: from the tag, else from a folder like CD2. */
@@ -45,7 +52,17 @@ data class PlayableTrack(
 
 /** [alsoOn]: tracks on albums that are not the artist's own. */
 data class ArtistDetail(val artist: ArtistRow, val albums: List<AlbumRow>, val alsoOn: List<TrackRow>)
-data class AlbumDetail(val album: AlbumRow, val tracks: List<TrackRow>)
+
+/** Names an artist and leads to its page. */
+data class ArtistLink(val id: Long, val name: String)
+
+/** [artists]: those of the album itself, none for samplers. [trackArtists]: by track id, guests too. */
+data class AlbumDetail(
+    val album: AlbumRow,
+    val tracks: List<TrackRow>,
+    val artists: List<ArtistLink> = emptyList(),
+    val trackArtists: Map<Long, List<ArtistLink>> = emptyMap(),
+)
 data class FolderEntry(val path: String, val name: String)
 data class FolderListing(val path: String?, val folders: List<FolderEntry>, val tracks: List<TrackRow>)
 data class SearchResult(val artists: List<ArtistRow>, val albums: List<AlbumRow>, val tracks: List<TrackRow>)
@@ -82,6 +99,9 @@ interface LibraryViews {
     /** Null if there is no such artist (any more). */
     fun artist(id: Long): Flow<ArtistDetail?>
     fun album(id: Long): Flow<AlbumDetail?>
+
+    /** In the order of the tag. Empty without an artist, or if the track is gone. */
+    fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>>
 
     /** Null shows the music folders themselves. */
     fun folder(path: String?): Flow<FolderListing>

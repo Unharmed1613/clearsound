@@ -44,17 +44,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -84,19 +88,25 @@ import eu.clearsound.app.search.SearchScreen
 import eu.clearsound.app.settings.InfoScreen
 import eu.clearsound.app.settings.LicenseScreen
 import eu.clearsound.app.settings.SettingsScreen
+import eu.clearsound.app.ui.AlbumSortButton
+import eu.clearsound.app.ui.ArtistSortButton
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.LocalEditLibrary
 import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.LocalOpenQueue
+import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.ScanLine
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.app.ui.rememberEditLibrary
 import eu.clearsound.app.ui.rememberShowMessage
+import eu.clearsound.app.ui.viewSettings
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.player.PlayerControl
+
+private const val ARTIST_ROUTE = "artist/{id}"
 
 private enum class Tab(val route: String, val start: String, val label: Int, val icon: ImageVector) {
     ARTISTS("artists", "artists", R.string.tab_artists, Icons.Outlined.Person),
@@ -107,7 +117,7 @@ private enum class Tab(val route: String, val start: String, val label: Int, val
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppNavigation(player: PlayerControl) {
+fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = LocalContext.current.applicationContext.viewSettings) {
     val state by player.state.collectAsStateWithLifecycle()
     val hasList = state.current != null
     var playerOpen by rememberSaveable { mutableStateOf(false) }
@@ -118,6 +128,7 @@ fun AppNavigation(player: PlayerControl) {
             listOpen = false
         }
     }
+    val nav = rememberNavController()
     /** The tracks to put into playlists, and what they are called together. */
     var adding by rememberSaveable { mutableStateOf<Pair<LongArray, String>?>(null) }
     val messages = remember { SnackbarHostState() }
@@ -134,16 +145,20 @@ fun AppNavigation(player: PlayerControl) {
         LocalPlayer provides player, LocalFavorites provides rememberFavorites(), LocalMessages provides showMessage,
         // Without a list, for example because the queued title is gone, there is nothing to open.
         LocalOpenQueue provides { if (player.state.value.current != null) listOpen = true },
-        LocalEditLibrary provides rememberEditLibrary(),
+        LocalEditLibrary provides rememberEditLibrary(), LocalViewSettings provides settings,
         LocalAddToPlaylist provides { ids, name -> adding = ids.distinct().toLongArray() to name },
     ) {
         Box {
             // While the player covers the screens, TalkBack must not wander behind it.
             Column(if (playerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
                 // The keyboard needs the room more.
-                Screens(miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
+                Screens(nav, miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
             }
-            PlayerSheet(open = playerOpen && hasList, onClose = { playerOpen = false })
+            val openArtist = { artist: Long ->
+                playerOpen = false
+                nav.openArtist(artist)
+            }
+            PlayerSheet(open = playerOpen && hasList, openArtist) { playerOpen = false }
             // Clear of the buttons: above mini player and tabs, below those of the full player.
             val above = if (playerOpen && hasList) 16.dp else if (hasList) 168.dp else 88.dp
             SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = above))
@@ -156,8 +171,7 @@ fun AppNavigation(player: PlayerControl) {
 }
 
 @Composable
-private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
-    val nav = rememberNavController()
+private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.entries.firstOrNull { it.route == entry?.destination?.route }
     NavHost(
@@ -176,8 +190,8 @@ private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
         fun NavBackStackEntry.onAlbum() = { album: Long -> ifCurrent { nav.navigate("album/$album") } }
         fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
 
-        composable(Tab.ARTISTS.route) { TabScreen(nav) { ArtistsTab(it.onArtist()) } }
-        composable(Tab.ALBUMS.route) { TabScreen(nav) { AlbumsTab(it.onAlbum()) } }
+        composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
+        composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
         composable(Tab.FOLDERS.route, listOf(navArgument("path") { nullable = true; defaultValue = null })) {
             val path = it.arguments?.getString("path")
             TabScreen(nav, path?.let(::folderName), if (path != null) it.onBack() else null) {
@@ -191,8 +205,8 @@ private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
         }
         composable("favorites") { FavoritesScreen(it.onBack()) }
         composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
-        composable("artist/{id}", id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
-        composable("album/{id}", id) { AlbumScreen(it.id(), it.onBack()) }
+        composable(ARTIST_ROUTE, id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
+        composable("album/{id}", id) { AlbumScreen(it.id(), it.onArtist(), it.onBack()) }
         composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
         composable("settings") { SettingsScreen({ it.ifCurrent { nav.navigate("info") } }, it.onBack()) }
         composable("info") { InfoScreen({ file -> it.ifCurrent { nav.navigate("license/$file") } }, it.onBack()) }
@@ -200,6 +214,13 @@ private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
     }
     if (miniPlayer) MiniPlayer(onOpenPlayer, if (tab == null) Modifier.navigationBarsPadding() else Modifier)
     if (tab != null) TabBar(tab) { nav.openTab(it) }
+}
+
+/** From the player, which may lie above that very page. */
+private fun NavController.openArtist(id: Long) {
+    val entry = currentBackStackEntry
+    if (entry?.destination?.route == ARTIST_ROUTE && entry.arguments?.getLong("id") == id) return
+    navigate("artist/$id")
 }
 
 /** Each tab keeps its place, also deep in the folders. */
@@ -221,7 +242,8 @@ private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
                 label = {
                     // Four tabs: with a large font the longest names shrink instead of being cut off.
                     val size = LocalTextStyle.current.fontSize
-                    Text(stringResource(tab.label), maxLines = 1, autoSize = TextAutoSize.StepBased(6.sp, size, 0.25.sp))
+                    // The margin keeps a shrunk name off the edge of the screen.
+                    Text(stringResource(tab.label), Modifier.padding(horizontal = 4.dp), maxLines = 1, autoSize = TextAutoSize.StepBased(6.sp, size, 0.25.sp))
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = c.heading, selectedTextColor = c.heading, indicatorColor = c.tint,
@@ -234,7 +256,10 @@ private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
 
 /** Frame of the tabs: search, settings, scan progress. Without a music folder it asks for one. */
 @Composable
-private fun TabScreen(nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun TabScreen(
+    nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, sort: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val c = LocalClearColors.current
     val folders by libraryState("folders") { folders }
     val scan by libraryState("scan") { scan }
@@ -242,6 +267,7 @@ private fun TabScreen(nav: NavController, title: String? = null, onBack: (() -> 
         containerColor = c.page,
         topBar = {
             ClearTopBar(title ?: stringResource(R.string.app_name), onBack) {
+                if (!folders?.value.isNullOrEmpty()) sort()
                 IconButton({ nav.navigate("search") { launchSingleTop = true } }) {
                     Icon(Icons.Outlined.Search, stringResource(R.string.search))
                 }

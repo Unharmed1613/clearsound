@@ -13,15 +13,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import eu.clearsound.app.R
 import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.playRequest
+import eu.clearsound.app.ui.ArtistLinks
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.ListHeader
+import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.PlayButtons
 import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.TrackListRow
@@ -32,7 +35,7 @@ import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
 
 @Composable
-fun AlbumScreen(id: Long, onBack: () -> Unit) {
+fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
     val state by libraryState("album") { album(id) }
     val detail = state?.value
     val player = LocalPlayer.current
@@ -58,8 +61,11 @@ fun AlbumScreen(id: Long, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
                 val album = detail.album
-                val subtitle = listOfNotNull(album.displayArtist(), album.year?.toString()).joinToString(" · ")
-                ListHeader(album.displayTitle(), subtitle) { Cover(album.cover, it) }
+                val year = album.year?.let { " · $it" }.orEmpty()
+                ListHeader(
+                    album.displayTitle(),
+                    { ArtistLinks(album.displayArtist(), detail.artists, onArtist, after = year, textAlign = TextAlign.Center) },
+                ) { Cover(album.cover, it) }
             }
             item { PlayButtons(detail.tracks.map { it.id }, origin) }
             detail.tracks.groupBy { if (severalDiscs) it.discNumber ?: 1 else 0 }.forEach { (disc, tracks) ->
@@ -67,7 +73,12 @@ fun AlbumScreen(id: Long, onBack: () -> Unit) {
                 items(tracks, key = { it.id }) { track ->
                     // Name the artists only where they differ from the album's.
                     val artists = track.artists.joinToString(", ")
-                    TrackListRow(track, artists.takeIf { it != detail.album.artist }.orEmpty(), track.id == current, track.trackNumber) {
+                    // The artists of the album are linked above.
+                    val guests = detail.trackArtists[track.id].orEmpty() - detail.artists.toSet()
+                    val toGuests = guests.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } }
+                    TrackListRow(
+                        track, artists.takeIf { it != detail.album.artist }.orEmpty(), track.id == current, track.trackNumber, toGuests,
+                    ) {
                         player.play(playRequest(PlayFrom.LIST, detail.tracks, track.id, origin))
                     }
                 }

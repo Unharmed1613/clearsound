@@ -69,6 +69,17 @@
     <string name="unplayable">“%1$s” cannot be played</string>
     <string name="play_next">Play next</string>
     <string name="queued_message">“%1$s” added to the queue</string>
+    <string name="go_to_artist">Go to %1$s</string>
+    <string name="open_artist">open artist page</string>
+    <string name="sort">Sort</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_album_count">Number of albums</string>
+    <string name="sort_added">Date added</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_year">Year</string>
+    <string name="ascending">ascending</string>
+    <string name="descending">descending</string>
     <string name="more_actions">More actions</string>
     <string name="more_actions_for">More actions for “%1$s”</string>
     <string name="open_list">Open</string>

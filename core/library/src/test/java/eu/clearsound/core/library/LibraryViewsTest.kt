@@ -58,6 +58,37 @@ class LibraryViewsTest {
         assertEquals("X", detail.alsoOn.first().albumTitle)
     }
 
+    @Test fun albumLeadsToItsArtistAndTheGuests() = runTest {
+        add("1.mp3", artist = "A feat. B", albumArtist = "A")
+        val a = ArtistLink(artist("A").id, "A")
+        val b = ArtistLink(artist("B").id, "B")
+        val detail = views.album(views.albums.first().single().id).first()!!
+        assertEquals(listOf(a), detail.artists)
+        assertEquals(mapOf(detail.tracks.single().id to listOf(a, b)), detail.trackArtists)
+        assertEquals(listOf(a, b), views.artistsOfTrack(detail.tracks.single().id).first())
+    }
+
+    @Test fun albumWithoutAlbumArtistTagLeadsToItsOnlyArtist() = runTest {
+        add("1.mp3")
+        val detail = views.album(views.albums.first().single().id).first()!!
+        assertEquals(listOf(ArtistLink(artist("A").id, "A")), detail.artists)
+    }
+
+    @Test fun samplerLeadsToTheArtistsOfItsTracksOnly() = runTest {
+        add("s/1.mp3", artist = "A", album = "Sampler")
+        add("s/2.mp3", artist = "C", album = "Sampler")
+        val detail = views.album(views.albums.first().single().id).first()!!
+        assertEquals(emptyList<ArtistLink>(), detail.artists)
+        assertEquals(listOf("A", "C"), detail.tracks.map { detail.trackArtists.getValue(it.id).single().name })
+    }
+
+    @Test fun trackWithoutArtistLeadsNowhere() = runTest {
+        add("1.mp3", artist = null)
+        val detail = views.album(views.albums.first().single().id).first()!!
+        assertEquals(emptyList<ArtistLink>(), detail.artists)
+        assertEquals(emptyList<ArtistLink>(), views.artistsOfTrack(detail.tracks.single().id).first())
+    }
+
     @Test fun ownAlbumTracksAreNotInAlsoOn() = runTest {
         add("1.mp3")
         add("s/2.mp3", album = "Sampler")
@@ -97,6 +128,15 @@ class LibraryViewsTest {
         for (name in listOf("Zebra", "Beta", "Ärzte", "alpha")) add("$name/1.mp3", artist = name, album = name)
         assertEquals(listOf("alpha", "Ärzte", "Beta", "Zebra"), views.artists.first().map { it.name })
         assertEquals(listOf("alpha", "Ärzte", "Beta", "Zebra"), views.albums.first().map { it.title })
+    }
+
+    @Test fun laterTracksMakeArtistAndAlbumNewerAndReadingAgainDoesNot() = runTest {
+        add("1.mp3", artist = "A", album = "X")
+        add("2.mp3", artist = "B", album = "Y")
+        add("1.mp3", artist = "A", album = "X", title = "Changed")
+        assertTrue(artist("A").newestTrack in 1 until artist("B").newestTrack)
+        val (x, y) = views.albums.first()
+        assertTrue(x.newestTrack in 1 until y.newestTrack)
     }
 
     @Test fun discFolderCountsAsDiscWithoutTag() = runTest {

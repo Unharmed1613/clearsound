@@ -61,6 +61,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class, qualifiers = "en-w400dp-h1000dp")
 class ListsUiTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val settings = FakeSettings()
 
     private val album = AlbumRow(7, "Debut", "Björk", false, 1993, CoverRef(7, 1))
     private fun track(id: Long) = TrackRow(id, "Track $id", listOf("Björk"), "Debut", null, id.toInt(), 61_000)
@@ -119,7 +120,7 @@ class ListsUiTest {
 
     private fun openLists() {
         rule.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickers) { ClearTheme { AppNavigation(player) } }
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickers) { ClearTheme { AppNavigation(player, settings) } }
         }
         tap("Lists")
     }
@@ -164,7 +165,7 @@ class ListsUiTest {
     // Adding to playlists
 
     private fun openPicker() {
-        rule.setContent { ClearTheme { AppNavigation(player) } }
+        rule.setContent { ClearTheme { AppNavigation(player, settings) } }
         tap("Albums")
         tap("Debut")
         reopenPicker()

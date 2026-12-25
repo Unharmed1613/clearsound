@@ -68,6 +68,17 @@
     <string name="unplayable">„%1$s“ lässt sich nicht abspielen</string>
     <string name="play_next">Als Nächstes</string>
     <string name="queued_message">„%1$s“ eingereiht</string>
+    <string name="go_to_artist">Zu %1$s</string>
+    <string name="open_artist">Interpretenseite öffnen</string>
+    <string name="sort">Sortieren</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_album_count">Anzahl der Alben</string>
+    <string name="sort_added">Hinzugefügt</string>
+    <string name="sort_title">Titel</string>
+    <string name="sort_artist">Interpret</string>
+    <string name="sort_year">Jahr</string>
+    <string name="ascending">aufsteigend</string>
+    <string name="descending">absteigend</string>
     <string name="more_actions">Weitere Aktionen</string>
     <string name="more_actions_for">Weitere Aktionen für „%1$s“</string>
     <string name="open_list">Öffnen</string>
