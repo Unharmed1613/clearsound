@@ -42,7 +42,10 @@ internal class RoomLibraryViews(
         dao.artists().sortedByName { it.name.orEmpty() } + listOfNotNull(unknownArtist())
     }
 
-    override val albums: Flow<List<AlbumRow>> = live { dao.albums().map { it.toRow() }.sortedByName { it.title } }
+    override val albums: Flow<List<AlbumRow>> = live {
+        val newest = dao.newestTracks().associate { it.albumId to it.trackId }
+        dao.albums().map { it.toRow().copy(newestTrack = newest[it.id] ?: 0) }.sortedByName { it.title }
+    }
 
     override val favorites: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "favorite") { dao.favorites().toRows() }
 
@@ -83,7 +86,12 @@ internal class RoomLibraryViews(
 
     override fun album(id: Long): Flow<AlbumDetail?> = live {
         val album = dao.album(id) ?: return@live null
-        AlbumDetail(album.toRow(), dao.tracksOfAlbum(id).inAlbumOrder().toRows())
+        val tracks = dao.tracksOfAlbum(id).inAlbumOrder()
+        AlbumDetail(album.toRow(), tracks.toRows(), dao.artistsOfAlbum(id), artistLinks(tracks.map { it.track.id }))
+    }
+
+    override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = live {
+        artistLinks(listOf(trackId))[trackId].orEmpty()
     }
 
     override fun folder(path: String?): Flow<FolderListing> = live {
@@ -175,7 +183,10 @@ internal class RoomLibraryViews(
     )
 
     private suspend fun artistNames(trackIds: Collection<Long>): Map<Long, List<String>> =
-        trackIds.chunked(MAX_IDS).flatMap { dao.artistNames(it) }.groupBy({ it.trackId }, { it.name })
+        artistLinks(trackIds).mapValues { (_, artists) -> artists.map { it.name } }
+
+    private suspend fun artistLinks(trackIds: Collection<Long>): Map<Long, List<ArtistLink>> =
+        trackIds.chunked(MAX_IDS).flatMap { dao.artistNames(it) }.groupBy({ it.trackId }, { ArtistLink(it.artistId, it.name) })
 
     private suspend fun List<TrackInAlbum>.toRows(): List<TrackRow> {
         val names = artistNames(map { it.track.id })

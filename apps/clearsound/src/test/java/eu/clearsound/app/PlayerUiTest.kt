@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -76,6 +78,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class, qualifiers = "en-w400dp-h800dp")
 class PlayerUiTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val settings = FakeSettings()
 
     private val album = AlbumRow(7, "Debut", "Björk", false, 1993, CoverRef(7, 1))
     private val artist = ArtistRow(1, "Björk", 1, 1)
@@ -103,7 +106,7 @@ class PlayerUiTest {
     private fun open(fontScale: Float = 1f) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                ClearTheme { AppNavigation(player) }
+                ClearTheme { AppNavigation(player, settings) }
             }
         }
     }
@@ -268,7 +271,7 @@ class PlayerUiTest {
     @Test fun staysOpenAcrossRotation() {
         player.nowPlaying(2)
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { ClearTheme { AppNavigation(player) } }
+        restoration.setContent { ClearTheme { AppNavigation(player, settings) } }
         rule.onNodeWithTag("miniPlayer").performClick()
         rule.waitForIdle()
         restoration.emulateSavedInstanceStateRestore()
@@ -734,13 +737,33 @@ class PlayerUiTest {
         assertEquals(listOf(110L), player.removed.last())
     }
 
-    @Test fun playedAndCurrentTitlesHaveNoHandle() {
+    @Test fun theListBeginsWithTheCurrentTitle() {
+        openQueue(queueOf(*(1L..40L).toList().toLongArray()))
+        missing("Entry 1")
+        rule.onNodeWithText("Entry 9").performScrollTo().performClick()
+        assertEquals(listOf(109L), player.jumps)
+        player.state.value = player.state.value.copy(currentIndex = 8)
+        rule.waitForIdle()
+        rule.onNodeWithText("Entry 9").assertIsDisplayed()
+        missing("Entry 8")
+        assertTrue(top("Entry 9") < top("Entry 10"))
+    }
+
+    /** Whoever looks further down is not thrown back to the top when the next title begins by itself. */
+    @Test fun theNextTitleLeavesThePlaceInTheListAlone() {
+        openQueue(queueOf(*(1L..60L).toList().toLongArray()))
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+        rule.waitForIdle()
+        val before = top("Entry 45")
+        player.state.value = player.state.value.copy(currentIndex = 2)
+        rule.waitForIdle()
+        assertEquals(before, top("Entry 45"))
+    }
+
+    @Test fun currentTitleHasNoHandle() {
         openQueue()
-        rule.onNodeWithText("Entry 1").performScrollTo()
-        listOf(1L, 2L).forEach { id ->
-            handle(id).assertDoesNotExist()
-            rule.onNodeWithText("Entry $id").performTouchInput { swipeLeft() }
-        }
+        handle(2).assertDoesNotExist()
+        rule.onNodeWithText("Entry 2").performTouchInput { swipeLeft() }
         listOf(10L, 11L, 3L, 4L).forEach { handle(it).assertExists() }
         rule.waitForIdle()
         assertEquals(emptyList<List<Long>>(), player.removed)

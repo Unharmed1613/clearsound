@@ -35,7 +35,7 @@ private val CLOSE_VELOCITY = 800.dp
  * the navigation, so it opens and closes the same everywhere.
  */
 @Composable
-fun PlayerSheet(open: Boolean, onClose: () -> Unit) {
+fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onClose: () -> Unit) {
     // 0: covers the screen, 1: gone. Already open after a rotation, it does not rise again.
     val hidden = remember { Animatable(if (open) 0f else 1f) }
     val close by rememberUpdatedState(onClose)
@@ -80,7 +80,7 @@ fun PlayerSheet(open: Boolean, onClose: () -> Unit) {
                 ),
             color = LocalClearColors.current.page,
         ) {
-            PlayerScreen(shown, close)
+            PlayerScreen(shown, onArtist, close)
         }
     }
 }

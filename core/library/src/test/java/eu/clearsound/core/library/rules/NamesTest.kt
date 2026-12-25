@@ -30,7 +30,7 @@ class NamesTest {
     }
 
     @Test fun variousNames() {
-        for (name in listOf("Various Artists", "various", "Verschiedene Interpreten", " VERSCHIEDENE ")) {
+        for (name in listOf("Various Artists", "various", "Verschiedene Interpreten", " VERSCHIEDENE ", "Various Artist", "VA", "V.A.", "V. A.", "V/A", "Diverse Interpreten")) {
             assertTrue(name, isVarious(name))
         }
         assertFalse(isVarious("Various Cruelties"))

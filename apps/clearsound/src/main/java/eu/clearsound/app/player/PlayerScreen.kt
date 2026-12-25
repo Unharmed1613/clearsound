@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,11 +53,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
+import eu.clearsound.app.lists.LocalAddToPlaylist
+import eu.clearsound.app.ui.ArtistLinks
 import eu.clearsound.app.ui.LocalOpenQueue
+import eu.clearsound.app.ui.MenuEntry
+import eu.clearsound.app.ui.TrackMenu
 import eu.clearsound.app.ui.formatTime
+import eu.clearsound.app.ui.library
 import eu.clearsound.core.design.LocalClearColors
+import eu.clearsound.core.library.ArtistLink
 import eu.clearsound.core.player.NowPlaying
 import eu.clearsound.core.player.PlayerState
 import eu.clearsound.core.player.Repeat
@@ -65,11 +74,16 @@ import kotlinx.coroutines.delay
 private val SMALLEST_COVER = 96.dp
 
 @Composable
-fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
+fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onClose: () -> Unit) {
     val current = state.current ?: return
     var showSleep by rememberSaveable { mutableStateOf(false) }
+    // The artists of the last title must not stay with this one.
+    val artists = key(current.id) {
+        val library = library()
+        remember { library.artistsOfTrack(current.id) }.collectAsStateWithLifecycle(emptyList()).value
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(current.album, state.sleepTimer, onClose, { showSleep = true }, LocalOpenQueue.current)
+        Header(current, artists, state.sleepTimer, onArtist, onClose) { showSleep = true }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val scroll = rememberScrollState()
             // Without anything to scroll, a pull belongs to the sheet.
@@ -77,12 +91,12 @@ fun PlayerScreen(state: PlayerState, onClose: () -> Unit) {
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
                     NowPlayingCover(current, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
-                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, state) }
+                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist) }
                 }
             } else {
                 val room = constraints.maxHeight
                 CoverAbove(room, scrolling.padding(horizontal = 24.dp), { NowPlayingCover(current, Modifier.fillMaxSize()) }) {
-                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, state) }
+                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist) }
                 }
             }
         }
@@ -108,34 +122,48 @@ private fun CoverAbove(room: Int, modifier: Modifier, cover: @Composable () -> U
 }
 
 @Composable
-private fun Header(album: String, sleepTimer: SleepTimer, onClose: () -> Unit, onSleep: () -> Unit, onList: () -> Unit) {
+private fun Header(
+    current: NowPlaying, artists: List<ArtistLink>, sleepTimer: SleepTimer,
+    onArtist: (Long) -> Unit, onClose: () -> Unit, onSleep: () -> Unit,
+) {
     val c = LocalClearColors.current
+    var menuOpen by remember { mutableStateOf(false) }
     val colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClose, colors = colors) {
             Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.close_player), Modifier.size(32.dp))
         }
         Text(
-            album, Modifier.weight(1f), color = c.body, style = MaterialTheme.typography.titleSmall,
+            current.album, Modifier.weight(1f), color = c.body, style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         ModeButton(
             Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), sleepTimer != SleepTimer.Off, sleepText(sleepTimer), onSleep,
         )
-        IconButton(onList, colors = colors) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list)) }
+        IconButton(LocalOpenQueue.current, colors = colors) {
+            Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list))
+        }
+        TrackMenu(
+            stringResource(R.string.more_actions_for, current.title), listOf(current.id), current.title, menuOpen, { menuOpen = it },
+            extra = artists.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } },
+        )
     }
 }
 
 @Composable
-private fun Controls(current: NowPlaying, state: PlayerState) {
+private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val addToPlaylist = LocalAddToPlaylist.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(current.title, style = MaterialTheme.typography.headlineSmall, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (current.artist.isNotEmpty()) {
-                Text(current.artist, style = MaterialTheme.typography.bodyLarge, color = c.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                ArtistLinks(current.artist, artists, onArtist, maxLines = 2)
             }
+        }
+        IconButton({ addToPlaylist(listOf(current.id), current.title) }, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
+            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.add_to_playlist_title), Modifier.size(28.dp))
         }
         FavoriteButton(current.id, current.title, iconSize = 28.dp)
     }

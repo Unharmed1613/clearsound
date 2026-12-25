@@ -5,6 +5,7 @@ import eu.clearsound.core.library.AddFolderResult
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistDetail
+import eu.clearsound.core.library.ArtistLink
 import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.CoverSource
 import eu.clearsound.core.library.FolderListing
@@ -79,6 +80,8 @@ open class FakeLibrary : LibraryRepository {
 
     override fun artist(id: Long): Flow<ArtistDetail?> = emptyFlow()
     override fun album(id: Long): Flow<AlbumDetail?> = emptyFlow()
+    var trackArtists: (Long) -> List<ArtistLink> = { emptyList() }
+    override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = flowOf(trackArtists(trackId))
     override fun folder(path: String?): Flow<FolderListing> = emptyFlow()
     override fun search(query: String): Flow<SearchResult> {
         searches += query

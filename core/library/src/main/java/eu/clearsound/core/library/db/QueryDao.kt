@@ -6,17 +6,20 @@ import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import eu.clearsound.core.library.ArtistLink
 import eu.clearsound.core.library.ArtistRow
 
 data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String)
 data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
-data class TrackArtistName(val trackId: Long, val name: String)
+data class NewestTrack(val albumId: Long, val trackId: Long)
+data class TrackArtistName(val trackId: Long, val artistId: Long, val name: String)
 
 private const val COUNTED_ARTIST = """SELECT a.id, a.name,
     (SELECT COUNT(*) FROM album_artist l WHERE l.artistId = a.id) AS albumCount,
     (SELECT COUNT(DISTINCT t.albumId) FROM track_artist ta JOIN track t ON t.id = ta.trackId
      WHERE ta.artistId = a.id
-     AND NOT EXISTS (SELECT 1 FROM album_artist l WHERE l.albumId = t.albumId AND l.artistId = a.id)) AS otherAlbumCount
+     AND NOT EXISTS (SELECT 1 FROM album_artist l WHERE l.albumId = t.albumId AND l.artistId = a.id)) AS otherAlbumCount,
+    COALESCE((SELECT MAX(ta.trackId) FROM track_artist ta WHERE ta.artistId = a.id), 0) AS newestTrack
     FROM artist a"""
 private const val TRACK = "SELECT t.*, al.title AS albumTitle FROM track t JOIN album al ON al.id = t.albumId"
 private const val NO_ARTIST = "NOT EXISTS (SELECT 1 FROM track_artist ta WHERE ta.trackId = t.id)"
@@ -35,6 +38,7 @@ abstract class QueryDao {
     abstract suspend fun unknownArtistOtherAlbumCount(): Int
 
     @Query("SELECT * FROM album") abstract suspend fun albums(): List<Album>
+    @Query("SELECT albumId, MAX(id) AS trackId FROM track GROUP BY albumId") abstract suspend fun newestTracks(): List<NewestTrack>
     @Query("SELECT * FROM album WHERE id = :id") abstract suspend fun album(id: Long): Album?
     @Query("SELECT al.* FROM album al JOIN album_artist l ON l.albumId = al.id WHERE l.artistId = :artistId")
     abstract suspend fun albumsOfArtist(artistId: Long): List<Album>
@@ -60,8 +64,11 @@ abstract class QueryDao {
     abstract suspend fun favorites(): List<TrackInAlbum>
     @Query("SELECT t.id FROM track t JOIN favorite f ON f.documentId = t.documentId") abstract suspend fun favoriteIds(): List<Long>
 
-    @Query("SELECT ta.trackId, a.name FROM track_artist ta JOIN artist a ON a.id = ta.artistId WHERE ta.trackId IN (:trackIds) ORDER BY ta.position")
+    @Query("SELECT ta.trackId, ta.artistId, a.name FROM track_artist ta JOIN artist a ON a.id = ta.artistId WHERE ta.trackId IN (:trackIds) ORDER BY ta.position")
     abstract suspend fun artistNames(trackIds: List<Long>): List<TrackArtistName>
+
+    @Query("SELECT a.id, a.name FROM album_artist l JOIN artist a ON a.id = l.artistId WHERE l.albumId = :albumId ORDER BY l.position")
+    abstract suspend fun artistsOfAlbum(albumId: Long): List<ArtistLink>
 
     /** All folders with tracks below [prefix], at any depth. */
     @Query("SELECT DISTINCT parentPath FROM track WHERE substr(parentPath, 1, length(:prefix)) = :prefix")
