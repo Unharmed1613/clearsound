@@ -6,7 +6,8 @@ A calm music player for Android, later also for podcasts and audiobooks. No ads,
 - Plays in the background, with media controls, shuffle, repeat and resume after a restart
 - Never changes your music files
 - Lyrics only from files on your phone, never from online services
-- Light and dark, English and German
+- Light and dark
+- 17 languages: Arabic, Chinese (simplified and traditional), Dutch, English, French, German, Hindi, Indonesian, Italian, Polish, Portuguese (Brazil), Russian, Slovenian, Spanish, Turkish and Ukrainian
 
 This repository builds three apps from shared modules: **clearsound** (music, podcasts and audiobooks), **clearpods** (podcasts only) and **clearbooks** (audiobooks and e-books). clearpods and clearbooks are only a start screen with their icon so far. clearsound reads, shows and plays the library.
 

@@ -33,6 +33,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
@@ -153,7 +156,6 @@ private fun Header(
 @Composable
 private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit) {
     val c = LocalClearColors.current
-    val player = LocalPlayer.current
     val addToPlaylist = LocalAddToPlaylist.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -167,7 +169,21 @@ private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: Play
         }
         FavoriteButton(current.id, current.title, iconSize = 28.dp)
     }
-    SeekBar(current)
+    LeftToRight {
+        SeekBar(current)
+        TransportButtons(state)
+    }
+}
+
+/** Playing goes from left to right in every language, and the icons for skipping point that way. */
+@Composable
+internal fun LeftToRight(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
+@Composable
+private fun TransportButtons(state: PlayerState) {
+    val c = LocalClearColors.current
+    val player = LocalPlayer.current
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,

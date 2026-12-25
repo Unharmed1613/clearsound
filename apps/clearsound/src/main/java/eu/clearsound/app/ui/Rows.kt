@@ -154,7 +154,7 @@ fun ArtistListRow(artist: ArtistRow, onClick: () -> Unit) =
 
 @Composable
 fun AlbumListRow(album: AlbumRow, showArtist: Boolean, onClick: () -> Unit) {
-    val details = listOfNotNull(album.displayArtist().takeIf { showArtist }, album.year?.toString())
+    val details = listOfNotNull(album.displayArtist().takeIf { showArtist }, album.year?.let { "%d".format(it) })
     ListRow(
         album.displayTitle(), subtitle = details.joinToString(" · "), onClick = onClick,
         leading = { Cover(album.cover, Modifier.size(56.dp)) },
@@ -223,7 +223,7 @@ fun TrackListRow(
         onClick = onClick,
         onLongClick = { menuOpen = true },
         playing = playing,
-        leading = number?.let { { Text("$it", style = MaterialTheme.typography.bodyMedium, color = c.body) } },
+        leading = number?.let { { Text("%d".format(it), style = MaterialTheme.typography.bodyMedium, color = c.body) } },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!below && duration.isNotEmpty()) Text(duration, style = MaterialTheme.typography.bodyMedium, color = c.body)
@@ -239,7 +239,11 @@ fun TrackListRow(
 }
 
 /** "4:12" */
-fun formatTime(ms: Long): String = DateUtils.formatElapsedTime(ms / 1000).removePrefix("0").ifEmpty { "0" }
+fun formatTime(ms: Long): String {
+    val time = DateUtils.formatElapsedTime(ms / 1000)
+    // Also the zero of other scripts, like Arabic.
+    return if (time.first().digitToIntOrNull() == 0) time.drop(1) else time
+}
 
 /** "Björk, B · Debut" */
 fun TrackRow.artistsAndAlbum(): String =
