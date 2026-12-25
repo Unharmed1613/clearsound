@@ -2,10 +2,12 @@ package eu.clearsound.core.library.tags
 
 import android.content.Context
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import com.kyant.taglib.AudioPropertiesReadStyle
 import com.kyant.taglib.TagLib
+import eu.clearsound.core.library.rules.bitsPerSample
 
 /** Reads tags with TagLib. Files are opened for reading only; the save functions are never used. */
 class TagLibReader(context: Context) : TagReader {
@@ -30,6 +32,8 @@ class TagLibReader(context: Context) : TagReader {
             year = parseYear(first("DATE")),
             genre = first("GENRE"),
             durationMs = audio?.length?.toLong() ?: 0L,
+            sampleRate = audio?.sampleRate?.takeIf { it > 0 },
+            bitsPerSample = ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.adoptFd(openFd())).use(::bitsPerSample),
         )
     }
 

@@ -3,7 +3,7 @@ package eu.clearsound.core.library
 import android.content.Context
 import androidx.room.Room
 import eu.clearsound.core.library.db.LibraryDatabase
-import eu.clearsound.core.library.db.MIGRATION_2_3
+import eu.clearsound.core.library.db.MIGRATIONS
 import eu.clearsound.core.library.scan.SafFolderSource
 import eu.clearsound.core.library.scan.Scanner
 import eu.clearsound.core.library.tags.TagLibReader
@@ -26,7 +26,7 @@ object Library {
 
     private fun database(context: Context): LibraryDatabase = database ?: synchronized(this) {
         database ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "library.db")
-            .addMigrations(MIGRATION_2_3).build()
+            .addMigrations(*MIGRATIONS).build()
             .also { database = it }
     }
 }

@@ -45,7 +45,11 @@
     <string name="export_failed">The playlist could not be saved.</string>
     <string name="no_file_picker">This device has no app for choosing files.</string>
     <string name="no_favorites">No favorites yet</string>
-    <string name="no_favorites_text">Tap the heart next to a track to keep it here.</string>
+    <string name="no_favorites_text">Open the menu next to a track and choose “Add to favorites”.</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="sample_rate">%1$s kHz</string>
+    <string name="bit_depth">%1$s bit</string>
     <string name="favorite">Favorite: %1$s</string>
     <string name="search">Search</string>
     <string name="search_hint">Artist, album or track</string>

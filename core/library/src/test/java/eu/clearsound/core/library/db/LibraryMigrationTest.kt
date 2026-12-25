@@ -4,6 +4,10 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.core.library.rules.rawTags
+import eu.clearsound.core.library.scan.FakeFolderSource
+import eu.clearsound.core.library.scan.FakeTagReader
+import eu.clearsound.core.library.scan.Scanner
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,12 +39,38 @@ class LibraryMigrationTest {
 
     private fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
 
+    /** Sample rate and bits are only in the files. */
+    @Test fun knownTracksAreReadAgainByTheNextScan() = runTest {
+        create("old3.db", 3) {
+            it.execSQL("INSERT INTO music_folder VALUES (1, 'tree:p:M', 'p:M', 'M', 'OK', 5, NULL)")
+            it.execSQL("INSERT INTO album (id, groupKey, title, titleSearch, hasAlbumArtistTag, isVarious, coverVersion) VALUES (1, 'x', 'X', 'x', 0, 0, 0)")
+            it.execSQL(
+                """INSERT INTO track (id, folderId, documentId, parentPath, fileName, size, lastModified, readAt, title, titleSearch, albumId, durationMs)
+                   VALUES (9, 1, 'p:M/1.flac', 'p:M', '1.flac', 1, 1, 5, 'Old', 'old', 1, 1000)""",
+            )
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old3.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            val source = FakeFolderSource().apply { put("p:M/1.flac") }
+            val reader = FakeTagReader().apply { tags["uri:p:M/1.flac"] = rawTags("New", album = "X").copy(sampleRate = 96_000, bitsPerSample = 24) }
+            val scanner = Scanner(db.dao(), source, reader) { 10 }
+            repeat(2) { scanner.scanAll {} }
+            val track = db.dao().tracksOfFolder(1).single()
+            assertEquals(listOf<Any?>(9L, 96_000, 24), listOf(track.id, track.sampleRate, track.bitsPerSample))
+            assertEquals(1, reader.readCount)
+            // Not as a request to read all again: that would believe a card that is missing right now.
+            assertEquals(null, db.dao().folder(1)!!.fullScanRequestedAt)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun heartsSurviveTheUpdate() = runTest {
         create("old.db", 2) {
             it.execSQL("INSERT INTO favorite VALUES ('p:M/1.mp3', 5, NULL, NULL, NULL)")
             it.execSQL("INSERT INTO favorite VALUES ('p:M/2.mp3', 6, 'Song', 7, 1000)")
         }
-        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old.db").allowMainThreadQueries().addMigrations(MIGRATION_2_3).build()
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
         try {
             val hearts = db.query("SELECT documentId, addedAt FROM favorite ORDER BY addedAt", null).use { c ->
                 buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) }

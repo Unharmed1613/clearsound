@@ -12,13 +12,14 @@ Die Interpretenliste ist heute reiner Text, die Seite eines Interpreten zeigt nu
 
 - **Reiter Interpreten:** runde Kacheln im selben Raster wie die Alben, darunter der Name (T). „Various Artists“ und Ähnliches erscheint nie (T). „Unbekannter Interpret“ bleibt am Ende, mit Personensymbol (V).
 - **Interpretenseite (T),** von oben nach unten; ein leerer Abschnitt fehlt ganz (V):
-  1. Bild und Name, darunter klein der Bildnachweis
-  2. **Meistgespielt:** 5 Titel, „Alle“ zeigt bis zu 20 (V)
-  3. **Alben:** Kacheln
-  4. **Mit dabei auf:** Alben anderer als Kacheln, statt der heutigen Liste „Titel auf anderen Alben“
-  5. **Ähnliche Interpreten:** runde Kacheln
-- „Meistgespielt“ richtet sich nach der weltweiten Beliebtheit und braucht keine eigenen Wiedergaben (T). Die eigenen stehen später unter „Oft gehört“ (Version 1.1, Baustein 3).
-- „Meistgespielt“ und „Ähnliche Interpreten“ zeigen nur, was in der eigenen Bibliothek ist (V).
+  1. Bild und Name groß (T), darunter klein der Bildnachweis
+  2. **Beliebteste Titel:** 5, ausklappbar auf 10 (T)
+  3. **Alben:** die neuesten 3, das neueste oben, darunter ein Knopf „Alle Alben“ (T). Er öffnet die Albenliste des Interpreten mit großen Covern, wie es sie seit 25.12.2026 gibt. Auch dort das neueste oben (V), heute steht das älteste oben.
+  4. **Playlists**, in denen der Interpret vorkommt (T)
+  5. **Ähnliche Interpreten:** ähnliche, verwandte und solche, mit denen er zusammengearbeitet hat (T), als runde Kacheln. Wer mit ihm auf einem Titel der eigenen Bibliothek steht, kommt zuerst (V). Das geht ohne Internet.
+  6. **Andere Veröffentlichungen:** ganz unten, Alben anderer, auf denen er dabei ist, zum Beispiel als Gast (T), statt der heutigen Liste „Titel auf anderen Alben“
+- „Beliebteste Titel“ richtet sich nach der weltweiten Beliebtheit und braucht keine eigenen Wiedergaben (T). Die eigenen stehen später unter „Oft gehört“ (Version 1.1, Baustein 3).
+- „Beliebteste Titel“ und „Ähnliche Interpreten“ zeigen nur, was in der eigenen Bibliothek ist (V).
 
 ## Erlaubnis
 
@@ -38,7 +39,7 @@ Die App fragt, bevor sie ins Internet geht, und erklärt wozu (T). Wortlaut und 
 |---|---|---|
 | Wer ist gemeint | MusicBrainz-ID aus dem Tag, sonst Suche bei MusicBrainz | höchstens 1 Anfrage je Sekunde, antwortet zeitweise mit 503 |
 | Bild | Wikidata (P434 → P18), Datei von Wikimedia Commons | 12 von 12 bekannten Interpreten hatten ein Bild |
-| Meistgespielt | ListenBrainz `popularity/top-recordings-for-artist` | mit Radiohead ohne Schlüssel geprüft |
+| Beliebteste Titel | ListenBrainz `popularity/top-recordings-for-artist` | mit Radiohead ohne Schlüssel geprüft |
 | Ähnliche | ListenBrainz Labs `similar-artists` | mit Radiohead geprüft; experimentell, kann wegfallen |
 
 **Reihenfolge der Bilder:** `artist.jpg` im Ordner des Interpreten, dann Wikimedia (V). Gibt es beides nicht, das Cover seines neuesten Albums (T). Hat das neueste kein Cover, gilt das nächstältere, ganz ohne Cover ein Symbol (V). Ohne Erlaubnis entfällt nur Wikimedia.
@@ -75,6 +76,6 @@ Fotograf, Lizenz und Link zu Commons stehen auf der Interpretenseite, z. B. „F
 
 ## Reihenfolge
 
-1. Kacheln und neue Seite mit dem, was schon auf dem Handy ist (`artist.jpg`, Albumcover, „Mit dabei auf“)
+1. Kacheln und neue Seite mit dem, was schon auf dem Handy ist (`artist.jpg`, Albumcover, neueste Alben, Playlists, gemeinsame Titel, „Andere Veröffentlichungen“)
 2. Erlaubnis und Bilder
-3. Meistgespielt und Ähnliche Interpreten
+3. Beliebteste Titel und Ähnliche Interpreten aus dem Internet

@@ -21,6 +21,8 @@ data class TrackWrite(
     val year: Int?,
     val genre: String?,
     val durationMs: Long,
+    val sampleRate: Int?,
+    val bitsPerSample: Int?,
     val readAt: Long,
 ) {
     companion object {
@@ -38,6 +40,8 @@ data class TrackWrite(
             year = tags?.year,
             genre = tags?.genre,
             durationMs = tags?.durationMs ?: 0,
+            sampleRate = tags?.sampleRate,
+            bitsPerSample = tags?.bitsPerSample,
             readAt = readAt,
         )
     }

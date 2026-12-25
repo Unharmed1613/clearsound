@@ -2,6 +2,7 @@ package eu.clearsound.app
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumDetail
@@ -33,6 +36,7 @@ import eu.clearsound.core.library.scan.ScanProgress
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,16 +98,31 @@ class ArtistLinksTest {
 
     @Test fun artistOfTheAlbumOpensItsPage() {
         openAlbum()
-        rule.onNodeWithText("Björk · 1993").assertHeightIsAtLeast(48.dp).performClick()
+        rule.onNodeWithText("Björk").assertHeightIsAtLeast(48.dp).performClick()
         rule.onNodeWithText("Page of 1").assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Björk · 1993").assertIsDisplayed()
+        rule.onNodeWithText("Björk").assertIsDisplayed()
+    }
+
+    private fun fontSize(text: String): Float {
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single().layoutInput.style.fontSize.value
+    }
+
+    @Test fun albumsOfAnArtistHaveLargeCoversAndSmallYears() {
+        openAlbum()
+        tap("Björk")
+        rule.waitForIdle()
+        // The cover and its margins.
+        rule.onNodeWithText("Debut").assertHeightIsAtLeast(112.dp + 16.dp)
+        assertTrue(fontSize("1993") < fontSize("Debut") - 2)
     }
 
     @Test fun severalArtistsOfTheAlbumAreAChoice() {
         albumArtists = listOf(bjork, guest)
         openAlbum()
-        tap("Björk, Guest · 1993")
+        tap("Björk, Guest")
         tap("Guest")
         rule.onNodeWithText("Page of 2").assertIsDisplayed()
     }
@@ -112,7 +131,7 @@ class ArtistLinksTest {
         albumArtists = emptyList()
         isVarious = true
         openAlbum()
-        rule.onNodeWithText("Various artists · 1993").assertHasNoClickAction()
+        rule.onNodeWithText("Various artists").assertHasNoClickAction()
     }
 
     @Test fun menuOfATrackLeadsToItsGuest() {

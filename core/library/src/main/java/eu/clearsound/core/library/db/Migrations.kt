@@ -3,6 +3,9 @@ package eu.clearsound.core.library.db
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** All that Room cannot derive itself. */
+val MIGRATIONS get() = arrayOf(MIGRATION_2_3, MIGRATION_3_4)
+
 /** Adds playlists. What vanished files were like moves from the hearts to a table that playlists use, too. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -24,5 +27,14 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
             "DROP TABLE favorite",
             "ALTER TABLE favorite_new RENAME TO favorite",
         ).forEach(db::execSQL)
+    }
+}
+
+/** Adds sample rate and bits. They are only in the files, so the next scan must take every file for a changed one. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE track ADD COLUMN `sampleRate` INTEGER")
+        db.execSQL("ALTER TABLE track ADD COLUMN `bitsPerSample` INTEGER")
+        db.execSQL("UPDATE track SET lastModified = NULL")
     }
 }

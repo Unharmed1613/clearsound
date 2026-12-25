@@ -56,12 +56,20 @@ data class ArtistDetail(val artist: ArtistRow, val albums: List<AlbumRow>, val a
 /** Names an artist and leads to its page. */
 data class ArtistLink(val id: Long, val name: String)
 
-/** [artists]: those of the album itself, none for samplers. [trackArtists]: by track id, guests too. */
+/** In Hertz and bits, from the lowest to the highest of an album. [bits] is null if not all tracks have any, like MP3. */
+data class AudioQuality(val sampleRate: IntRange, val bits: IntRange?)
+
+/**
+ * [artists]: those of the album itself, none for samplers. [trackArtists]: by track id, guests too.
+ * [genre]: that of most tracks.
+ */
 data class AlbumDetail(
     val album: AlbumRow,
     val tracks: List<TrackRow>,
     val artists: List<ArtistLink> = emptyList(),
     val trackArtists: Map<Long, List<ArtistLink>> = emptyMap(),
+    val genre: String? = null,
+    val quality: AudioQuality? = null,
 )
 data class FolderEntry(val path: String, val name: String)
 data class FolderListing(val path: String?, val folders: List<FolderEntry>, val tracks: List<TrackRow>)

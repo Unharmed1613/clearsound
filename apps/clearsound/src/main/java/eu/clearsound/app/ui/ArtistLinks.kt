@@ -17,32 +17,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.ArtistLink
 
 /**
- * [names] in the color of links, then [after]. A tap opens the page of the artist, or a choice if there
- * are several. Without [artists] it is plain text.
+ * [names] in the color of links. A tap opens the page of the artist, or a choice if there are several.
+ * Without [artists] it is plain text.
  */
 @Composable
 fun ArtistLinks(
     names: String, artists: List<ArtistLink>, onArtist: (Long) -> Unit,
-    after: String = "", textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE,
 ) {
     val c = LocalClearColors.current
-    val text = buildAnnotatedString {
-        if (artists.isEmpty()) append(names) else withStyle(SpanStyle(color = c.mark)) { append(names) }
-        append(after)
-    }
     val line = @Composable {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = c.body, textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        Text(
+            names, style = MaterialTheme.typography.bodyLarge, color = if (artists.isEmpty()) c.body else c.mark,
+            textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+        )
     }
     if (artists.isEmpty()) return line()
     var choosing by remember(artists) { mutableStateOf(false) }

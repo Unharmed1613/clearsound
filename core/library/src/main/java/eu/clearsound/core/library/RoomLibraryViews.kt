@@ -8,6 +8,8 @@ import eu.clearsound.core.library.db.Playlist
 import eu.clearsound.core.library.db.Track
 import eu.clearsound.core.library.db.TrackInAlbum
 import eu.clearsound.core.library.rules.AlbumGrouping
+import eu.clearsound.core.library.rules.audioQuality
+import eu.clearsound.core.library.rules.commonGenre
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.library.rules.isInsideFolder
 import eu.clearsound.core.library.rules.searchKey
@@ -87,7 +89,10 @@ internal class RoomLibraryViews(
     override fun album(id: Long): Flow<AlbumDetail?> = live {
         val album = dao.album(id) ?: return@live null
         val tracks = dao.tracksOfAlbum(id).inAlbumOrder()
-        AlbumDetail(album.toRow(), tracks.toRows(), dao.artistsOfAlbum(id), artistLinks(tracks.map { it.track.id }))
+        val files = tracks.map { it.track }
+        AlbumDetail(
+            album.toRow(), tracks.toRows(), dao.artistsOfAlbum(id), artistLinks(files.map { it.id }), commonGenre(files), audioQuality(files),
+        )
     }
 
     override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = live {

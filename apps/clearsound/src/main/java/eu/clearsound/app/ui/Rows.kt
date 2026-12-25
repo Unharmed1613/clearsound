@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,20 +38,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.clearsound.app.R
-import eu.clearsound.app.favorites.FavoriteButton
+import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.lists.LocalAddToPlaylist
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.core.design.LocalClearColors
@@ -91,6 +93,7 @@ fun ListRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     endPadding: Dp = 20.dp,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     val c = LocalClearColors.current
     val playingNow = stringResource(R.string.playing_now)
@@ -107,7 +110,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.heading, fontWeight = if (playing) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = titleStyle, color = c.heading, fontWeight = if (playing) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrEmpty()) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.body, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
@@ -153,15 +156,16 @@ fun ArtistListRow(artist: ArtistRow, onClick: () -> Unit) =
     ListRow(artist.displayName(), subtitle = artist.albumSummary(), onClick = onClick)
 
 @Composable
-fun AlbumListRow(album: AlbumRow, showArtist: Boolean, onClick: () -> Unit) {
+fun AlbumListRow(album: AlbumRow, showArtist: Boolean, large: Boolean = false, onClick: () -> Unit) {
     val details = listOfNotNull(album.displayArtist().takeIf { showArtist }, album.year?.let { "%d".format(it) })
     ListRow(
         album.displayTitle(), subtitle = details.joinToString(" · "), onClick = onClick,
-        leading = { Cover(album.cover, Modifier.size(56.dp)) },
+        leading = { Cover(album.cover, Modifier.size(if (large) 112.dp else 56.dp)) },
+        titleStyle = MaterialTheme.typography.bodyLarge.let { if (large) it.copy(fontSize = 18.sp) else it },
     )
 }
 
-/** Whether title, heart and menu need the room more than the duration. */
+/** Whether the title and its button need the room more than the duration. */
 fun durationBelow(widthDp: Int, fontScale: Float): Boolean = widthDp / fontScale < 320
 
 class MenuEntry(val label: String, val onClick: () -> Unit)
@@ -179,23 +183,29 @@ fun MenuEntries(entries: List<MenuEntry>, onClose: () -> Unit) = entries.forEach
     )
 }
 
+/** Queues the tracks called [name] and says so. */
+@Composable
+fun playNextAction(ids: List<Long>, name: String): () -> Unit {
+    val player = LocalPlayer.current
+    val showMessage = LocalMessages.current
+    val openList = LocalOpenQueue.current
+    val message = stringResource(R.string.queued_message, name)
+    val openLabel = stringResource(R.string.open_list)
+    return {
+        player.playNext(ids)
+        showMessage(Message(message, openLabel, openList))
+    }
+}
+
 /** The button with three dots and its menu, for a track or a whole list called [name]. [extra] comes last. */
 @Composable
 fun TrackMenu(
     label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit, extra: List<MenuEntry> = emptyList(),
 ) {
     val c = LocalClearColors.current
-    val player = LocalPlayer.current
-    val showMessage = LocalMessages.current
-    val openList = LocalOpenQueue.current
     val addToPlaylist = LocalAddToPlaylist.current
-    val message = stringResource(R.string.queued_message, name)
-    val openLabel = stringResource(R.string.open_list)
     val forTracks = listOf(
-        MenuEntry(stringResource(R.string.play_next)) {
-            player.playNext(ids)
-            showMessage(Message(message, openLabel, openList))
-        },
+        MenuEntry(stringResource(R.string.play_next), playNextAction(ids, name)),
         MenuEntry(stringResource(R.string.add_to_playlist)) { addToPlaylist(ids, name) },
     )
     Box {
@@ -208,34 +218,43 @@ fun TrackMenu(
     }
 }
 
-/** [playing] marks the current title, for eyes and for TalkBack. A long press opens the same menu as its button. */
+/**
+ * Only the title, a second line and the menu, which holds the heart, too. [playing] marks the current
+ * title, for eyes and for TalkBack. A long press opens the same menu as its button. Swiping right plays
+ * the track next; with [swipeToPlaylist] swiping left adds it to playlists.
+ */
 @Composable
 fun TrackListRow(
-    track: TrackRow, subtitle: String, playing: Boolean, number: Int? = null, extra: List<MenuEntry> = emptyList(), onClick: () -> Unit,
+    track: TrackRow, subtitle: String, playing: Boolean, extra: List<MenuEntry> = emptyList(), swipeToPlaylist: Boolean = false,
+    onClick: () -> Unit,
 ) {
-    val c = LocalClearColors.current
+    val addToPlaylist = LocalAddToPlaylist.current
+    val favorites = LocalFavorites.current
+    val favorite = track.id in favorites
+    val heart = MenuEntry(stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)) {
+        favorites.set(track.id, !favorite)
+    }
     var menuOpen by remember { mutableStateOf(false) }
-    val duration = if (track.durationMs > 0) formatTime(track.durationMs + 500) else ""
-    val below = durationBelow(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)
-    ListRow(
-        track.title,
-        subtitle = if (below) listOf(subtitle, duration).filter { it.isNotEmpty() }.joinToString(" · ") else subtitle,
-        onClick = onClick,
-        onLongClick = { menuOpen = true },
-        playing = playing,
-        leading = number?.let { { Text("%d".format(it), style = MaterialTheme.typography.bodyMedium, color = c.body) } },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!below && duration.isNotEmpty()) Text(duration, style = MaterialTheme.typography.bodyMedium, color = c.body)
-                FavoriteButton(track.id, track.title)
+    SwipeActions(
+        toRight = SwipeAction(
+            stringResource(R.string.play_next), Icons.AutoMirrored.Rounded.QueueMusic, playNextAction(listOf(track.id), track.title),
+        ),
+        toLeft = SwipeAction(stringResource(R.string.add_to_playlist_title), Icons.AutoMirrored.Rounded.PlaylistAdd) {
+            addToPlaylist(listOf(track.id), track.title)
+        }.takeIf { swipeToPlaylist },
+    ) {
+        ListRow(
+            track.title, subtitle = subtitle, onClick = onClick, onLongClick = { menuOpen = true }, playing = playing,
+            trailing = {
                 TrackMenu(
-                    stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title, menuOpen, { menuOpen = it }, extra,
+                    stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title,
+                    menuOpen, { menuOpen = it }, listOf(heart) + extra,
                 )
-            }
-        },
-        // The button brings its own margin.
-        endPadding = 4.dp,
-    )
+            },
+            // The button brings its own margin.
+            endPadding = 4.dp,
+        )
+    }
 }
 
 /** "4:12" */
