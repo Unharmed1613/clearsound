@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.NoMusic
+import eu.clearsound.app.ui.AlbumListRow
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.StartAtTopWhenResorted
@@ -30,41 +31,58 @@ import eu.clearsound.app.ui.displayArtist
 import eu.clearsound.app.ui.displayTitle
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
+import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.sortedBy
 import kotlinx.coroutines.flow.combine
 import java.util.Locale
 
 @Composable
 fun AlbumsTab(onAlbum: (Long) -> Unit) {
-    val c = LocalClearColors.current
     val settings = LocalViewSettings.current
     val state by libraryState("albums") {
-        combine(albums, albumOrder(settings).order) { all, order -> order to all.sortedBy(order.by, order.reversed, Locale.getDefault()) }
+        combine(albums, albumOrder(settings).order, albumView(settings)) { all, order, view ->
+            Triple(order, view, all.sortedBy(order.by, order.reversed, Locale.getDefault()))
+        }
     }
-    val (order, albums) = state?.value ?: return
+    val (order, view, albums) = state?.value ?: return
     if (albums.isEmpty()) return NoMusic()
+    // One grid for all views, so that the place in the list stays when the view changes.
     val grid = rememberLazyGridState()
     StartAtTopWhenResorted(order) { grid.scrollToItem(0) }
+    val list = view == AlbumView.LIST
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp),
+        when (view) {
+            AlbumView.LARGE -> GridCells.Adaptive(150.dp)
+            AlbumView.SMALL -> GridCells.Adaptive(100.dp)
+            AlbumView.LIST -> GridCells.Fixed(1)
+        },
         Modifier.fillMaxSize(),
         grid,
-        contentPadding = PaddingValues(12.dp),
+        // The rows of the list bring their own margins.
+        contentPadding = if (list) PaddingValues() else PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (list) 0.dp else 8.dp),
     ) {
         items(albums, key = { it.id }) { album ->
-            Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable { onAlbum(album.id) }.padding(8.dp)) {
-                Cover(album.cover, Modifier.fillMaxWidth().aspectRatio(1f))
-                Text(
-                    album.displayTitle(), Modifier.padding(top = 8.dp), color = c.heading,
-                    style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    album.displayArtist(), color = c.body,
-                    style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
+            if (list) AlbumListRow(album, showArtist = true) { onAlbum(album.id) }
+            else AlbumTile(album, small = view == AlbumView.SMALL) { onAlbum(album.id) }
         }
+    }
+}
+
+@Composable
+private fun AlbumTile(album: AlbumRow, small: Boolean, onClick: () -> Unit) {
+    val c = LocalClearColors.current
+    val type = MaterialTheme.typography
+    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(if (small) 4.dp else 8.dp)) {
+        Cover(album.cover, Modifier.fillMaxWidth().aspectRatio(1f))
+        Text(
+            album.displayTitle(), Modifier.padding(top = if (small) 4.dp else 8.dp), color = c.heading,
+            style = if (small) type.bodyMedium else type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            album.displayArtist(), color = c.body,
+            style = if (small) type.bodySmall else type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }

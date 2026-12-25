@@ -70,6 +70,10 @@
     <string name="queued_message">„%1$s“ eingereiht</string>
     <string name="go_to_artist">Zu %1$s</string>
     <string name="open_artist">Interpretenseite öffnen</string>
+    <string name="view">Ansicht</string>
+    <string name="view_large">Große Kacheln</string>
+    <string name="view_small">Kleine Kacheln</string>
+    <string name="view_list">Liste</string>
     <string name="sort">Sortieren</string>
     <string name="sort_name">Name</string>
     <string name="sort_album_count">Anzahl der Alben</string>
