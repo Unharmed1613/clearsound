@@ -70,6 +70,10 @@
     <string name="queued_message">“%1$s” sıraya eklendi</string>
     <string name="go_to_artist">Sanatçıya git: %1$s</string>
     <string name="open_artist">sanatçı sayfasını aç</string>
+    <string name="view">Görünüm</string>
+    <string name="view_large">Büyük kutucuklar</string>
+    <string name="view_small">Küçük kutucuklar</string>
+    <string name="view_list">Liste</string>
     <string name="sort">Sırala</string>
     <string name="sort_name">Ad</string>
     <string name="sort_album_count">Albüm sayısı</string>

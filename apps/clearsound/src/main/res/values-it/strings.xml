@@ -70,6 +70,10 @@
     <string name="queued_message">“%1$s” aggiunto alla coda</string>
     <string name="go_to_artist">Vai a %1$s</string>
     <string name="open_artist">apri la pagina dell’artista</string>
+    <string name="view">Vista</string>
+    <string name="view_large">Riquadri grandi</string>
+    <string name="view_small">Riquadri piccoli</string>
+    <string name="view_list">Elenco</string>
     <string name="sort">Ordina</string>
     <string name="sort_name">Nome</string>
     <string name="sort_album_count">Numero di album</string>

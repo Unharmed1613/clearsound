@@ -70,6 +70,10 @@
     <string name="queued_message">“%1$s” entrou na fila</string>
     <string name="go_to_artist">Ir para %1$s</string>
     <string name="open_artist">abrir a página do artista</string>
+    <string name="view">Visualização</string>
+    <string name="view_large">Blocos grandes</string>
+    <string name="view_small">Blocos pequenos</string>
+    <string name="view_list">Lista</string>
     <string name="sort">Ordenar</string>
     <string name="sort_name">Nome</string>
     <string name="sort_album_count">Número de álbuns</string>

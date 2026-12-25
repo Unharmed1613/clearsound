@@ -70,6 +70,10 @@
     <string name="queued_message">Dodano „%1$s” do kolejki</string>
     <string name="go_to_artist">Przejdź do: %1$s</string>
     <string name="open_artist">otwórz stronę wykonawcy</string>
+    <string name="view">Widok</string>
+    <string name="view_large">Duże kafelki</string>
+    <string name="view_small">Małe kafelki</string>
+    <string name="view_list">Lista</string>
     <string name="sort">Sortuj</string>
     <string name="sort_name">Nazwa</string>
     <string name="sort_album_count">Liczba albumów</string>

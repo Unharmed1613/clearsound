@@ -70,6 +70,10 @@
     <string name="queued_message">»%1$s« je zdaj v čakalni vrsti</string>
     <string name="go_to_artist">Pojdi na: %1$s</string>
     <string name="open_artist">odpri stran izvajalca</string>
+    <string name="view">Pogled</string>
+    <string name="view_large">Velike ploščice</string>
+    <string name="view_small">Majhne ploščice</string>
+    <string name="view_list">Seznam</string>
     <string name="sort">Razvrsti</string>
     <string name="sort_name">Ime</string>
     <string name="sort_album_count">Število albumov</string>
