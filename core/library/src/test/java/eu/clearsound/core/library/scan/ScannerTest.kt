@@ -594,4 +594,40 @@ class ScannerTest {
         scan()
         assertTrue(dao.allArtistFolders().isEmpty())
     }
+
+    @Test fun aFolderFindsItsArtistOnceTheMusicArrives() = runTest {
+        addFolder()
+        source.artistFiles["p:M/Keane/artist.jpg"] = 1
+        scan()
+        assertNull(artistFolder().artistKey)
+        source.put("p:M/Keane/Hopes/1.mp3")
+        reader.tags["uri:p:M/Keane/Hopes/1.mp3"] = rawTags("T", listOf("Keane"), album = "Hopes")
+        scan()
+        assertEquals("keane", artistFolder().artistKey)
+        val before = artistFolder()
+        scan()
+        assertEquals(before, artistFolder())
+    }
+
+    @Test fun aFolderWithAnotherNameBelongsToWhoeverMadeTheAlbumsInIt() = runTest {
+        addFolder()
+        source.artistFiles["p:M/Best band/artist.jpg"] = 1
+        source.put("p:M/Best band/Hopes/CD1/1.mp3")
+        source.put("p:M/Best band 2/Other/1.mp3")
+        reader.tags["uri:p:M/Best band/Hopes/CD1/1.mp3"] = rawTags("T", listOf("Keane"), album = "Hopes")
+        scan()
+        assertEquals("keane", artistFolder().artistKey)
+    }
+
+    @Test fun anArtistThatVanishesLosesTheLink() = runTest {
+        addFolder()
+        val card = addFolder("s:N")
+        source.artistFiles["p:M/Keane/artist.jpg"] = 1
+        source.put("s:N/1.mp3")
+        reader.tags["uri:s:N/1.mp3"] = rawTags("T", listOf("Keane"), album = "Hopes")
+        scan()
+        assertEquals("keane", artistFolder().artistKey)
+        dao.removeFolder(card)
+        assertNull(artistFolder().artistKey)
+    }
 }

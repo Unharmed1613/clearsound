@@ -50,6 +50,7 @@ class Scanner(
             }
             applyCovers(item, parents = null)
             applyArtistFiles(item)
+            dao.linkArtistFolders()
             dao.finishScan(item.folder.id, FolderStatus.OK, now(), item.folder.fullScanRequestedAt)
         }
         onProgress(ScanProgress(false, total, total))
