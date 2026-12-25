@@ -38,12 +38,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -121,12 +122,12 @@ fun AppNavigation(player: PlayerControl) {
     var adding by rememberSaveable { mutableStateOf<Pair<LongArray, String>?>(null) }
     val messages = remember { SnackbarHostState() }
     val lifecycle = LocalLifecycleOwner.current
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val showMessage = rememberShowMessage(messages)
     LaunchedEffect(player) {
         // Nobody needs to hear later what was skipped while the app was away.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            player.unplayable.collect { showMessage(Message(context.getString(R.string.unplayable, it))) }
+            player.unplayable.collect { showMessage(Message(resources.getString(R.string.unplayable, it))) }
         }
     }
     CompositionLocalProvider(

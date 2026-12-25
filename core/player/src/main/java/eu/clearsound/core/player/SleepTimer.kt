@@ -1,7 +1,9 @@
 package eu.clearsound.core.player
 
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.SessionCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -47,6 +49,7 @@ internal fun Bundle.sleepTimer(): SleepTimer = when (val at = getLong(SLEEP, OFF
  * Counts in the service, so it also works with the screen off and the app closed. The last seconds
  * before a chosen time fade out; the end of a title is an end already.
  */
+@OptIn(UnstableApi::class)
 internal class SleepControl(
     private val player: ListPlayer,
     private val scope: CoroutineScope,
