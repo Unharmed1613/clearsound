@@ -11,6 +11,9 @@ import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.FolderEntry
 import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.PlayableTrack
+import eu.clearsound.core.library.PlaylistDetail
+import eu.clearsound.core.library.PlaylistEntry
+import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.library.TrackRow
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.player.PlayRequest
@@ -112,7 +115,7 @@ class LibraryTrackSourceTest {
         source.children(parent).single { it.mediaMetadata.title.toString() == title }.mediaId
 
     @Test fun treeLeadsToTheTracks() = runTest {
-        assertEquals(listOf("Artists", "Albums", "Folders"), titles(TrackSource.ROOT))
+        assertEquals(listOf("Artists", "Albums", "Folders", "Lists"), titles(TrackSource.ROOT))
         val artists = idOf(TrackSource.ROOT, "Artists")
         assertEquals(listOf("Album", "Title 9"), titles(idOf(artists, "A")))
         val inAlbum = idOf(idOf(TrackSource.ROOT, "Albums"), "Album")
@@ -122,6 +125,32 @@ class LibraryTrackSourceTest {
         assertEquals("Title 2", source.item(idOf(inFolder, "Title 2"))!!.mediaMetadata.title)
         assertEquals("Album", source.item(inAlbum)!!.mediaMetadata.title)
         assertEquals(emptyList<String>(), titles("album/nonsense"))
+    }
+
+    private fun playlist() {
+        library.hearts.value = listOf(9, 2)
+        library.track = ::row
+        val entries = listOf(3L, 2L, 3L).mapIndexed { i, id -> PlaylistEntry(i.toLong(), row(id)) }
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 3, emptyList()), entries, 0))
+    }
+
+    @Test fun listsHoldFavoritesAndPlaylists() = runTest {
+        playlist()
+        val lists = idOf(TrackSource.ROOT, "Lists")
+        assertEquals(listOf("Favorites", "Sommer"), titles(lists))
+        assertEquals(listOf("Title 9", "Title 2"), titles(idOf(lists, "Favorites")))
+        assertEquals(listOf("Title 3", "Title 2", "Title 3"), titles(idOf(lists, "Sommer")))
+        assertEquals("Sommer", source.item("playlist/3")!!.mediaMetadata.title)
+        assertEquals("Favorites", source.item("favorites")!!.mediaMetadata.title)
+        assertNull(source.item("playlist/4"))
+        assertEquals(emptyList<String>(), titles("playlist/4"))
+    }
+
+    @Test fun tapInAPlaylistPlaysItFromThere() = runTest {
+        playlist()
+        assertEquals(PlayRequest(listOf(3, 2, 3), 1, origin = "playlist/Sommer"), source.listFor("track/2@playlist/3"))
+        assertEquals(PlayRequest(listOf(9, 2), 1, origin = "favorites"), source.listFor("track/2@favorites"))
+        assertEquals("the playlist is gone", PlayRequest(listOf(2), 0), source.listFor("track/2@playlist/4"))
     }
 
     @Test fun tapInTheTreeFollowsTheRulesOfTheApp() = runTest {

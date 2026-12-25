@@ -10,6 +10,8 @@ import eu.clearsound.app.player.ClearSoundPlaybackService
 import eu.clearsound.app.ui.CoverFetcher
 import eu.clearsound.app.ui.CoverKeyer
 import eu.clearsound.app.ui.CoverLoader
+import eu.clearsound.app.ui.PlaylistCoverFetcher
+import eu.clearsound.app.ui.PlaylistCoverKeyer
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.player.PlayerConnection
 import kotlinx.coroutines.MainScope
@@ -34,6 +36,8 @@ class ClearSoundApp : Application(), SingletonImageLoader.Factory {
         .components {
             add(CoverKeyer())
             add(CoverFetcher.Factory(covers))
+            add(PlaylistCoverKeyer())
+            add(PlaylistCoverFetcher.Factory(covers))
         }
         .build()
 }

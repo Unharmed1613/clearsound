@@ -12,7 +12,38 @@
     <string name="tab_artists">Artists</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Folders</string>
+    <string name="tab_lists">Lists</string>
     <string name="tab_favorites">Favorites</string>
+    <string name="playlists">Playlists</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="add_playlist">Add playlist</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_name_taken">This name is already in use.</string>
+    <string name="no_playlists_text">No playlists yet. Create one with +.</string>
+    <string name="add_to_playlist">Add to playlist…</string>
+    <string name="add_to_playlist_title">Add to playlist</string>
+    <string name="new_short">New</string>
+    <string name="done">Done</string>
+    <string name="already_in_playlist">Already in it</string>
+    <string name="added_to_one">“%1$s” added to %2$s</string>
+    <string name="rename">Rename</string>
+    <string name="edit">Edit</string>
+    <string name="edit_playlist">Edit playlist</string>
+    <string name="delete">Delete</string>
+    <string name="delete_playlist_text">Delete “%1$s”? Your music files are kept.</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="removed_from_playlist">“%1$s” removed from the playlist</string>
+    <string name="empty_playlist">No tracks yet</string>
+    <string name="empty_playlist_text">Open the menu next to a track and choose “Add to playlist”.</string>
+    <string name="import_playlist">Import playlist</string>
+    <string name="imported_message">%1$s: %2$d of %3$d tracks found</string>
+    <string name="import_nothing_found">None of the tracks in this file are in your music folders.</string>
+    <string name="import_empty">This file contains no playlist.</string>
+    <string name="import_unreadable">This file cannot be read.</string>
+    <string name="export_playlist">Export</string>
+    <string name="exported_message">Playlist saved</string>
+    <string name="export_failed">The playlist could not be saved.</string>
+    <string name="no_file_picker">This device has no app for choosing files.</string>
     <string name="no_favorites">No favorites yet</string>
     <string name="no_favorites_text">Tap the heart next to a track to keep it here.</string>
     <string name="favorite">Favorite: %1$s</string>
@@ -107,5 +138,17 @@
     <plurals name="queued_cleared">
         <item quantity="one">%1$d track removed</item>
         <item quantity="other">%1$d tracks removed</item>
+    </plurals>
+    <plurals name="tracks_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <plurals name="added_to_several">
+        <item quantity="one">“%2$s” added to %1$d playlist</item>
+        <item quantity="other">“%2$s” added to %1$d playlists</item>
+    </plurals>
+    <plurals name="tracks_missing">
+        <item quantity="one">%d track not found</item>
+        <item quantity="other">%d tracks not found</item>
     </plurals>
 </resources>

@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
@@ -65,11 +65,15 @@ import eu.clearsound.app.albums.AlbumScreen
 import eu.clearsound.app.albums.AlbumsTab
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
-import eu.clearsound.app.favorites.FavoritesTab
+import eu.clearsound.app.favorites.FavoritesScreen
 import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
+import eu.clearsound.app.lists.AddToPlaylistSheet
+import eu.clearsound.app.lists.ListsTab
+import eu.clearsound.app.lists.LocalAddToPlaylist
+import eu.clearsound.app.lists.PlaylistScreen
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.MiniPlayer
 import eu.clearsound.app.player.PlayerSheet
@@ -81,11 +85,13 @@ import eu.clearsound.app.settings.LicenseScreen
 import eu.clearsound.app.settings.SettingsScreen
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.EmptyState
+import eu.clearsound.app.ui.LocalEditLibrary
 import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.ScanLine
 import eu.clearsound.app.ui.libraryState
+import eu.clearsound.app.ui.rememberEditLibrary
 import eu.clearsound.app.ui.rememberShowMessage
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
@@ -95,7 +101,7 @@ private enum class Tab(val route: String, val start: String, val label: Int, val
     ARTISTS("artists", "artists", R.string.tab_artists, Icons.Outlined.Person),
     ALBUMS("albums", "albums", R.string.tab_albums, Icons.Outlined.Album),
     FOLDERS("folders?path={path}", "folders", R.string.tab_folders, Icons.Outlined.Folder),
-    FAVORITES("favorites", "favorites", R.string.tab_favorites, Icons.Outlined.FavoriteBorder),
+    LISTS("lists", "lists", R.string.tab_lists, Icons.AutoMirrored.Outlined.QueueMusic),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -111,6 +117,8 @@ fun AppNavigation(player: PlayerControl) {
             listOpen = false
         }
     }
+    /** The tracks to put into playlists, and what they are called together. */
+    var adding by rememberSaveable { mutableStateOf<Pair<LongArray, String>?>(null) }
     val messages = remember { SnackbarHostState() }
     val lifecycle = LocalLifecycleOwner.current
     val context = LocalContext.current
@@ -125,6 +133,8 @@ fun AppNavigation(player: PlayerControl) {
         LocalPlayer provides player, LocalFavorites provides rememberFavorites(), LocalMessages provides showMessage,
         // Without a list, for example because the queued title is gone, there is nothing to open.
         LocalOpenQueue provides { if (player.state.value.current != null) listOpen = true },
+        LocalEditLibrary provides rememberEditLibrary(),
+        LocalAddToPlaylist provides { ids, name -> adding = ids.distinct().toLongArray() to name },
     ) {
         Box {
             // While the player covers the screens, TalkBack must not wander behind it.
@@ -137,6 +147,9 @@ fun AppNavigation(player: PlayerControl) {
             val above = if (playerOpen && hasList) 16.dp else if (hasList) 168.dp else 88.dp
             SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = above))
             if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
+            adding?.let { (ids, name) ->
+                AddToPlaylistSheet(remember(ids) { ids.toList() }, name) { adding = null }
+            }
         }
     }
 }
@@ -170,7 +183,13 @@ private fun ColumnScope.Screens(miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
                 FolderContent(path) { inner -> it.ifCurrent { nav.navigate("folders?path=${Uri.encode(inner)}") } }
             }
         }
-        composable(Tab.FAVORITES.route) { TabScreen(nav) { FavoritesTab() } }
+        composable(Tab.LISTS.route) {
+            TabScreen(nav) {
+                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }) { list -> it.ifCurrent { nav.navigate("playlist/$list") } }
+            }
+        }
+        composable("favorites") { FavoritesScreen(it.onBack()) }
+        composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
         composable("artist/{id}", id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
         composable("album/{id}", id) { AlbumScreen(it.id(), it.onBack()) }
         composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }

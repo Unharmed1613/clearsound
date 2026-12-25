@@ -9,7 +9,7 @@ Ein Ordner, den der Nutzer über Androids Ordnerauswahl freigegeben hat. Nur was
 _Avoid_: Quelle, Speicherort, Mediathek
 
 **Bibliothek** (`Library`):
-Alles, was die App aus den **Musikordnern** gelesen und in ihrer Datenbank abgelegt hat. Die Dateien sind die Wahrheit; die Bibliothek lässt sich jederzeit neu aufbauen.
+Alles, was die App aus den **Musikordnern** gelesen und in ihrer Datenbank abgelegt hat. Die Dateien sind die Wahrheit; die Bibliothek lässt sich jederzeit neu aufbauen, außer **Favoriten** und **Playlists**, die es nur in der App gibt.
 _Avoid_: Sammlung, Mediathek
 
 **Scan** (`scan`):
@@ -52,11 +52,12 @@ Ein **Titel**, den der Nutzer mit „Als Nächstes“ von Hand in die **laufende
 _Avoid_: Warteschlange als zweite Liste (es gibt nur die laufende Liste)
 
 **Herkunft** (`origin`):
-Das Album, der Ordner oder die Favoriten, aus denen die **laufende Liste** stammt.
+Das Album, der Ordner, die Playlist oder die Favoriten, aus denen die **laufende Liste** stammt.
 _Avoid_: Quelle (das ist `TrackSource`)
 
 **Playlist** (`Playlist`):
-Eine gespeicherte, benannte Liste von **Titeln**; kommt nach dem MVP, auch als M3U.
+Eine gespeicherte, benannte Liste von **Titeln** in eigener Reihenfolge, derselbe auch mehrmals. Sie hängt an den Dateien: Fehlt eine, ist ihr Titel ausgeblendet und behält seinen Platz, bis sie wieder da ist. Lässt sich als M3U einlesen und exportieren; die eingelesene Datei ändert die App nie.
+_Avoid_: Wiedergabeliste, laufende Liste
 
 **Stelle** (`position`):
 Wo im **Titel** die Wiedergabe gerade steht. Titel, Stelle und **laufende Liste** bleiben nach einem Neustart erhalten (Weiterhören). Bei Büchern hat jede **Fassung** ihre eigene Stelle.

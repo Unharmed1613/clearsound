@@ -27,7 +27,7 @@ class RoomLibraryRepository(
     context: Context,
     db: LibraryDatabase,
     private val now: () -> Long,
-) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault) {
+) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault), PlaylistEdits by RoomPlaylistEdits(db, M3uFiles(context.applicationContext.contentResolver), now) {
     private val resolver = context.applicationContext.contentResolver
     private val workManager = WorkManager.getInstance(context)
     private val dao = db.dao()
