@@ -44,7 +44,7 @@
     <string name="export_failed">Die Playlist konnte nicht gespeichert werden.</string>
     <string name="no_file_picker">Auf diesem Gerät gibt es keine App zum Auswählen von Dateien.</string>
     <string name="no_favorites">Noch keine Favoriten</string>
-    <string name="no_favorites_text">Tippe auf das Herz neben einem Titel, dann steht er hier.</string>
+    <string name="no_favorites_text">Öffne das Menü neben einem Titel und wähle „Zu Favoriten“.</string>
     <string name="favorite_add">Zu Favoriten</string>
     <string name="favorite_remove">Aus Favoriten entfernen</string>
     <string name="sample_rate">%1$s kHz</string>

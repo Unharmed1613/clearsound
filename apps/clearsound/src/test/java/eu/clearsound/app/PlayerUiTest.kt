@@ -343,11 +343,12 @@ class PlayerUiTest {
     @Test fun heartInAListOnlyMarksTheTrack() {
         open()
         tap("Folders"); tap("M")
-        button("Favorite: Track 4").assertIsOff().performClick()
-        button("Favorite: Track 4").assertIsOn()
+        button("More actions for “Track 4”").performClick()
+        tap("Add to favorites")
         assertEquals(listOf(4L), library.hearts.value)
         assertEquals(emptyList<PlayRequest>(), player.requests)
-        button("Favorite: Track 4").performClick()
+        button("More actions for “Track 4”").performClick()
+        tap("Remove from favorites")
         assertEquals(emptyList<Long>(), library.hearts.value)
     }
 
@@ -588,13 +589,36 @@ class PlayerUiTest {
         rule.waitForIdle()
     }
 
-    @Test fun durationIsReadableWithLargeText() {
+    @Test fun everyTrackListShowsOnlyTitlesAndMenus() = inEveryTrackList {
+        rule.onNodeWithText("Track $it").performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("Favorite: Track $it").assertCountEquals(0)
+        rule.onAllNodesWithText("1:01").assertCountEquals(0)
+    }
+
+    @Test fun swipeRightQueuesInEveryTrackList() {
+        inEveryTrackList { rule.onNodeWithText("Track $it").performScrollTo().performTouchInput { swipeRight() } }
+        rule.waitForIdle()
+        assertEquals(listOf(2, 5, 7, 9, 6).map { listOf(it.toLong()) }, player.queued)
+        assertEquals(emptyList<PlayRequest>(), player.requests)
+    }
+
+    /** Only the page of an album has something there. */
+    @Test fun swipeLeftDoesNothingInTheOtherLists() {
+        inEveryTrackList {
+            if (it == 2L) return@inEveryTrackList
+            rule.onNodeWithText("Track $it").performScrollTo().performTouchInput { swipeLeft() }
+            rule.waitForIdle()
+            rule.onAllNodesWithText("Add to playlist").assertCountEquals(0)
+        }
+        assertEquals(0, player.queued.size + player.requests.size)
+    }
+
+    @Test fun rowsStayReadableWithLargeText() {
         library.track = { TrackRow(it, "Track $it", listOf("Björk"), "Debut", null, null, 61_000) }
         open(fontScale = 2f)
         tap("Folders")
         tap("M")
-        rule.onAllNodesWithText("Björk · 1:01").assertCountEquals(2)
-        button("Favorite: Track 4").assertIsDisplayed()
+        rule.onNodeWithText("Track 4").assertIsDisplayed()
         button("More actions for “Track 4”").assertIsDisplayed()
     }
 

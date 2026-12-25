@@ -40,11 +40,11 @@ private val FAR_ENOUGH = 88.dp
 class SwipeAction(val label: String, val icon: ImageVector, val run: () -> Unit)
 
 /**
- * Around a row: pulled to the right it runs [toRight], pulled to the left [toLeft], and it always comes
- * back. A shortcut only, the menu of the row must offer the same.
+ * Around a row: pulled to the right it runs [toRight], pulled to the left [toLeft], if there is
+ * any, and it always comes back. A shortcut only, the menu of the row must offer the same.
  */
 @Composable
-fun SwipeActions(toRight: SwipeAction, toLeft: SwipeAction, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun SwipeActions(toRight: SwipeAction, toLeft: SwipeAction?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = LocalClearColors.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -58,7 +58,7 @@ fun SwipeActions(toRight: SwipeAction, toLeft: SwipeAction, modifier: Modifier =
             rememberDraggableState { delta ->
                 scope.launch {
                     val before = abs(offset.value) >= farEnough
-                    offset.snapTo(offset.value + delta)
+                    offset.snapTo((offset.value + delta).coerceAtLeast(if (toLeft == null) 0f else Float.NEGATIVE_INFINITY))
                     if (!before && abs(offset.value) >= farEnough) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 }
             },
@@ -67,14 +67,14 @@ fun SwipeActions(toRight: SwipeAction, toLeft: SwipeAction, modifier: Modifier =
                 // After the last movement, which waits in the same scope.
                 scope.launch {
                     val end = offset.value
-                    if (abs(end) >= farEnough) (if (end > 0) toRight else toLeft).run()
+                    if (abs(end) >= farEnough) (if (end > 0) toRight else toLeft)?.run?.invoke()
                     offset.animateTo(0f)
                 }
             },
         ),
     ) {
-        if (pulled) {
-            val action = if (right) toRight else toLeft
+        val action = if (right) toRight else toLeft
+        if (pulled && action != null) {
             val color = if (ready) c.onAction else c.heading
             Box(
                 Modifier.matchParentSize().background(if (ready) c.action else c.tint).padding(horizontal = 20.dp).clearAndSetSemantics {},

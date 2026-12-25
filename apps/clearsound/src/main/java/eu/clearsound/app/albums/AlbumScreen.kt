@@ -29,6 +29,7 @@ import eu.clearsound.app.ui.ListHeader
 import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.PlayButtons
 import eu.clearsound.app.ui.SectionTitle
+import eu.clearsound.app.ui.TrackListRow
 import eu.clearsound.app.ui.TrackMenu
 import eu.clearsound.app.ui.displayArtist
 import eu.clearsound.app.ui.displayTitle
@@ -85,8 +86,9 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
                     // The artists of the album are linked above.
                     val guests = detail.trackArtists[track.id].orEmpty() - detail.artists.toSet()
                     val toGuests = guests.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } }
-                    AlbumTrackRow(
+                    TrackListRow(
                         track, artists.takeIf { it != detail.album.artist }.orEmpty(), track.id == current, toGuests,
+                        swipeToPlaylist = true,
                     ) {
                         player.play(playRequest(PlayFrom.LIST, detail.tracks, track.id, origin))
                     }
