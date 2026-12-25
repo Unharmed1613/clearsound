@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -56,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
-import eu.clearsound.app.lists.LocalAddToPlaylist
+import eu.clearsound.app.lists.PlaylistButton
 import eu.clearsound.app.ui.ArtistLinks
 import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.MenuEntry
@@ -154,7 +153,6 @@ private fun Header(
 private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
-    val addToPlaylist = LocalAddToPlaylist.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(current.title, style = MaterialTheme.typography.headlineSmall, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -162,10 +160,8 @@ private fun Controls(current: NowPlaying, artists: List<ArtistLink>, state: Play
                 ArtistLinks(current.artist, artists, onArtist, maxLines = 2)
             }
         }
-        IconButton({ addToPlaylist(listOf(current.id), current.title) }, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
-            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.add_to_playlist_title), Modifier.size(28.dp))
-        }
         FavoriteButton(current.id, current.title, iconSize = 28.dp)
+        PlaylistButton(current.id, current.title, iconSize = 28.dp)
     }
     SeekBar(current)
     Row(

@@ -96,6 +96,13 @@ abstract class PlaylistDao {
     @Transaction
     open suspend fun remove(entry: Long): PlaylistTrack? = place(entry)?.also { deletePlace(entry) }
 
+    /** Every place of the track in these playlists. */
+    @Transaction
+    open suspend fun removeTrack(ids: Set<Long>, trackId: Long): List<PlaylistTrack> {
+        val file = files(listOf(trackId)).singleOrNull()?.documentId ?: return emptyList()
+        return ids.flatMap { places(it) }.filter { it.documentId == file }.onEach { deletePlace(it.entry) }
+    }
+
     /** Nothing happens if the playlist is gone or the entry is still there. */
     @Transaction
     open suspend fun restore(place: PlaylistTrack) {

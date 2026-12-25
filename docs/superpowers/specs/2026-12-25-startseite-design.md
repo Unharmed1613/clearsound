@@ -26,6 +26,10 @@ Von oben nach unten, jede Zeile seitlich wischbar. Eine Zeile mit weniger als 3 
 
 Die Vorschläge ändern sich nicht, während man hinschaut, sondern beim nächsten Öffnen.
 
+## Suche
+
+Ganz oben auf der Startseite, noch über allem anderen, steht ein breites Suchfeld. Ein Tipp öffnet die vorhandene Suche mit offener Tastatur. In den anderen Reitern bleibt die Lupe oben rechts, auf der Startseite entfällt sie dort. In die Leiste unten kommt die Suche nicht (V, von Timo am 25.12.2026 bestätigt).
+
 ## Was die App sich merkt (V)
 
 - Für jeden gehörten Titel: Datei, Zeitpunkt und woraus er gespielt wurde (Album, Playlist, Ordner, Favoriten).

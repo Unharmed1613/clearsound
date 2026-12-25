@@ -29,6 +29,9 @@ interface PlaylistEdits {
 
     /** Null if there is no such entry (any more). */
     suspend fun removeFromPlaylist(entry: Long): RemovedEntry?
+
+    /** Takes the track out of each playlist, from every place it has there. */
+    suspend fun removeFromPlaylists(ids: Set<Long>, trackId: Long): List<RemovedEntry>
     suspend fun restoreToPlaylist(removed: RemovedEntry)
 
     /** Makes a playlist of an M3U file. Later changes of the file have no effect. */

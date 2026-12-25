@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
+import eu.clearsound.app.favorites.FavoriteButton
+import eu.clearsound.app.lists.PlaylistButton
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.player.NowPlaying
@@ -46,7 +48,7 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val player = LocalPlayer.current
     val state by player.state.collectAsStateWithLifecycle()
     val current = state.current ?: return
-    Column(Modifier.fillMaxWidth().background(c.raised).then(modifier).testTag("miniPlayer").clickable(onClick = onOpen)) {
+    Column(Modifier.fillMaxWidth().background(c.page).then(modifier).testTag("miniPlayer").clickable(onClick = onOpen)) {
         ProgressLine(current)
         Row(
             Modifier.heightIn(min = 64.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -61,9 +63,14 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading, disabledContentColor = c.body.copy(alpha = 0.38f))
-            IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
-            IconButton(player::next, enabled = state.hasNext, colors = colors) {
-                Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(28.dp))
+            // Side by side, so that the title keeps as much room as possible.
+            Row {
+                FavoriteButton(current.id, current.title, iconSize = 24.dp)
+                PlaylistButton(current.id, current.title, iconSize = 24.dp)
+                IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
+                IconButton(player::next, enabled = state.hasNext, colors = colors) {
+                    Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(28.dp))
+                }
             }
         }
     }

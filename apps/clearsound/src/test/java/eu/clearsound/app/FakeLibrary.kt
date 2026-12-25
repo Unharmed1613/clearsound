@@ -72,6 +72,10 @@ open class FakeLibrary : LibraryRepository {
         edits += "remove $entry"
         return RemovedEntry(entry, 0, 0, "")
     }
+    override suspend fun removeFromPlaylists(ids: Set<Long>, trackId: Long): List<RemovedEntry> {
+        edits += "remove $trackId from $ids"
+        return ids.map { RemovedEntry(it, it, 0, "") }
+    }
     override suspend fun restoreToPlaylist(removed: RemovedEntry) { edits += "restore ${removed.entry}" }
     var imported: ImportResult = ImportResult.Unreadable
     override suspend fun importPlaylist(file: Uri): ImportResult = imported.also { edits += "import $file" }

@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -53,6 +54,7 @@ import eu.clearsound.core.library.FolderEntry
 import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.PlaylistDetail
+import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.TrackRow
@@ -130,7 +132,8 @@ class PlayerUiTest {
 
     private fun openPlayer(fontScale: Float = 1f) {
         open(fontScale)
-        rule.onNodeWithTag("miniPlayer").performClick()
+        // On the cover: on a narrow screen the buttons reach past the middle.
+        rule.onNodeWithTag("miniPlayer").performTouchInput { click(percentOffset(0.1f, 0.5f)) }
         rule.waitForIdle()
     }
 
@@ -240,6 +243,27 @@ class PlayerUiTest {
         assertTrue("below the buttons", message().top >= play.bottom)
     }
 
+    @Test fun miniPlayerHasHeartPlusAndOnePlayButton() {
+        player.nowPlaying(2)
+        library.lists.value = listOf(
+            PlaylistDetail(PlaylistRow(3, "Sommer", 1, emptyList()), listOf(PlaylistEntry(300, track(2))), 0),
+        )
+        open()
+        button("Favorite: Now 2").performClick()
+        assertEquals(listOf(2L), library.hearts.value)
+        button("Pause").assertDoesNotExist()
+        button("Play").performClick()
+        button("Play").assertDoesNotExist()
+        button("Pause").assertIsDisplayed()
+        button("Add to playlist").assert(hasStateDescription("Already in it")).performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        rule.onNodeWithText("Sommer").assertIsOn()
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        rule.waitForIdle()
+        button("Add to playlist").assert(!hasStateDescription("Already in it"))
+    }
+
     // Full player
 
     @Test fun tapOnMiniPlayerOpensAndBackCloses() {
@@ -336,6 +360,7 @@ class PlayerUiTest {
         button("Current list").assertIsDisplayed()
         button("Sleep timer").assertIsDisplayed()
         button("Favorite: Now 2").assertIsDisplayed()
+        button("Add to playlist").assertIsDisplayed()
     }
 
     // Favorites
@@ -435,7 +460,7 @@ class PlayerUiTest {
     private fun controlsAreReachable() {
         player.nowPlaying(2)
         openPlayer(fontScale = 2f)
-        listOf("Shuffle", "Previous track", "Play", "Next track", "Repeat", "Favorite: Now 2", "Sleep timer").forEach {
+        listOf("Shuffle", "Previous track", "Play", "Next track", "Repeat", "Favorite: Now 2", "Add to playlist", "Sleep timer").forEach {
             if (runCatching { button(it).assertIsDisplayed() }.isFailure) button(it).performScrollTo().assertIsDisplayed()
         }
     }
