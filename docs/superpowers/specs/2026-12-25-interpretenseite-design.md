@@ -39,6 +39,10 @@ Die Interpretenliste ist heute reiner Text, die Seite eines Interpreten zeigt nu
 - Das Herz hängt am Namen. Es übersteht deshalb das Entfernen und erneute Hinzufügen eines Musikordners (V).
 - „Unbekannter Interpret“ hat kein Herz (V).
 
+## Leiste unten (T, 26.12.2026)
+
+Die Leiste mit den Reitern ist immer eingeblendet und verschwindet auf keiner Seite, auch nicht unter dem großen Player. Markiert bleibt der Reiter, aus dem man kam; ein Tipp darauf führt zu seinem Anfang (V). Nur Androids Tastatur sowie Fenster und Blätter, die kurz über der Seite liegen, dürfen sie verdecken (V).
+
 ## Was man sieht
 
 - **Reiter Interpreten:** runde Kacheln im Raster wie die Alben, darunter der Name (T), auf dem Handy drei nebeneinander (V). „Various Artists“ und Ähnliches erscheint nie (T). „Unbekannter Interpret“ bleibt am Ende, mit Personensymbol (V).
@@ -107,6 +111,6 @@ Fotograf, Lizenz und Link zu Commons stehen auf der Interpretenseite, z. B. „F
 
 ## Reihenfolge
 
-1. Schritt 1, ein Bauplan: Kacheln, neue Seite, Lieblingsinterpreten
+1. Schritt 1, ein Bauplan: Kacheln, neue Seite, Lieblingsinterpreten, Leiste unten
 2. Schritt 2: Erlaubnis und Bilder
 3. Schritt 2: Biografien, beliebteste Titel und ähnliche Interpreten für alle ohne `artist.nfo`

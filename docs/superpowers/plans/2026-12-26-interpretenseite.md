@@ -4,7 +4,7 @@ Freigegeben von Timo am 26.12.2026, für Version 1.1. Der Bau beginnt erst auf T
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** clearsound zeigt Interpreten als runde Kacheln mit Bild und baut ihre Seite aus dem auf, was in den Musikordnern liegt: Bild, `artist.nfo`, Tags und Cover. Interpreten bekommen ein Herz.
+**Goal:** clearsound zeigt Interpreten als runde Kacheln mit Bild und baut ihre Seite aus dem auf, was in den Musikordnern liegt: Bild, `artist.nfo`, Tags und Cover. Interpreten bekommen ein Herz. Die Leiste unten bleibt auf jeder Seite stehen.
 
 **Architecture:** Der Scan merkt sich je Ordner `artist.*` und `artist.nfo`, liest die Infodatei und ordnet den Ordner einem Interpreten zu (`artist_folder`, verbunden über `nameKey`). `RoomLibraryViews` setzt daraus die Seite zusammen. Bilder lädt Coil wie die Cover, mit dem Albumcover als Ersatz.
 
@@ -44,6 +44,7 @@ Freigegeben von Timo am 26.12.2026, für Version 1.1. Der Bau beginnt erst auf T
 | `apps/clearsound/…/artists/ArtistTiles.kt` (neu) | Kachel und Raster |
 | `apps/clearsound/…/artists/ArtistsScreen.kt`, `ArtistScreen.kt`, `ArtistAlbumsScreen.kt` (neu), `Biography.kt` (neu) | die Seiten |
 | `apps/clearsound/…/favorites/FavoriteArtistsScreen.kt` (neu), `lists/ListsTab.kt`, `AppNavigation.kt`, `search/SearchScreen.kt` | Wege dorthin |
+| `apps/clearsound/…/AppNavigation.kt`, `player/PlayerSheet.kt`, `player/PlayerScreen.kt` | Leiste unten immer sichtbar |
 
 ---
 
@@ -273,14 +274,33 @@ Texte: `favorite_artists` „Favorite artists“ / „Lieblingsinterpreten“, `
 - [ ] **Step 3:** Umsetzen, Herz als Aktion in `ClearTopBar`.
 - [ ] **Step 4:** Tests grün. Commit „Give artists a heart“.
 
-### Task 8: Auf dem Emulator prüfen und nachführen
+### Task 8: Leiste unten immer sichtbar
+
+**Files:** Modify `AppNavigation.kt`, `player/PlayerSheet.kt`, `player/PlayerScreen.kt`; Test `AppNavigationTest.kt`, `PlayerUiTest.kt`
+
+Heute steht `TabBar` nur auf den vier Hauptseiten (`if (tab != null)`), und der große Player deckt sie zu. Künftig steht sie auf jeder Seite und auch unter dem großen Player.
+
+- [ ] **Step 1: Tests schreiben**
+  - `theBarIsOnEveryPage`: Interpret, alle Alben, Album, Playlist, Favoriten, Lieblingsinterpreten, Suche, Einstellungen, Info, Lizenz.
+  - `theBarStaysBelowTheFullPlayer`: Player offen → Leiste sichtbar und bedienbar, auch mit TalkBack; ein Tipp auf einen Reiter schließt den Player und öffnet den Reiter.
+  - `theTabYouCameFromStaysMarked`: Album aus „Interpreten“ geöffnet → „Interpreten“ markiert; dieselbe Seite aus „Alben“ → „Alben“; ein Interpret aus dem Player ändert die Markierung nicht.
+  - `tappingTheMarkedTabGoesBackToItsStart`: von einer Albumseite in „Interpreten“ zur Interpretenliste, an deren alter Stelle.
+  - `eachTabKeepsItsPage`: Interpret offen, „Alben“, zurück zu „Interpreten“ → der Interpret ist wieder da; ebenso mit einem Album in „Alben“.
+  - `theBarDoesNotRideOnTheKeyboard`: In der Suche liegt die Tastatur über der Leiste, der Mini-Player ist wie bisher weg.
+  - `roundedCornersCutNoCoverOff` und `doubleTapOnBackStaysOnTheTab` anpassen: Sie erkennen die Hauptseite bisher daran, dass die Leiste da ist.
+- [ ] **Step 2:** Tests schlagen fehl.
+- [ ] **Step 3:** Umsetzen. `TabBar` rückt aus `Screens` heraus unter die `Box` mit Seiten und `PlayerSheet`, der Player deckt also nur den Bereich darüber. Der markierte Reiter ist der zuletzt gezeigte (`rememberSaveable`). Nur die Leiste hält Abstand zur Systemleiste und zu runden Ecken; Mini-Player, Player und Seiten verbrauchen diese Abstände. Meldungen erscheinen über Leiste und Mini-Player. Hält der flache Graph die Seiten je Reiter nicht, bekommt jeder Reiter einen eigenen verschachtelten.
+- [ ] **Step 4:** Der große Player hat rund 80 dp weniger Höhe: Auf 360×640 dp mit doppelter Schrift und im Querformat bleiben alle Knöpfe erreichbar, das Cover gibt zuerst nach.
+- [ ] **Step 5:** Tests grün. Commit „Keep the bar at the bottom on every page“.
+
+### Task 9: Auf dem Emulator prüfen und nachführen
 
 **Files:** Modify `tools/make-test-music.py`, `GLOSSARY.md`; im Projektordner `clearsound-changelog.md`, `clearsound-funktionen.md`, `clearsound-entscheidungen.md`
 
 - [ ] **Step 1:** `make-test-music.py --artists <Ordner>`: 6 Interpreten mit erzeugten Bildern (jpg, png, webp, quer, 0 Byte, keins), `artist.nfo` mit langem Text, ähnlichen Interpreten und beliebten Titeln, dazu ein gemeinsames Album und ein Ordner ohne Musik.
 - [ ] **Step 2:** In zwei parallelen Aufrufen Tests und Lint aller geänderten Module. Erwartet: grün.
 - [ ] **Step 3:** Vorversion mit Herzen und Playlist auf `emulator-5582` installieren, neue Version darüber: Beides ist noch da, Bilder erscheinen ohne „Neu einlesen“.
-- [ ] **Step 4:** Ansehen: Kacheln, Seite und Lieblingsinterpreten hell und dunkel, mit großer Schrift, auf Deutsch und Arabisch. Mit `--many 5000` durch die Kacheln wischen, es darf nicht ruckeln. Danach Sprache, Design und Schrift zurückstellen.
+- [ ] **Step 4:** Ansehen: Kacheln, Seite, Lieblingsinterpreten und großer Player mit Leiste hell und dunkel, mit großer Schrift, auf Deutsch und Arabisch. Mit `--many 5000` durch die Kacheln wischen, es darf nicht ruckeln. Danach Sprache, Design und Schrift zurückstellen.
 - [ ] **Step 5:** Glossar um **Interpretenbild**, **Infodatei** und **Lieblingsinterpret** ergänzen, „Titel auf anderen Alben“ durch „Andere Veröffentlichungen“ ersetzen. Changelog, Funktionsliste und Entscheidungen nachführen (Datenbank Version 5, Hörverlauf wird 6).
 - [ ] **Step 6:** Commit „Document the artist page“. Timo prüft auf dem Handy mit seinen echten Ordnern.
 
