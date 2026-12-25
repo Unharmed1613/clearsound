@@ -2,6 +2,7 @@ package eu.clearsound.app.lists
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
@@ -11,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
@@ -89,8 +91,10 @@ fun rememberExport(name: String, trackIds: List<Long>): () -> Unit {
         model.exported.value = false
         showMessage(Message(saved))
     }
-    // With a type that Android knows better it might add a second ending to the name.
-    val picker = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { target ->
+    // The type this phone gives .m3u8: with any other, Android takes the ending for a part of the name
+    // and calls the second file "Sommer.m3u8 (1)".
+    val type = remember { MimeTypeMap.getSingleton().getMimeTypeFromExtension("m3u8") ?: "application/octet-stream" }
+    val picker = rememberLauncherForActivityResult(CreateDocument(type)) { target ->
         if (target != null) model.export(trackIds, target)
     }
     ProblemDialog(model)

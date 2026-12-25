@@ -3,6 +3,7 @@ package eu.clearsound.app
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -53,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -101,6 +103,7 @@ class ListsUiTest {
 
     /** What the system pickers were asked for, and what they answer at once. */
     private val asked = mutableListOf<Any?>()
+    private val types = mutableListOf<String?>()
     private var answer: Uri? = file
     private var hasPicker = true
     private val pickers = object : ActivityResultRegistryOwner {
@@ -108,6 +111,7 @@ class ListsUiTest {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
                 if (!hasPicker) throw ActivityNotFoundException()
                 asked += if (input is Array<*>) input.toList() else input
+                types += contract.createIntent(rule.activity, input).type
                 dispatchResult(requestCode, answer)
             }
         }
@@ -421,6 +425,21 @@ class ListsUiTest {
         export()
         assertEquals(listOf<Any?>("AC_DC_ Live_.m3u8", "Favorites.m3u8"), asked)
         assertEquals(listOf("export [1] to $file", "export [2] to $file"), library.edits)
+    }
+
+    /** With another type Android calls the second file of a name "Sommer.m3u8 (1)", which no player opens. */
+    @Test fun exportAsksForTheTypeThisPhoneGivesM3u8() {
+        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("m3u8", "audio/x-mpegurl")
+        openPlaylist()
+        export()
+        assertEquals(listOf<String?>("audio/x-mpegurl"), types)
+    }
+
+    @Test fun exportWorksWhereM3u8IsUnknown() {
+        shadowOf(MimeTypeMap.getSingleton()).clearMappings()
+        openPlaylist()
+        export()
+        assertEquals(listOf<String?>("application/octet-stream"), types)
     }
 
     @Test fun exportKeepsOrderAndDoubles() {
