@@ -2,23 +2,31 @@ package eu.clearsound.app
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.clearsound.app.ui.LocalCornerRadius
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.ArtistDetail
 import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
+import kotlin.math.sqrt
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -35,6 +43,8 @@ import org.robolectric.annotation.GraphicsMode
 class AppNavigationTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val settings = FakeSettings()
+    private val player = FakePlayer()
+    private var cornerRadius by mutableStateOf(0)
 
     private val artist = ArtistRow(1, "Artist", 1, 0)
     private val fake = object : FakeLibrary() {
@@ -50,7 +60,9 @@ class AppNavigationTest {
 
     @Before fun open() {
         setLibrary(fake)
-        rule.setContent { ClearTheme { AppNavigation(FakePlayer(), settings) } }
+        rule.setContent {
+            CompositionLocalProvider(LocalCornerRadius provides cornerRadius) { ClearTheme { AppNavigation(player, settings) } }
+        }
         rule.onNodeWithText("Artist").assertIsDisplayed()
     }
 
@@ -79,6 +91,34 @@ class AppNavigationTest {
         rule.mainClock.autoAdvance = true
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Folders").assertIsDisplayed()
+    }
+
+    /** A phone with the gesture line hidden: nothing of the system keeps the bar off the curve of the screen. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test @Config(qualifiers = "de-w408dp-h906dp-480dpi") fun roundedCornersCutNoTabNameOff() {
+        cornerRadius = 162
+        rule.waitForIdle()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        val name = rule.onNodeWithText("Interpreten", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // With a wider font the name fills its tab and begins 8 dp from the edge.
+        assertOutsideTheCurve(8.dp, screen.bottom - name.bottom)
+    }
+
+    @Test @Config(qualifiers = "de-w408dp-h906dp-480dpi") fun roundedCornersCutNoCoverOff() {
+        cornerRadius = 162
+        rule.onNodeWithText("Artist").performClick()
+        player.nowPlaying(2)
+        rule.waitForIdle()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        val cover = rule.onNodeWithTag("nowPlayingCover", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertOutsideTheCurve(cover.left, screen.bottom - cover.bottom)
+    }
+
+    private fun assertOutsideTheCurve(left: Dp, above: Dp) = with(rule.density) {
+        val r = cornerRadius.toDouble()
+        val up = above.toPx().toDouble()
+        val curve = if (up >= r) 0.0 else r - sqrt(r * r - (r - up) * (r - up))
+        assertTrue("starts at ${left.toPx()}, the curve reaches to $curve", left.toPx() >= curve)
     }
 
     /** Shrunk to fit, the first name must not end up on the very edge of the screen. Needs real letter widths. */

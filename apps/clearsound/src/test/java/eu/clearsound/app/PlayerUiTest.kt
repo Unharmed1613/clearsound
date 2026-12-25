@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -402,6 +403,20 @@ class PlayerUiTest {
         rule.waitForIdle()
         assertEquals(SleepTimer.Off, player.state.value.sleepTimer)
         button("Sleep timer").assert(hasStateDescription("Off"))
+    }
+
+    /** Tapping a title far down leaves few of them; the sheet must not shrink with them. */
+    @Test fun queueKeepsItsHeightWhenFewTitlesAreLeft() {
+        player.nowPlaying(2)
+        player.queue.value = (0..99).map { QueueEntry(it + 1_000L, it, it.toLong(), "Entry $it", "Artist", 61_000) }
+        openPlayer()
+        button("Current list").performClick()
+        rule.waitForIdle()
+        val top = rule.onNodeWithText("Current list").getUnclippedBoundsInRoot().top
+        player.state.value = player.state.value.copy(currentIndex = 99)
+        rule.waitForIdle()
+        rule.onNodeWithText("Entry 99").assertIsDisplayed()
+        assertEquals(top, rule.onNodeWithText("Current list").getUnclippedBoundsInRoot().top)
     }
 
     @Test fun queueStartsAtTheCurrentTitleAndTapJumps() {

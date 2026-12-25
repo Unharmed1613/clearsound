@@ -53,7 +53,7 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NowPlayingCover(current, Modifier.size(48.dp))
+            NowPlayingCover(current, Modifier.size(48.dp).testTag("nowPlayingCover"))
             Column(Modifier.weight(1f)) {
                 Text(current.title, style = MaterialTheme.typography.bodyLarge, color = c.heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (current.artist.isNotEmpty()) {
