@@ -431,6 +431,29 @@ class PlayerConnectionTest {
         waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
     }
 
+    /** Who picks a title does not mean the end of the list. */
+    @Test fun jumpingToAnUnplayableLastTitleKeepsTheTimer() {
+        TestService.tracks.broken += 3
+        sleepingAtEndOfList(1, 2, 3, start = 1)
+        waitUntil { queue.size == 3 }
+        connection.jumpTo(entry(3))
+        waitUntil { state.current?.id == 1L && service.exo.isPlaying }
+        assertEquals(SleepTimer.EndOfList, state.sleepTimer)
+        runsOutInto(2)
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+    }
+
+    @Test fun jumpingToTheOneBeforeStillEndsTheTimer() {
+        TestService.tracks.broken += 3
+        sleepingAtEndOfList(1, 2, 3)
+        waitUntil { queue.size == 3 }
+        connection.jumpTo(entry(2))
+        waitUntil { state.current?.id == 2L && service.exo.isPlaying }
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+    }
+
     @Test fun unplayableLastTitleEndsTheTimerWithoutRepeat() {
         TestService.tracks.broken += 2
         playing(1, 2)

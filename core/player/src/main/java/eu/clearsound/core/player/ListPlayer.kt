@@ -71,7 +71,7 @@ class ListPlayer(
         get() = exo.mediaItemCount > 0 &&
             exo.currentTimeline.getNextWindowIndex(exo.currentMediaItemIndex, REPEAT_MODE_OFF, exo.shuffleModeEnabled) == C.INDEX_UNSET
 
-    /** Told when the last title failed and was skipped, so the list has begun again. */
+    /** Told when the last title was reached by playing, failed and was skipped, so the list has begun again. */
     var onFailedAtEnd: () -> Unit = {}
 
     /** Told when playing stopped because nothing was left that could be played. */
@@ -80,6 +80,9 @@ class ListPlayer(
     /** The next list, if it is this one, is the old one put back: it gets this order and brings its own queued titles. */
     private var expected: Pair<List<String>, List<Int>?>? = null
 
+    /** The user went to the current title or began the list with it, or was taken on from there past broken ones. */
+    private var picked = false
+
     /** What was chosen here counts more than what was saved. */
     private var shuffleChosen = false
     private var repeatChosen = false
@@ -87,7 +90,10 @@ class ListPlayer(
     init {
         exo.setShuffleOrder(FixedShuffleOrder(emptyList()))
         exo.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = settle()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (reason == MEDIA_ITEM_TRANSITION_REASON_AUTO) picked = false
+                settle()
+            }
 
             override fun onPlayerError(error: PlaybackException) = onTitleFailed()
 
@@ -160,6 +166,7 @@ class ListPlayer(
         replacing = false
         settled = null
         mayHaveQueued = true
+        picked = true
         settle()
     }
 
@@ -349,7 +356,9 @@ class ListPlayer(
     /** A place the user chose is where a new streak of errors would begin. */
     private fun chosen(seek: () -> Unit) {
         streak.reset()
+        val before = exo.currentMediaItem?.entry
         seek()
+        if (exo.currentMediaItem?.entry != before) picked = true
         settle()
     }
 
@@ -368,7 +377,7 @@ class ListPlayer(
                 exo.seekTo(reaction.to, 0)
                 settle()
                 exo.prepare()
-                if (wraps) onFailedAtEnd()
+                if (wraps && !picked) onFailedAtEnd()
             }
             is Reaction.Stop -> {
                 exo.playWhenReady = false
