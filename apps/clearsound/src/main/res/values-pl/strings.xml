@@ -221,6 +221,7 @@
     </plurals>
     <string name="recently_played">Ostatnio odtwarzane</string>
     <string name="often_played">Często odtwarzane</string>
+    <string name="home_mix">Twój miks</string>
     <string name="no_history">Nic tu jeszcze nie ma</string>
     <string name="no_recent_text">Utwór liczy się jako wysłuchany po odtworzeniu połowy lub 4 minut.</string>
     <string name="no_often_text">Tutaj pojawiają się utwory wysłuchane co najmniej dwa razy.</string>

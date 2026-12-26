@@ -211,6 +211,7 @@
     </plurals>
     <string name="recently_played">Ascoltati di recente</string>
     <string name="often_played">Ascoltati spesso</string>
+    <string name="home_mix">Il tuo mix</string>
     <string name="no_history">Ancora niente qui</string>
     <string name="no_recent_text">Un brano conta come ascoltato dopo averne sentito metà o 4 minuti.</string>
     <string name="no_often_text">Qui compaiono i brani che hai ascoltato almeno due volte.</string>

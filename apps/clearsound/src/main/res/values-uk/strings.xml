@@ -221,6 +221,7 @@
     </plurals>
     <string name="recently_played">Нещодавно прослухані</string>
     <string name="often_played">Часто прослухувані</string>
+    <string name="home_mix">Ваш мікс</string>
     <string name="no_history">Тут поки порожньо</string>
     <string name="no_recent_text">Трек вважається прослуханим після відтворення половини або 4 хвилин.</string>
     <string name="no_often_text">Тут з’являються треки, прослухані щонайменше двічі.</string>

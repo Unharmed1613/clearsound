@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class ListOriginTest {
     @Test fun everyOriginComesBack() = listOf(
-        ListOrigin.Favorites, ListOrigin.RecentlyPlayed, ListOrigin.OftenPlayed,
+        ListOrigin.Favorites, ListOrigin.RecentlyPlayed, ListOrigin.OftenPlayed, ListOrigin.Mix,
         ListOrigin.Album("Debut", 7), ListOrigin.Album("AC/DC #1", 8), ListOrigin.Album("", 9), ListOrigin.Album("favorites"),
         ListOrigin.Folder("100% Rock#1", "primary:Musik/100% Rock#1"), ListOrigin.Folder("Björk", "primary:Musik/Björk"),
         ListOrigin.Folder("Rock"),
@@ -39,6 +39,7 @@ class ListOriginTest {
         }
         assertNull(ListOrigin.Album("Debut", 7).route(library))
         assertNull(ListOrigin.Folder("Rock", "p:M/Rock").route(library))
+        assertNull(ListOrigin.Mix.route(library))
     }
 
     @Test fun unknownTextShowsNothing() =

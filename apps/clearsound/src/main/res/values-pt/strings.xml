@@ -211,6 +211,7 @@
     </plurals>
     <string name="recently_played">Tocadas recentemente</string>
     <string name="often_played">Tocadas com frequência</string>
+    <string name="home_mix">Seu mix</string>
     <string name="no_history">Nada aqui ainda</string>
     <string name="no_recent_text">Uma faixa conta como ouvida após tocar metade ou 4 minutos.</string>
     <string name="no_often_text">Aqui aparecem as faixas que você ouviu pelo menos duas vezes.</string>

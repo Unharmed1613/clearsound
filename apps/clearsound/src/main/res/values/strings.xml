@@ -202,6 +202,7 @@
     </plurals>
     <string name="recently_played">Recently played</string>
     <string name="often_played">Often played</string>
+    <string name="home_mix">Your mix</string>
     <string name="no_history">Nothing here yet</string>
     <string name="no_recent_text">A track counts as heard after half of it or 4 minutes.</string>
     <string name="no_often_text">Tracks you have heard at least twice appear here.</string>
