@@ -1,6 +1,7 @@
 package eu.clearsound.app
 
 import android.app.Application
+import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
 import android.view.WindowInsets
@@ -44,6 +45,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import eu.clearsound.app.ui.formatTime
+import eu.clearsound.app.lists.ImportViewModel
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
@@ -52,6 +54,8 @@ import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.FolderEntry
 import eu.clearsound.core.library.FolderListing
+import eu.clearsound.core.library.ImportResult
+import eu.clearsound.core.library.ImportedPlaylist
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistEntry
@@ -265,6 +269,18 @@ class PlayerUiTest {
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         rule.onAllNodesWithTag("player").assertCountEquals(0)
+    }
+
+    @Test fun theFullPlayerMakesRoomForAnImportedPlaylist() {
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 1, emptyList())), 0)
+        player.nowPlaying(1)
+        openPlayer()
+        rule.runOnUiThread { ImportViewModel.of(rule.activity).import(Uri.parse("content://x/a.m3u")) }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        rule.onNodeWithText("Sommer").assertIsDisplayed()
+        button("Back").assertIsDisplayed()
     }
 
     @Test fun swipingDownCloses() {
