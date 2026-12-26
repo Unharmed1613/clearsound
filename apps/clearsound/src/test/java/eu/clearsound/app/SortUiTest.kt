@@ -48,6 +48,7 @@ class SortUiTest {
     @Before fun open() {
         setLibrary(library)
         screen.setContent { ClearTheme { AppNavigation(FakePlayer(), settings) } }
+        rule.openTab("Artists")
     }
     @After fun close() = setLibrary(null)
 
@@ -72,13 +73,13 @@ class SortUiTest {
     }
 
     @Test fun albumsKeepTheirOwnChoice() {
-        tap("Albums")
+        rule.openTab("Albums")
         sortBy("Year")
         assertEquals(listOf("Late", "Early"), order("Early", "Late"))
-        tap("Artists")
+        rule.openTab("Artists")
         assertEquals(listOf("Anna", "Bernd"), order("Anna", "Bernd"))
         screen.emulateSavedInstanceStateRestore()
-        tap("Albums")
+        rule.openTab("Albums")
         assertEquals(listOf("Late", "Early"), order("Early", "Late"))
     }
 
@@ -91,9 +92,13 @@ class SortUiTest {
     }
 
     @Test fun foldersAndListsHaveNoSorting() {
-        for (tab in listOf("Folders", "Lists")) {
-            tap(tab)
-            rule.onAllNodesWithContentDescription("Sort").assertCountEquals(0)
+        fun noSorting() = rule.onAllNodesWithContentDescription("Sort").assertCountEquals(0)
+        for (tab in listOf("Lists", "Library")) {
+            rule.openTab(tab)
+            noSorting()
         }
+        tap("Folders")
+        rule.waitForIdle()
+        noSorting()
     }
 }

@@ -83,7 +83,7 @@ class ArtistLinksTest {
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
     private fun openAlbum() {
         rule.setContent { ClearTheme { AppNavigation(player, settings) } }
-        tap("Albums")
+        rule.openTab("Albums")
         tap("Debut")
     }
 

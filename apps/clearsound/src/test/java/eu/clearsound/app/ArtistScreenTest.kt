@@ -92,6 +92,7 @@ class ArtistScreenTest {
         }
         val settings = FakeSettings()
         screen.setContent { CompositionLocalProvider(LocalUriHandler provides browser) { ClearTheme { AppNavigation(player, settings) } } }
+        rule.openTab("Artists")
         tap("Tile")
         rule.waitForIdle()
     }

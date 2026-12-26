@@ -128,11 +128,13 @@ class PlayerUiTest {
     private fun button(label: String) = rule.onNodeWithContentDescription(label)
     private fun openAlbum() {
         open()
-        tap("Albums")
+        rule.openTab("Albums")
         tap("Debut")
     }
 
     private fun search() {
+        // The start page has its own way to the search.
+        rule.openTab("Artists")
         button("Search").performClick()
         rule.onNodeWithText("Artist, album or track").performTextInput("x")
         // The search waits for a pause in typing.
@@ -204,6 +206,7 @@ class PlayerUiTest {
         rule.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false) }
         player.nowPlaying(2)
         open()
+        rule.openTab("Artists")
         button("Search").performClick()
         rule.onNodeWithTag("miniPlayer").assertIsDisplayed()
         rule.runOnUiThread {
@@ -409,7 +412,7 @@ class PlayerUiTest {
 
     @Test fun favoritesPlayAsOneList() {
         open()
-        tap("Lists"); tap("Favorites")
+        rule.openTab("Lists"); tap("Favorites")
         rule.onNodeWithText("No favorites yet").assertIsDisplayed()
         library.hearts.value = listOf(9, 4, 7)
         rule.waitForIdle()
@@ -521,10 +524,10 @@ class PlayerUiTest {
         library.hearts.value = listOf(7)
         open()
         fun back() = button("Back").performClick()
-        tap("Albums"); tap("Debut"); check(2); back()
-        tap("Folders"); tap("M"); check(5); back()
-        tap("Lists"); tap("Favorites"); check(7); back()
-        tap("Artists"); tap("Björk"); check(9); back()
+        rule.openTab("Albums"); tap("Debut"); check(2); back()
+        rule.openTab("Library"); tap("Folders"); tap("M"); check(5); back()
+        rule.openTab("Lists"); tap("Favorites"); check(7); back()
+        rule.openTab("Artists"); tap("Björk"); check(9); back()
         search(); check(6)
     }
 
@@ -561,7 +564,7 @@ class PlayerUiTest {
         assertEquals(listOf(2, 5, 7, 9, 6).map { "add [$it] to [3] and []" }, library.edits)
         library.edits.clear()
         button("Back").performClick()
-        tap("Albums"); tap("Debut")
+        rule.openTab("Albums"); tap("Debut")
         add(button("More actions"))
         assertEquals(listOf("add [1, 2, 3] to [3] and []"), library.edits)
     }
@@ -783,13 +786,27 @@ class PlayerUiTest {
         missing("Shuffle")
     }
 
-    @Test fun originOpensItsFolderInTheFolderTab() {
+    @Test fun originOpensItsFolderInTheTabThatIsOpen() {
         openQueue(origin = ListOrigin.Folder("100% Rock#1 für", "p:M/100% Rock#1 für").encode())
         originRow("100% Rock#1 für").performClick()
         rule.waitForIdle()
         assertPlayerClosed()
         rule.onNodeWithText("M › 100% Rock#1 für").assertIsDisplayed()
-        rule.onNodeWithText("Folders").assertIsSelected()
+        rule.tab("Library").assertIsSelected()
+        button("Back").performClick()
+        rule.openTab("Albums")
+        openPlayerList()
+        originRow("100% Rock#1 für").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("M › 100% Rock#1 für").assertIsDisplayed()
+        rule.tab("Albums").assertIsSelected()
+        // Already on top, so it is not opened again.
+        openPlayerList()
+        originRow("100% Rock#1 für").performClick()
+        rule.waitForIdle()
+        button("Back").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Debut").assertIsDisplayed()
     }
 
     @Test fun originOpensItsPlaylistAndTheListsOfTheApp() {

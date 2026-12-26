@@ -128,7 +128,7 @@ class ListsUiTest {
         rule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickers) { ClearTheme { AppNavigation(player, settings) } }
         }
-        tap("Lists")
+        rule.openTab("Lists")
     }
 
     // Listening history in the settings
@@ -231,7 +231,7 @@ class ListsUiTest {
 
     private fun openPicker() {
         rule.setContent { ClearTheme { AppNavigation(player, settings) } }
-        tap("Albums")
+        rule.openTab("Albums")
         tap("Debut")
         reopenPicker()
     }
@@ -300,7 +300,7 @@ class ListsUiTest {
 
     @Test fun anAlbumCanOnlyBeAdded() {
         rule.setContent { ClearTheme { AppNavigation(player, settings) } }
-        tap("Albums")
+        rule.openTab("Albums")
         tap("Debut")
         press("More actions")
         tap("Add to playlist…")

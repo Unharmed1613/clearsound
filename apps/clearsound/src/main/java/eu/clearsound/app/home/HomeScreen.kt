@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.NoMusic
 import eu.clearsound.app.R
 import eu.clearsound.app.albums.AlbumTile
@@ -55,10 +57,12 @@ import eu.clearsound.app.ui.CoverTile
 import eu.clearsound.app.ui.PlaylistCover
 import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.displayTitle
+import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.player.PlayRequest
+import kotlinx.coroutines.flow.map
 
 private val TILE = Modifier.width(132.dp)
 private val ARTIST_TILE = Modifier.width(108.dp)
@@ -68,6 +72,13 @@ class HomeLinks(
     val search: () -> Unit, val artists: () -> Unit, val albums: () -> Unit, val folders: () -> Unit, val lists: () -> Unit,
     val album: (Long) -> Unit, val artist: (Long) -> Unit, val playlist: (Long) -> Unit,
 )
+
+@Composable
+fun HomeTab(model: HomeViewModel, links: HomeLinks) {
+    val home by model.home.collectAsStateWithLifecycle()
+    val noMusic by libraryState("noMusic") { albums.map { it.isEmpty() } }
+    HomeContent(home, links, noMusic?.value == true)
+}
 
 /** Search and buttons are there at once, the suggestions follow when [home] is known. [noMusic]: the library is empty. */
 @Composable

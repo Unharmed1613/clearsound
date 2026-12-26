@@ -43,6 +43,7 @@ class ArtistTilesTest {
     @Before fun open() {
         setLibrary(library)
         rule.setContent { ClearTheme { AppNavigation(FakePlayer(), FakeSettings()) } }
+        rule.openTab("Artists")
     }
     @After fun close() = setLibrary(null)
 

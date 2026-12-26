@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -28,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,9 +50,12 @@ import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistRow
+import eu.clearsound.core.library.TrackFacts
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
+import java.io.File
 import kotlin.math.sqrt
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,10 +78,10 @@ class AppNavigationTest {
 
     private val artist = ArtistRow(1, "Artist", 1, 0)
     private val fake = object : FakeLibrary() {
-        override val folders = flowOf(listOf(MusicFolder(1, "content://x/1", "p:M", "M", lastScanAt = 1)))
+        override val folders = MutableStateFlow(listOf(MusicFolder(1, "content://x/1", "p:M", "M", lastScanAt = 1)))
         override val scan = flowOf(ScanProgress(false, 0, 0))
         override val artists = flowOf(listOf(artist))
-        override val albums = flowOf(listOf(albumRow(7)))
+        override val albums = MutableStateFlow(listOf(albumRow(7)))
         override val playlists = flowOf(listOf(PlaylistRow(3, "Summer", 0, emptyList())))
         override fun playlist(id: Long) = flowOf(PlaylistDetail(PlaylistRow(id, "Summer", 0, emptyList()), emptyList(), 0))
         override fun artist(id: Long) = flowOf(ArtistDetail(artist, (1L..4).map(::albumRow), emptyList()))
@@ -91,7 +99,13 @@ class AppNavigationTest {
         rule.setContent {
             CompositionLocalProvider(LocalCornerRadius provides cornerRadius) { ClearTheme { AppNavigation(player, settings) } }
         }
-        rule.onNodeWithText("Artist").assertIsDisplayed()
+        rule.tab(rule.activity.getString(R.string.tab_library)).assertIsSelected()
+    }
+
+    /** The one tile there. */
+    private fun openArtist() {
+        rule.openTab(rule.activity.getString(R.string.tab_artists))
+        rule.onNodeWithText("Artist").assertIsDisplayed().performClick()
     }
 
     @After fun close() = setLibrary(null)
@@ -106,12 +120,13 @@ class AppNavigationTest {
     }
 
     @Test fun doubleTapOnBackStaysOnTheTab() {
-        rule.onNodeWithText("Artist").performClick()
+        openArtist()
         rule.onNodeWithContentDescription("Back").doubleTap()
         onAMainPage()
     }
 
     @Test fun doubleTapOnAnArtistOpensItOnce() {
+        rule.openTab("Artists")
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText("Artist").performClick()
         rule.mainClock.advanceTimeByFrame()
@@ -127,14 +142,29 @@ class AppNavigationTest {
         cornerRadius = 162
         rule.waitForIdle()
         val screen = rule.onRoot().getUnclippedBoundsInRoot()
-        val name = rule.onNodeWithText("Interpreten", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val name = firstTabName("Bibliothek")
         // With a wider font the name fills its tab and begins 8 dp from the edge.
         assertOutsideTheCurve(8.dp, screen.bottom - name.bottom)
     }
 
+    /** French has the longest name for the first tab. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test @Config(qualifiers = "fr-w408dp-h906dp-480dpi") fun roundedCornersCutTheLongestTabNameNotOff() {
+        val names = File("src/main/res").listFiles().orEmpty().map { File(it, "strings.xml") }.filter { it.exists() }
+            .map { Regex("name=\"tab_library\">([^<]+)<").find(it.readText())!!.groupValues[1] }
+        assertEquals(17, names.size)
+        assertEquals("Bibliothèque", names.maxBy { it.length })
+        cornerRadius = 162
+        rule.waitForIdle()
+        val name = firstTabName("Bibliothèque")
+        assertOutsideTheCurve(minOf(8.dp, name.left), rule.onRoot().getUnclippedBoundsInRoot().bottom - name.bottom)
+    }
+
+    private fun firstTabName(name: String) = rule.onNodeWithText(name, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
     @Test @Config(qualifiers = "de-w408dp-h906dp-480dpi") fun roundedCornersCutNoCoverOff() {
         cornerRadius = 162
-        rule.onNodeWithText("Artist").performClick()
+        openArtist()
         player.nowPlaying(2)
         rule.waitForIdle()
         val screen = rule.onRoot().getUnclippedBoundsInRoot()
@@ -153,7 +183,7 @@ class AppNavigationTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers = "de-w360dp-h800dp", fontScale = 2f) fun shrunkTabNamesKeepAMargin() {
         val screen = rule.onRoot().getUnclippedBoundsInRoot()
-        val name = rule.onNodeWithText("Interpreten", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val name = firstTabName("Bibliothek")
         assertTrue("starts at ${name.left}", name.left >= screen.left + 4.dp)
     }
 
@@ -161,7 +191,6 @@ class AppNavigationTest {
 
     /** Only the main pages offer the settings. */
     private fun onAMainPage() = rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
-    private fun tab(name: String) = rule.onNode(hasText(name) and isSelectable())
     private fun tap(text: String) {
         rule.onNode(hasText(text) and isSelectable().not()).performScrollTo().performClick()
         rule.waitForIdle()
@@ -170,24 +199,20 @@ class AppNavigationTest {
         rule.onNodeWithContentDescription(name).performClick()
         rule.waitForIdle()
     }
-    private fun openTab(name: String) {
-        tab(name).performClick()
-        rule.waitForIdle()
-    }
 
     /** So tall that nothing has to be scrolled. */
     @Test @Config(qualifiers = "en-w400dp-h2000dp") fun theBarIsOnEveryPage() {
         fun check(page: String) {
             rule.waitForIdle()
-            for (name in listOf("Artists", "Albums", "Folders", "Lists")) {
-                assertTrue("$name on $page", runCatching { tab(name).assertIsDisplayed() }.isSuccess)
+            for (name in listOf("Library", "Artists", "Albums", "Lists")) {
+                assertTrue("$name on $page", runCatching { rule.tab(name).assertIsDisplayed() }.isSuccess)
             }
             rule.onNodeWithContentDescription("Back").assertIsDisplayed()
         }
-        rule.onNodeWithText("Artist").performClick(); check("artist")
+        openArtist(); check("artist")
         rule.onNodeWithText("All albums").performClick(); check("all albums")
         rule.onNodeWithText("Album 4").performClick(); check("album")
-        openTab("Lists")
+        rule.openTab("Lists")
         rule.onNodeWithText("Favorites").performClick(); check("favorites"); button("Back")
         rule.onNodeWithText("Favorite artists").performClick(); check("favorite artists"); button("Back")
         rule.onNodeWithText("Summer").performClick(); check("playlist"); button("Back")
@@ -203,20 +228,20 @@ class AppNavigationTest {
         rule.onNodeWithTag("miniPlayer").performTouchInput { click(percentOffset(0.1f, 0.5f)) }
         rule.waitForIdle()
         val sheet = rule.onNodeWithTag("player").getUnclippedBoundsInRoot()
-        assertTrue(tab("Albums").getUnclippedBoundsInRoot().top >= sheet.bottom - 1.dp)
-        openTab("Albums")
+        assertTrue(rule.tab("Albums").getUnclippedBoundsInRoot().top >= sheet.bottom - 1.dp)
+        rule.openTab("Albums")
         rule.onAllNodesWithTag("player").assertCountEquals(0)
         rule.onNodeWithText("Album 7").assertIsDisplayed()
-        tab("Albums").assertIsSelected()
+        rule.tab("Albums").assertIsSelected()
     }
 
     @Test @Config(qualifiers = "en-w400dp-h2000dp") fun theTabYouCameFromStaysMarked() {
-        rule.onNodeWithText("Artist").performClick()
+        openArtist()
         tap("Album 1")
-        tab("Artists").assertIsSelected()
-        openTab("Albums")
+        rule.tab("Artists").assertIsSelected()
+        rule.openTab("Albums")
         tap("Album 7")
-        tab("Albums").assertIsSelected()
+        rule.tab("Albums").assertIsSelected()
         fake.trackArtists = { listOf(ArtistLink(1, "Artist")) }
         player.nowPlaying(2)
         rule.waitForIdle()
@@ -225,59 +250,61 @@ class AppNavigationTest {
         rule.onNode(hasText("Artist") and hasAnyAncestor(hasTestTag("player"))).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("All albums").assertExists()
-        tab("Albums").assertIsSelected()
+        rule.tab("Albums").assertIsSelected()
     }
 
     @Test @Config(qualifiers = "en-w400dp-h2000dp") fun tappingTheMarkedTabGoesBackToItsStart() {
-        rule.onNodeWithText("Artist").performClick()
+        openArtist()
         tap("Album 1")
-        openTab("Artists")
+        rule.openTab("Artists")
         onAMainPage()
-        tab("Artists").assertIsSelected()
-        openTab("Folders")
+        rule.tab("Artists").assertIsSelected()
+        rule.openTab("Library")
+        tap("Folders")
         rule.onNodeWithText("In").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Deep").performClick()
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Back").assertIsDisplayed()
-        openTab("Folders")
+        rule.openTab("Library")
         rule.onAllNodesWithContentDescription("Back").assertCountEquals(0)
-        openTab("Folders")
+        rule.openTab("Library")
         onAMainPage()
     }
 
     @Test @Config(qualifiers = "en-w400dp-h2000dp") fun eachTabKeepsItsPage() {
-        rule.onNodeWithText("Artist").performClick()
+        openArtist()
         rule.waitForIdle()
-        openTab("Albums")
+        rule.openTab("Albums")
         onAMainPage()
         tap("Album 7")
-        openTab("Artists")
+        rule.openTab("Artists")
         rule.onNodeWithText("All albums").assertExists()
-        openTab("Albums")
+        rule.openTab("Albums")
         rule.onNodeWithText("Album 7").assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").assertIsDisplayed()
-        openTab("Lists")
+        rule.openTab("Lists")
         onAMainPage()
-        openTab("Artists")
+        rule.openTab("Artists")
         rule.onNodeWithText("All albums").assertExists()
         button("Back")
         onAMainPage()
-        tab("Artists").assertIsSelected()
+        rule.tab("Artists").assertIsSelected()
     }
 
     @Test fun theBarDoesNotRideOnTheKeyboard() {
         rule.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false) }
         player.nowPlaying(2)
+        rule.openTab("Artists")
         button("Search")
-        val before = tab("Artists").getUnclippedBoundsInRoot()
+        val before = rule.tab("Artists").getUnclippedBoundsInRoot()
         rule.runOnUiThread {
             val open = WindowInsets.Builder().setVisible(WindowInsets.Type.ime(), true)
                 .setInsets(WindowInsets.Type.ime(), android.graphics.Insets.of(0, 0, 0, 300)).build()
             rule.activity.window.decorView.dispatchApplyWindowInsets(open)
         }
         rule.waitForIdle()
-        assertEquals(before, tab("Artists").getUnclippedBoundsInRoot())
+        assertEquals(before, rule.tab("Artists").getUnclippedBoundsInRoot())
         rule.onAllNodesWithTag("miniPlayer").assertCountEquals(0)
     }
 
@@ -286,14 +313,14 @@ class AppNavigationTest {
         rule.waitForIdle()
     }
 
-    @Test fun systemBackLeadsThroughTheTabToArtists() {
-        openTab("Albums")
+    @Test fun systemBackLeadsThroughTheTabToTheLibrary() {
+        rule.openTab("Albums")
         tap("Album 7")
         systemBack()
         onAMainPage()
-        tab("Albums").assertIsSelected()
+        rule.tab("Albums").assertIsSelected()
         systemBack()
-        tab("Artists").assertIsSelected()
+        rule.tab("Library").assertIsSelected()
         onAMainPage()
         systemBack()
         assertTrue(rule.activity.isFinishing)
@@ -301,16 +328,125 @@ class AppNavigationTest {
 
     /** What a tab kept earlier must not come back instead of the page left last. */
     @Test @Config(qualifiers = "en-w400dp-h2000dp") fun aTabReopensThePageLeftLast() {
-        openTab("Albums")
-        openTab("Artists")
+        rule.openTab("Albums")
+        rule.openTab("Artists")
         rule.onNodeWithText("Artist").performClick()
-        openTab("Albums")
-        systemBack()
+        rule.openTab("Albums")
+        rule.openTab("Artists")
         rule.onNodeWithText("All albums").assertExists()
         button("Back")
         onAMainPage()
-        openTab("Albums")
-        openTab("Artists")
+        rule.openTab("Albums")
+        rule.openTab("Artists")
         onAMainPage()
+    }
+
+    /** The same for the first tab, to which Back leads. */
+    @Test @Config(qualifiers = "en-w400dp-h2000dp") fun systemBackReopensThePageOfTheLibraryLeftLast() {
+        rule.openTab("Albums")
+        rule.openTab("Library")
+        tap("Folders")
+        rule.openTab("Albums")
+        systemBack()
+        rule.tab("Library").assertIsSelected()
+        rule.onNodeWithText("In").assertIsDisplayed()
+        button("Back")
+        onTheStartPage()
+        rule.openTab("Albums")
+        rule.openTab("Library")
+        onTheStartPage()
+    }
+
+    // The start page
+
+    private fun onTheStartPage() = rule.onNodeWithText("Artist, album or track").assertIsDisplayed()
+
+    @Test fun theBarHasFourTabs() {
+        val names = rule.onAllNodes(isSelectable()).fetchSemanticsNodes()
+            .sortedBy { it.boundsInRoot.left }.map { node -> node.config[SemanticsProperties.Text].joinToString { it.text } }
+        assertEquals(listOf("Library", "Artists", "Albums", "Lists"), names)
+        rule.tab("Library").assertIsSelected()
+        onTheStartPage()
+    }
+
+    @Test fun foldersOpenInTheLibrary() {
+        tap("Folders")
+        rule.onNodeWithText("Folders").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").assertIsDisplayed()
+        rule.onNodeWithText("In").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Deep").performClick()
+        rule.waitForIdle()
+        rule.tab("Library").assertIsSelected()
+        repeat(3) {
+            rule.onAllNodesWithText("Artist, album or track").assertCountEquals(0)
+            systemBack()
+        }
+        onTheStartPage()
+    }
+
+    @Test @Config(qualifiers = "en-w400dp-h800dp") fun aButtonOpensTheStartOfItsTab() {
+        rule.openTab("Albums")
+        tap("Album 7")
+        rule.openTab("Library")
+        tap("Albums")
+        rule.tab("Albums").assertIsSelected()
+        rule.onAllNodesWithContentDescription("Back").assertCountEquals(0)
+        rule.onNodeWithText("Album 7").assertIsDisplayed()
+        rule.openTab("Library")
+        tap("Artists")
+        rule.tab("Artists").assertIsSelected()
+        rule.openTab("Library")
+        tap("Lists")
+        rule.onAllNodesWithContentDescription("Back").assertCountEquals(0)
+        rule.tab("Lists").assertIsSelected()
+        rule.onNodeWithText("Summer").assertIsDisplayed()
+    }
+
+    @Test fun noMagnifierOnTheStartPage() {
+        rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
+        rule.onAllNodesWithText("Artist, album or track").assertCountEquals(1)
+        tap("Artist, album or track")
+        rule.onNode(hasSetTextAction()).assertIsDisplayed()
+        button("Back")
+        rule.openTab("Albums")
+        rule.onNodeWithContentDescription("Search").assertIsDisplayed()
+    }
+
+    /** Down and sideways. */
+    @Test @Config(qualifiers = "en-w400dp-h560dp") fun theStartPageKeepsItsPlace() {
+        fake.facts = (1L..20).map { TrackFacts(it, it, null, 0, null, false) }
+        fake.albums.value = (1L..20).map { albumRow(it).copy(newestTrack = it) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Album 20").fetchSemanticsNodes().isNotEmpty() }
+        // Of the newest, 9 is the last. Never heard are 1 to 8.
+        val top = rule.onNodeWithText("New in the library").getUnclippedBoundsInRoot().top
+        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText("Never heard"))
+        assertTrue(rule.onNodeWithText("New in the library").getUnclippedBoundsInRoot().top < top)
+        val row = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).onFirst()
+        row.performScrollToNode(hasText("Album 9"))
+        rule.waitForIdle()
+        val before = rule.onNodeWithText("Album 9").getUnclippedBoundsInRoot()
+        rule.onNodeWithText("Album 9").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Never heard").assertCountEquals(0)
+        button("Back")
+        assertEquals(before, rule.onNodeWithText("Album 9").getUnclippedBoundsInRoot())
+        rule.openTab("Lists")
+        rule.openTab("Library")
+        assertEquals(before, rule.onNodeWithText("Album 9").getUnclippedBoundsInRoot())
+    }
+
+    @Test fun anEmptyLibraryKeepsSearchAndButtons() {
+        fake.albums.value = emptyList()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("There are no audio files in your music folders.").fetchSemanticsNodes().isNotEmpty() }
+        onTheStartPage()
+        rule.onNodeWithText("Folders").assertIsDisplayed()
+    }
+
+    @Test fun withoutMusicFoldersTheStartPageAsksForOne() {
+        fake.folders.value = emptyList()
+        rule.waitForIdle()
+        rule.onNodeWithText("Choose music folder").assertIsDisplayed()
+        rule.onAllNodesWithText("Artist, album or track").assertCountEquals(0)
     }
 }

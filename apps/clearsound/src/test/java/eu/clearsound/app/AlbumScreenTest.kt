@@ -61,7 +61,7 @@ class AlbumScreenTest {
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
     private fun open() {
         rule.setContent { ClearTheme { AppNavigation(player, FakeSettings()) } }
-        tap("Albums")
+        rule.openTab("Albums")
         tap("Debut")
     }
     private fun shows(text: String) = rule.onNodeWithText(text).assertIsDisplayed()
@@ -97,7 +97,7 @@ class AlbumScreenTest {
     @Config(qualifiers = "de-w400dp-h800dp")
     @Test fun germanWritesACommaAndBit() {
         rule.setContent { ClearTheme { AppNavigation(player, FakeSettings()) } }
-        tap("Alben")
+        rule.openTab("Alben")
         tap("Debut")
         shows("1993 · Pop · 44,1 kHz / 16 Bit")
     }

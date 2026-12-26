@@ -48,6 +48,7 @@ class FavoriteArtistsTest {
     @Before fun open() {
         setLibrary(library)
         rule.setContent { ClearTheme { AppNavigation(FakePlayer(), FakeSettings()) } }
+        rule.openTab("Artists")
     }
     @After fun close() = setLibrary(null)
 
@@ -72,7 +73,7 @@ class FavoriteArtistsTest {
 
     @Test fun listsTabLeadsToFavoriteArtists() {
         library.favoriteArtists.value = listOf(ArtistRow(5, "Travis", 1, 0))
-        tap("Lists")
+        rule.openTab("Lists")
         tap("Favorite artists")
         tap("Travis")
         rule.onNodeWithText("Page of 5").assertIsDisplayed()
@@ -80,14 +81,14 @@ class FavoriteArtistsTest {
 
     @Test fun theLatestComesFirst() {
         library.favoriteArtists.value = listOf(ArtistRow(5, "Travis", 1, 0), ArtistRow(6, "Anna", 1, 0))
-        tap("Lists")
+        rule.openTab("Lists")
         tap("Favorite artists")
         fun left(name: String) = rule.onNodeWithText(name).fetchSemanticsNode().boundsInRoot.left
         assertTrue(left("Travis") < left("Anna"))
     }
 
     @Test fun emptyListExplainsTheHeart() {
-        tap("Lists")
+        rule.openTab("Lists")
         tap("Favorite artists")
         rule.onNodeWithText("No favorite artists yet").assertIsDisplayed()
         rule.onNodeWithText("Tap the heart on the page of an artist.").assertIsDisplayed()

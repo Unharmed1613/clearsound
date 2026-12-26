@@ -20,7 +20,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -60,9 +60,11 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -87,6 +89,9 @@ import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
+import eu.clearsound.app.home.HomeLinks
+import eu.clearsound.app.home.HomeTab
+import eu.clearsound.app.home.HomeViewModel
 import eu.clearsound.app.lists.AddToPlaylistSheet
 import eu.clearsound.app.lists.HistoryKind
 import eu.clearsound.app.lists.HistoryScreen
@@ -115,6 +120,7 @@ import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.ScanLine
+import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.app.ui.rememberEditLibrary
 import eu.clearsound.app.ui.rememberShowMessage
@@ -123,11 +129,12 @@ import eu.clearsound.app.ui.viewSettings
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.player.PlayerControl
+import java.time.ZoneId
 
 private enum class Tab(val route: String, val label: Int, val icon: ImageVector) {
+    HOME("home", R.string.tab_library, Icons.Outlined.LibraryMusic),
     ARTISTS("artists", R.string.tab_artists, Icons.Outlined.Person),
     ALBUMS("albums", R.string.tab_albums, Icons.Outlined.Album),
-    FOLDERS("folders?path={path}", R.string.tab_folders, Icons.Outlined.Folder),
     LISTS("lists", R.string.tab_lists, Icons.AutoMirrored.Outlined.QueueMusic);
 
     /** The tab with everything that was opened in it. */
@@ -155,6 +162,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
     val resources by rememberUpdatedState(LocalResources.current)
     val showMessage = rememberShowMessage(messages)
     val imports = importViewModel()
+    val home = homeViewModel()
     LaunchedEffect(player) {
         // Nobody needs to hear later what was skipped while the app was away.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -178,7 +186,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
                 // While the player covers the screens, TalkBack must not wander behind it.
                 Column(if (playerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
                     // The keyboard needs the room more.
-                    Screens(nav, miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
+                    Screens(nav, home, miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
                 }
                 val openArtist = { artist: Long ->
                     playerOpen = false
@@ -198,7 +206,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
             val openOrigin = { route: String ->
                 listOpen = false
                 playerOpen = false
-                nav.openOrigin(route)
+                nav.openPage(route)
             }
             QueueSheet(state.currentIndex, decodeOrigin(state.origin), openOrigin) { listOpen = false }
         }
@@ -215,29 +223,36 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
     }
 }
 
+/** Belongs to the activity, so that the suggestions stay whatever page is open. */
 @Composable
-private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
+private fun homeViewModel(): HomeViewModel {
+    val library = library()
+    val model = viewModel { HomeViewModel(library, System::currentTimeMillis, ZoneId::systemDefault) }
+    LifecycleStartEffect(model) {
+        model.onOpen()
+        onStopOrDispose { }
+    }
+    return model
+}
+
+@Composable
+private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
     val entry by nav.currentBackStackEntryAsState()
     // The other tabs are not below this one, so Back has to lead to the first.
-    BackHandler(entry != null && nav.previousBackStackEntry == null && nav.currentTab(entry) != Tab.ARTISTS) { nav.openTab(Tab.ARTISTS) }
+    BackHandler(entry != null && nav.previousBackStackEntry == null && nav.currentTab(entry) != Tab.HOME) { nav.openTab(Tab.HOME) }
     val links = remember(nav) { Links(nav) }
-    NavHost(nav, startDestination = Tab.ARTISTS.graph, modifier = Modifier.weight(1f)) {
+    NavHost(nav, startDestination = Tab.HOME.graph, modifier = Modifier.weight(1f)) {
         with(links) {
+            navigation(Tab.HOME.route, Tab.HOME.graph) {
+                composable(Tab.HOME.route) { TabScreen(nav, showSearch = false) { HomeTab(home, it.homeLinks()) } }
+                pages(links)
+            }
             navigation(Tab.ARTISTS.route, Tab.ARTISTS.graph) {
                 composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
                 pages(links)
             }
             navigation(Tab.ALBUMS.route, Tab.ALBUMS.graph) {
                 composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
-                pages(links)
-            }
-            navigation(Tab.FOLDERS.route, Tab.FOLDERS.graph) {
-                composable(Tab.FOLDERS.route, listOf(navArgument("path") { nullable = true; defaultValue = null })) {
-                    val path = it.arguments?.getString("path")
-                    TabScreen(nav, path?.let(::folderName), if (path != null) it.onBack() else null) {
-                        FolderContent(path) { inner -> it.to("folders?path=${Uri.encode(inner)}")() }
-                    }
-                }
                 pages(links)
             }
             navigation(Tab.LISTS.route, Tab.LISTS.graph) {
@@ -257,7 +272,7 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
 }
 
 /** Where the pages lead to. */
-private class Links(private val nav: NavController) {
+private class Links(val nav: NavController) {
     fun NavBackStackEntry.id() = requireNotNull(arguments).getLong("id")
 
     // Only the current screen navigates: a second quick tap still reaches the one that is leaving.
@@ -269,6 +284,12 @@ private class Links(private val nav: NavController) {
     fun NavBackStackEntry.onAlbum() = { album: Long -> to("album/$album")() }
     fun NavBackStackEntry.onPlaylist() = { list: Long -> to("playlist/$list")() }
     fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
+    fun NavBackStackEntry.homeLinks(): HomeLinks {
+        fun start(tab: Tab): () -> Unit = { ifCurrent { nav.openStart(tab) } }
+        return HomeLinks(
+            to("search"), start(Tab.ARTISTS), start(Tab.ALBUMS), to("folders"), start(Tab.LISTS), onAlbum(), onArtist(), onPlaylist(),
+        )
+    }
 }
 
 /** The pages that every tab can open. Each tab has them for itself, so that it keeps its place and stays marked. */
@@ -286,6 +307,12 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     }
     composable("artist/{id}/albums", id) { ArtistAlbumsScreen(it.id(), it.onAlbum(), it.onBack()) }
     composable("album/{id}", id) { AlbumScreen(it.id(), it.onArtist(), it.onBack()) }
+    composable("folders?path={path}", listOf(navArgument("path") { nullable = true; defaultValue = null })) {
+        val path = it.arguments?.getString("path")
+        TabScreen(nav, path?.let(::folderName) ?: stringResource(R.string.tab_folders), it.onBack()) {
+            FolderContent(path) { inner -> it.to("folders?path=${Uri.encode(inner)}")() }
+        }
+    }
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
     composable("settings") { SettingsScreen(it.to("info"), it.onBack()) }
     composable("info") { InfoScreen({ file -> it.to("license/$file")() }, it.onBack()) }
@@ -301,21 +328,22 @@ private fun NavController.openPage(route: String) {
     if (top != route) navigate(route)
 }
 
-/** The page the current list comes from. That of a folder exists only in the folder tab. */
-private fun NavController.openOrigin(route: String) {
-    if (route.startsWith("folders?") && currentTab(currentBackStackEntry) != Tab.FOLDERS) openTab(Tab.FOLDERS)
-    openPage(route)
-}
-
 /** The page of one playlist, or without [id] the list of all. */
 private fun NavController.openPlaylists(id: Long?) {
+    if (id == null) return openStart(Tab.LISTS)
     if (currentTab(currentBackStackEntry) != Tab.LISTS) openTab(Tab.LISTS)
+    navigate("playlist/$id")
+}
+
+/** The first page of the tab, wherever one was in it. */
+private fun NavController.openStart(tab: Tab) {
+    if (currentTab(currentBackStackEntry) != tab) openTab(tab)
     // Once more: back to the first page.
-    if (id == null) openTab(Tab.LISTS) else navigate("playlist/$id")
+    openTab(tab)
 }
 
 private fun NavController.currentTab(entry: NavBackStackEntry?): Tab =
-    Tab.entries.firstOrNull { tab -> entry?.destination?.hierarchy?.any { it.route == tab.graph } == true } ?: Tab.ARTISTS
+    Tab.entries.firstOrNull { tab -> entry?.destination?.hierarchy?.any { it.route == tab.graph } == true } ?: Tab.HOME
 
 /**
  * Each tab keeps its place, also deep in the folders. Only the pages of the current one are on the back stack.
@@ -364,7 +392,7 @@ private fun TabBar(current: Tab, modifier: Modifier, onTab: (Tab) -> Unit) {
 /** Frame of the tabs: search, settings, scan progress. Without a music folder it asks for one. */
 @Composable
 private fun TabScreen(
-    nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, sort: @Composable () -> Unit = {},
+    nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, showSearch: Boolean = true, sort: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalClearColors.current
@@ -375,8 +403,10 @@ private fun TabScreen(
         topBar = {
             ClearTopBar(title ?: stringResource(R.string.app_name), onBack) {
                 if (!folders?.value.isNullOrEmpty()) sort()
-                IconButton({ nav.navigate("search") { launchSingleTop = true } }) {
-                    Icon(Icons.Outlined.Search, stringResource(R.string.search))
+                if (showSearch) {
+                    IconButton({ nav.navigate("search") { launchSingleTop = true } }) {
+                        Icon(Icons.Outlined.Search, stringResource(R.string.search))
+                    }
                 }
                 IconButton({ nav.navigate("settings") { launchSingleTop = true } }) {
                     Icon(Icons.Outlined.Settings, stringResource(R.string.settings))

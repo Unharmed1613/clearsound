@@ -49,7 +49,7 @@ class AlbumViewTest {
     @Before fun open() {
         setLibrary(library)
         screen.setContent { ClearTheme { AppNavigation(FakePlayer(), settings) } }
-        rule.onNodeWithText("Albums").performClick()
+        rule.openTab("Albums")
     }
     @After fun close() = setLibrary(null)
 
@@ -90,9 +90,13 @@ class AlbumViewTest {
     }
 
     @Test fun onlyAlbumsOfferViews() {
-        for (tab in listOf("Artists", "Folders", "Lists")) {
-            rule.onNodeWithText(tab).performClick()
-            rule.onAllNodesWithContentDescription("View").assertCountEquals(0)
+        fun noViews() = rule.onAllNodesWithContentDescription("View").assertCountEquals(0)
+        for (tab in listOf("Artists", "Lists", "Library")) {
+            rule.openTab(tab)
+            noViews()
         }
+        rule.onNodeWithText("Folders").performClick()
+        rule.waitForIdle()
+        noViews()
     }
 }
