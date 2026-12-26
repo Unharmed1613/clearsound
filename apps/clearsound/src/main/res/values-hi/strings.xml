@@ -64,7 +64,6 @@
     <string name="unknown_artist">अज्ञात कलाकार</string>
     <string name="various_artists">विभिन्न कलाकार</string>
     <string name="unknown_album">अज्ञात एल्बम</string>
-    <string name="also_on">दूसरे एल्बमों के गाने</string>
     <string name="disc">CD %1$d</string>
     <string name="play">चलाएँ</string>
     <string name="pause">रोकें</string>
@@ -175,4 +174,11 @@
         <item quantity="one">%d गाना नहीं मिला</item>
         <item quantity="other">%d गाने नहीं मिले</item>
     </plurals>
+    <string name="popular_tracks">लोकप्रिय गाने</string>
+    <string name="show_more">ज़्यादा दिखाएँ</string>
+    <string name="show_less">कम दिखाएँ</string>
+    <string name="all_albums">सभी एल्बम</string>
+    <string name="similar_artists">मिलते-जुलते कलाकार</string>
+    <string name="other_releases">दूसरी रिलीज़</string>
+    <string name="biography_source">स्रोत: %1$s</string>
 </resources>

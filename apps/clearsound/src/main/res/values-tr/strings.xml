@@ -64,7 +64,6 @@
     <string name="unknown_artist">Bilinmeyen sanatçı</string>
     <string name="various_artists">Çeşitli sanatçılar</string>
     <string name="unknown_album">Bilinmeyen albüm</string>
-    <string name="also_on">Diğer albümlerdeki parçalar</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Çal</string>
     <string name="pause">Duraklat</string>
@@ -175,4 +174,11 @@
         <item quantity="one">%d parça bulunamadı</item>
         <item quantity="other">%d parça bulunamadı</item>
     </plurals>
+    <string name="popular_tracks">Popüler parçalar</string>
+    <string name="show_more">Daha fazla</string>
+    <string name="show_less">Daha az</string>
+    <string name="all_albums">Tüm albümler</string>
+    <string name="similar_artists">Benzer sanatçılar</string>
+    <string name="other_releases">Diğer yayınlar</string>
+    <string name="biography_source">Kaynak: %1$s</string>
 </resources>

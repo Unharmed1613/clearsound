@@ -64,7 +64,6 @@
     <string name="unknown_artist">Neznan izvajalec</string>
     <string name="various_artists">Različni izvajalci</string>
     <string name="unknown_album">Neznan album</string>
-    <string name="also_on">Skladbe na drugih albumih</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Predvajaj</string>
     <string name="pause">Premor</string>
@@ -191,4 +190,11 @@
         <item quantity="few">%d skladb ni bilo mogoče najti</item>
         <item quantity="other">%d skladb ni bilo mogoče najti</item>
     </plurals>
+    <string name="popular_tracks">Priljubljeno pri poslušalcih</string>
+    <string name="show_more">Več</string>
+    <string name="show_less">Manj</string>
+    <string name="all_albums">Vsi albumi</string>
+    <string name="similar_artists">Podobni izvajalci</string>
+    <string name="other_releases">Druge izdaje</string>
+    <string name="biography_source">Vir: %1$s</string>
 </resources>

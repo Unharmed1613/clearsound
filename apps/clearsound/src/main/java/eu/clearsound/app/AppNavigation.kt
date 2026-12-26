@@ -71,6 +71,7 @@ import androidx.navigation.navArgument
 import eu.clearsound.app.albums.AlbumScreen
 import eu.clearsound.app.albums.AlbumViewButton
 import eu.clearsound.app.albums.AlbumsTab
+import eu.clearsound.app.artists.ArtistAlbumsScreen
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
 import eu.clearsound.app.favorites.FavoritesScreen
@@ -192,6 +193,7 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
         }
         fun NavBackStackEntry.onArtist() = { artist: Long -> ifCurrent { nav.navigate("artist/$artist") } }
         fun NavBackStackEntry.onAlbum() = { album: Long -> ifCurrent { nav.navigate("album/$album") } }
+        fun NavBackStackEntry.onPlaylist() = { list: Long -> ifCurrent { nav.navigate("playlist/$list") } }
         fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
 
         composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
@@ -204,12 +206,17 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
         }
         composable(Tab.LISTS.route) {
             TabScreen(nav) {
-                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }) { list -> it.ifCurrent { nav.navigate("playlist/$list") } }
+                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }, it.onPlaylist())
             }
         }
         composable("favorites") { FavoritesScreen(it.onBack()) }
         composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
-        composable(ARTIST_ROUTE, id) { ArtistScreen(it.id(), it.onAlbum(), it.onBack()) }
+        composable(ARTIST_ROUTE, id) {
+            ArtistScreen(
+                it.id(), it.onAlbum(), { it.ifCurrent { nav.navigate("artist/${it.id()}/albums") } }, it.onArtist(), it.onPlaylist(), it.onBack(),
+            )
+        }
+        composable("artist/{id}/albums", id) { ArtistAlbumsScreen(it.id(), it.onAlbum(), it.onBack()) }
         composable("album/{id}", id) { AlbumScreen(it.id(), it.onArtist(), it.onBack()) }
         composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
         composable("settings") { SettingsScreen({ it.ifCurrent { nav.navigate("info") } }, it.onBack()) }

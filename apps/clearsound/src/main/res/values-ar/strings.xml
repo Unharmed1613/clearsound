@@ -65,7 +65,6 @@
     <string name="unknown_artist">فنان غير معروف</string>
     <string name="various_artists">فنانون متنوعون</string>
     <string name="unknown_album">ألبوم غير معروف</string>
-    <string name="also_on">أغانٍ في ألبومات أخرى</string>
     <string name="disc">القرص %1$d</string>
     <string name="play">تشغيل</string>
     <string name="pause">إيقاف مؤقت</string>
@@ -208,4 +207,11 @@
         <item quantity="many">لم يُعثر على %d أغنية</item>
         <item quantity="other">لم يُعثر على %d أغنية</item>
     </plurals>
+    <string name="popular_tracks">الأكثر رواجًا</string>
+    <string name="show_more">المزيد</string>
+    <string name="show_less">أقل</string>
+    <string name="all_albums">كل الألبومات</string>
+    <string name="similar_artists">فنانون مشابهون</string>
+    <string name="other_releases">إصدارات أخرى</string>
+    <string name="biography_source">المصدر: \u2068%1$s\u2069</string>
 </resources>

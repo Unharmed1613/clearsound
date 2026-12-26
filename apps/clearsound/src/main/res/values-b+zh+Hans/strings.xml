@@ -64,7 +64,6 @@
     <string name="unknown_artist">未知艺人</string>
     <string name="various_artists">群星</string>
     <string name="unknown_album">未知专辑</string>
-    <string name="also_on">其他专辑中的歌曲</string>
     <string name="disc">CD %1$d</string>
     <string name="play">播放</string>
     <string name="pause">暂停</string>
@@ -167,4 +166,11 @@
     <plurals name="tracks_missing">
         <item quantity="other">%d 首歌曲未找到</item>
     </plurals>
+    <string name="popular_tracks">热门歌曲</string>
+    <string name="show_more">展开</string>
+    <string name="show_less">收起</string>
+    <string name="all_albums">所有专辑</string>
+    <string name="similar_artists">相似艺人</string>
+    <string name="other_releases">其他发行</string>
+    <string name="biography_source">来源：%1$s</string>
 </resources>

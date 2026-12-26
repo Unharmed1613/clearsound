@@ -64,7 +64,6 @@
     <string name="unknown_artist">Unbekannter Interpret</string>
     <string name="various_artists">Verschiedene Interpreten</string>
     <string name="unknown_album">Unbekanntes Album</string>
-    <string name="also_on">Titel auf anderen Alben</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Abspielen</string>
     <string name="pause">Pause</string>
@@ -175,4 +174,11 @@
         <item quantity="one">%d Titel nicht gefunden</item>
         <item quantity="other">%d Titel nicht gefunden</item>
     </plurals>
+    <string name="popular_tracks">Beliebteste Titel</string>
+    <string name="show_more">Mehr</string>
+    <string name="show_less">Weniger</string>
+    <string name="all_albums">Alle Alben</string>
+    <string name="similar_artists">Ähnliche Interpreten</string>
+    <string name="other_releases">Andere Veröffentlichungen</string>
+    <string name="biography_source">Quelle: %1$s</string>
 </resources>

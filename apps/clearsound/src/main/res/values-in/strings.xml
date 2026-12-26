@@ -64,7 +64,6 @@
     <string name="unknown_artist">Artis tidak dikenal</string>
     <string name="various_artists">Berbagai artis</string>
     <string name="unknown_album">Album tidak dikenal</string>
-    <string name="also_on">Lagu di album lain</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Putar</string>
     <string name="pause">Jeda</string>
@@ -167,4 +166,11 @@
     <plurals name="tracks_missing">
         <item quantity="other">%d lagu tidak ditemukan</item>
     </plurals>
+    <string name="popular_tracks">Populer</string>
+    <string name="show_more">Selengkapnya</string>
+    <string name="show_less">Lebih sedikit</string>
+    <string name="all_albums">Semua album</string>
+    <string name="similar_artists">Artis serupa</string>
+    <string name="other_releases">Rilisan lain</string>
+    <string name="biography_source">Sumber: %1$s</string>
 </resources>

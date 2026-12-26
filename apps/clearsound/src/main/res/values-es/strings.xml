@@ -64,7 +64,6 @@
     <string name="unknown_artist">Artista desconocido</string>
     <string name="various_artists">Varios artistas</string>
     <string name="unknown_album">Álbum desconocido</string>
-    <string name="also_on">Canciones en otros álbumes</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Reproducir</string>
     <string name="pause">Pausa</string>
@@ -183,4 +182,11 @@
         <item quantity="many">%d de canciones no encontradas</item>
         <item quantity="other">%d canciones no encontradas</item>
     </plurals>
+    <string name="popular_tracks">Más populares</string>
+    <string name="show_more">Más</string>
+    <string name="show_less">Menos</string>
+    <string name="all_albums">Todos los álbumes</string>
+    <string name="similar_artists">Artistas similares</string>
+    <string name="other_releases">Otros lanzamientos</string>
+    <string name="biography_source">Fuente: %1$s</string>
 </resources>

@@ -91,7 +91,7 @@ class PlayerUiTest {
         override val scan = flowOf(ScanProgress(false, 0, 0))
         override val artists = flowOf(listOf(artist))
         override val albums = flowOf(listOf(album))
-        override fun artist(id: Long) = flowOf(ArtistDetail(artist, listOf(album), listOf(track(8), track(9))))
+        override fun artist(id: Long) = flowOf(ArtistDetail(artist, listOf(album), emptyList(), popular = listOf(track(8), track(9))))
         override fun album(id: Long) = flowOf(AlbumDetail(album, listOf(track(1), track(2), track(3))))
         override fun folder(path: String?) = flowOf(
             if (path == null) FolderListing(null, listOf(FolderEntry("p:M", "M")), emptyList())
@@ -158,14 +158,6 @@ class PlayerUiTest {
         search()
         tap("Track 6")
         assertEquals(listOf(PlayRequest(listOf(6), 0)), player.requests)
-    }
-
-    @Test fun tapUnderOtherAlbumsPlaysOneTrack() {
-        open()
-        tap("Björk")
-        rule.onNodeWithText("Tracks on other albums").assertIsDisplayed()
-        tap("Track 9")
-        assertEquals(listOf(PlayRequest(listOf(9), 0)), player.requests)
     }
 
     @Test fun playButtonStartsInOrder() {

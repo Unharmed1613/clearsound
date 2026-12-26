@@ -5,10 +5,10 @@ import eu.clearsound.core.player.PlayRequest
 
 /** What plays on after a tapped track. */
 enum class PlayFrom {
-    /** Album, folder and favorites: the whole list, beginning with the tapped track. */
+    /** Album, folder, favorites and the like: the whole list, beginning with the tapped track. */
     LIST,
 
-    /** Search and tracks on other albums: only the tapped track. */
+    /** Search: only the tapped track. */
     SINGLE,
 }
 

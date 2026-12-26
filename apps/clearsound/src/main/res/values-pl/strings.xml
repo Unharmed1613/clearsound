@@ -64,7 +64,6 @@
     <string name="unknown_artist">Nieznany wykonawca</string>
     <string name="various_artists">Różni wykonawcy</string>
     <string name="unknown_album">Nieznany album</string>
-    <string name="also_on">Utwory na innych albumach</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Odtwórz</string>
     <string name="pause">Wstrzymaj</string>
@@ -191,4 +190,11 @@
         <item quantity="many">Nie znaleziono %d utworów</item>
         <item quantity="other">Nie znaleziono %d utworu</item>
     </plurals>
+    <string name="popular_tracks">Popularne</string>
+    <string name="show_more">Więcej</string>
+    <string name="show_less">Mniej</string>
+    <string name="all_albums">Wszystkie albumy</string>
+    <string name="similar_artists">Podobni wykonawcy</string>
+    <string name="other_releases">Inne wydawnictwa</string>
+    <string name="biography_source">Źródło: %1$s</string>
 </resources>

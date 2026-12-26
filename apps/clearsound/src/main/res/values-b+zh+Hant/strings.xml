@@ -64,7 +64,6 @@
     <string name="unknown_artist">未知的藝人</string>
     <string name="various_artists">合輯藝人</string>
     <string name="unknown_album">未知的專輯</string>
-    <string name="also_on">其他專輯中的歌曲</string>
     <string name="disc">CD %1$d</string>
     <string name="play">播放</string>
     <string name="pause">暫停</string>
@@ -167,4 +166,11 @@
     <plurals name="tracks_missing">
         <item quantity="other">找不到 %d 首歌曲</item>
     </plurals>
+    <string name="popular_tracks">熱門歌曲</string>
+    <string name="show_more">展開</string>
+    <string name="show_less">收合</string>
+    <string name="all_albums">所有專輯</string>
+    <string name="similar_artists">相似藝人</string>
+    <string name="other_releases">其他發行</string>
+    <string name="biography_source">來源：%1$s</string>
 </resources>

@@ -67,12 +67,7 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
                 )
             }
         }
-        items(playlists, key = { it.id }) { list ->
-            ListRow(
-                list.name, subtitle = list.trackSummary(), onClick = { onPlaylist(list.id) },
-                leading = { PlaylistCover(list.covers, Modifier.size(56.dp)) },
-            )
-        }
+        items(playlists, key = { it.id }) { PlaylistListRow(it) { onPlaylist(it.id) } }
     }
     if (naming) {
         PlaylistNameDialog(
@@ -85,6 +80,12 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
         )
     }
 }
+
+@Composable
+fun PlaylistListRow(list: PlaylistRow, onClick: () -> Unit) = ListRow(
+    list.name, subtitle = list.trackSummary(), onClick = onClick,
+    leading = { PlaylistCover(list.covers, Modifier.size(56.dp)) },
+)
 
 /** "24 tracks" */
 @Composable

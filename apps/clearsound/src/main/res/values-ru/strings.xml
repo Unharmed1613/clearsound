@@ -64,7 +64,6 @@
     <string name="unknown_artist">Неизвестный исполнитель</string>
     <string name="various_artists">Разные исполнители</string>
     <string name="unknown_album">Неизвестный альбом</string>
-    <string name="also_on">Треки в других альбомах</string>
     <string name="disc">CD %1$d</string>
     <string name="play">Слушать</string>
     <string name="pause">Пауза</string>
@@ -191,4 +190,11 @@
         <item quantity="many">Не найдено %d треков</item>
         <item quantity="other">Не найдено %d трека</item>
     </plurals>
+    <string name="popular_tracks">Популярные треки</string>
+    <string name="show_more">Ещё</string>
+    <string name="show_less">Свернуть</string>
+    <string name="all_albums">Все альбомы</string>
+    <string name="similar_artists">Похожие исполнители</string>
+    <string name="other_releases">Другие релизы</string>
+    <string name="biography_source">Источник: %1$s</string>
 </resources>

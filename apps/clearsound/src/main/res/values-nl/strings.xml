@@ -64,7 +64,6 @@
     <string name="unknown_artist">Onbekende artiest</string>
     <string name="various_artists">Diverse artiesten</string>
     <string name="unknown_album">Onbekend album</string>
-    <string name="also_on">Nummers op andere albums</string>
     <string name="disc">Cd %1$d</string>
     <string name="play">Afspelen</string>
     <string name="pause">Pauzeren</string>
@@ -175,4 +174,11 @@
         <item quantity="one">%d nummer niet gevonden</item>
         <item quantity="other">%d nummers niet gevonden</item>
     </plurals>
+    <string name="popular_tracks">Populair</string>
+    <string name="show_more">Meer</string>
+    <string name="show_less">Minder</string>
+    <string name="all_albums">Alle albums</string>
+    <string name="similar_artists">Vergelijkbare artiesten</string>
+    <string name="other_releases">Andere uitgaven</string>
+    <string name="biography_source">Bron: %1$s</string>
 </resources>
