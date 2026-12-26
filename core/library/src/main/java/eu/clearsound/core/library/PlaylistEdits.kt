@@ -2,11 +2,18 @@ package eu.clearsound.core.library
 
 import android.net.Uri
 
-/** What became of an M3U file. [total] counts the tracks it names. */
-sealed interface ImportResult {
-    data class Imported(val id: Long, val name: String, val found: Int, val total: Int) : ImportResult
+/** [missing]: the tracks of the file that are not in the library, in its order. */
+data class ImportedPlaylist(val id: Long, val name: String, val found: Int, val missing: List<MissingTrack>)
 
-    /** No playlist was made. */
+/** [artist] may be empty; without a title [title] is the name of the file. */
+data class MissingTrack(val artist: String, val title: String)
+
+/** What became of a playlist file. */
+sealed interface ImportResult {
+    /** At least one; those of which nothing was found are only counted in [skipped]. */
+    data class Imported(val playlists: List<ImportedPlaylist>, val skipped: Int) : ImportResult
+
+    /** No playlist was made. [total] counts the tracks the file names. */
     data class NothingFound(val total: Int) : ImportResult
     data object Unreadable : ImportResult
 }
@@ -34,7 +41,7 @@ interface PlaylistEdits {
     suspend fun removeFromPlaylists(ids: Set<Long>, trackId: Long): List<RemovedEntry>
     suspend fun restoreToPlaylist(removed: RemovedEntry)
 
-    /** Makes a playlist of an M3U file. Later changes of the file have no effect. */
+    /** Makes playlists of an M3U, CSV or text file. Later changes of the file have no effect. */
     suspend fun importPlaylist(file: Uri): ImportResult
 
     /** Writes an M3U file. False if [target] could not be written. Tracks that are gone are left out. */

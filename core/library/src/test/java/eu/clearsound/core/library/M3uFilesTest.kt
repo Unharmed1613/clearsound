@@ -72,27 +72,29 @@ class M3uFilesTest {
     private suspend fun id(path: String) = db.dao().trackByDocument(path)!!.id
     private suspend fun tracks(id: Long) = views.playlist(id).first()!!.entries.map { it.track.title }
 
+    private suspend fun import(uri: Uri = list) = (edits.importPlaylist(uri) as ImportResult.Imported).playlists
+
     @Test fun importKeepsOrderAndDoubles() = runTest {
         file("2.mp3\n1.mp3\nunknown.mp3\n2.mp3\n")
-        val result = edits.importPlaylist(list) as ImportResult.Imported
-        assertEquals(3 to 4, result.found to result.total)
+        val result = import().single()
+        assertEquals(3 to listOf(MissingTrack("", "unknown")), result.found to result.missing)
         assertEquals(listOf("p:M/2", "p:M/1", "p:M/2"), tracks(result.id))
     }
 
     @Test fun importTakesTheNameOfTheFile() = runTest {
         file("1.mp3", name = "Sommer.m3u8")
-        assertEquals("Sommer", (edits.importPlaylist(list) as ImportResult.Imported).name)
-        assertEquals("Sommer (2)", (edits.importPlaylist(list) as ImportResult.Imported).name)
+        assertEquals("Sommer", import().single().name)
+        assertEquals("Sommer (2)", import().single().name)
         val nameless = Uri.parse("content://other/list/2")
         file("1.mp3", nameless)
-        assertEquals("Playlist", (edits.importPlaylist(nameless) as ImportResult.Imported).name)
+        assertEquals("Playlist", import(nameless).single().name)
         assertEquals(setOf("Sommer", "Sommer (2)", "Playlist"), views.playlists.first().map { it.name }.toSet())
     }
 
     @Test fun importFindsFilesNextToTheList() = runTest {
         val local = DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY, "p:M/a/x.m3u")
         file("3.mp3", local)
-        assertEquals(listOf("p:M/a/3"), tracks((edits.importPlaylist(local) as ImportResult.Imported).id))
+        assertEquals(listOf("p:M/a/3"), tracks(import(local).single().id))
         // Elsewhere nobody knows where the list lies, and there are two such files.
         file("3.mp3")
         assertEquals(ImportResult.NothingFound(1), edits.importPlaylist(list))
@@ -106,6 +108,31 @@ class M3uFilesTest {
         file(Random(1).nextBytes(100_000))
         assertTrue(edits.importPlaylist(list) is ImportResult.NothingFound)
         assertTrue(views.playlists.first().isEmpty())
+    }
+
+    @Test fun csvMakesAPlaylist() = runTest {
+        file("Track name,Artist name\np:M/2,Björk\np:M/1,BJORK\np:M/1,Dido\n", name = "Sommer.csv")
+        val result = import().single()
+        assertEquals("Sommer", result.name)
+        assertEquals(listOf(MissingTrack("Dido", "p:M/1")), result.missing)
+        assertEquals(listOf("p:M/2", "p:M/1"), tracks(result.id))
+    }
+
+    @Test fun missingTracksAreNamed() = runTest {
+        file("#EXTM3U\n#EXTINF:-1,Dido - Hunter\na/9.mp3\n1.mp3\n#EXTINF:-1,Intro\nb/9.mp3\nC:\\Musik\\Lied 1.mp3\n")
+        assertEquals(listOf(MissingTrack("Dido", "Hunter"), MissingTrack("", "Intro"), MissingTrack("", "Lied 1")), import().single().missing)
+    }
+
+    @Test fun severalPlaylistsAtOnce() = runTest {
+        file("Title,Artist,Playlist name\np:M/2,Björk,Two\nx,y,None\np:M/1,Björk,One\n")
+        val result = edits.importPlaylist(list) as ImportResult.Imported
+        assertEquals(listOf("Two", "One") to 1, result.playlists.map { it.name } to result.skipped)
+        assertEquals(setOf("Two", "One"), views.playlists.first().map { it.name }.toSet())
+    }
+
+    @Test fun theNameInTheFileBeatsTheNameOfTheFile() = runTest {
+        file("Title,Artist,Playlist name\np:M/2,Björk,Inside\n", name = "Outside.csv")
+        assertEquals("Inside", import().single().name)
     }
 
     @Test fun unreadableFilesAreRefused() = runTest {

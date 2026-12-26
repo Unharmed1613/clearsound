@@ -4,7 +4,7 @@ import android.net.Uri
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.PlaylistTrack
 import eu.clearsound.core.library.rules.M3uTrack
-import eu.clearsound.core.library.rules.KnownTrack
+import eu.clearsound.core.library.rules.ListEntry
 import eu.clearsound.core.library.rules.TrackMatcher
 import eu.clearsound.core.library.rules.readPlaylists
 import eu.clearsound.core.library.rules.writeM3u
@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_IDS = 900
 
-/** When an M3U file has no readable name. */
+/** When a playlist file has no readable name. */
 private const val NAMELESS = "Playlist"
 
 internal class RoomPlaylistEdits(
@@ -39,13 +39,20 @@ internal class RoomPlaylistEdits(
         dao.restore(with(removed) { PlaylistTrack(entry, playlistId, position, documentId) })
 
     override suspend fun importPlaylist(file: Uri): ImportResult = withContext(Dispatchers.Default) {
-        val paths = readPlaylists(files.read(file) ?: return@withContext ImportResult.Unreadable).flatMap { it.entries }
-        val known = dao.allFiles().map { KnownTrack(it, null, emptyList(), "", false, 0) }
-        val found = TrackMatcher(known).match(paths, files.folder(file)).filterNotNull()
-        if (found.isEmpty()) return@withContext ImportResult.NothingFound(paths.size)
-        val playlist = dao.createWith(files.name(file) ?: NAMELESS, found, now())
-        ImportResult.Imported(playlist.id, playlist.name, found.size, paths.size)
+        val lists = readPlaylists(files.read(file) ?: return@withContext ImportResult.Unreadable)
+        val matcher = TrackMatcher(dao.knownTracks())
+        val fileName = files.name(file) ?: NAMELESS
+        val made = lists.mapNotNull { list ->
+            val matches = matcher.match(list.entries, files.folder(file))
+            val found = matches.filterNotNull().ifEmpty { return@mapNotNull null }
+            val playlist = dao.createWith(list.name ?: fileName, found, now())
+            ImportedPlaylist(playlist.id, playlist.name, found.size, list.entries.filterIndexed { i, _ -> matches[i] == null }.map { it.toMissing() })
+        }
+        if (made.isEmpty()) ImportResult.NothingFound(lists.sumOf { it.entries.size }) else ImportResult.Imported(made, lists.size - made.size)
     }
+
+    private fun ListEntry.toMissing() =
+        MissingTrack(artist.orEmpty(), title ?: path.orEmpty().substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.'))
 
     override suspend fun exportM3u(trackIds: List<Long>, target: Uri): Boolean = withContext(Dispatchers.Default) {
         val ids = trackIds.distinct().chunked(MAX_IDS)

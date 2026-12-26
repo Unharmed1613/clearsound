@@ -38,7 +38,9 @@ import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.ImportResult
+import eu.clearsound.core.library.ImportedPlaylist
 import eu.clearsound.core.library.Library
+import eu.clearsound.core.library.MissingTrack
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
@@ -427,7 +429,7 @@ class ListsUiTest {
     }
 
     @Test fun importOpensTheNewPlaylist() {
-        library.imported = ImportResult.Imported(3, "Sommer", 38, 40)
+        library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 38, listOf(MissingTrack("Dido", "Hunter"), MissingTrack("", "Intro")))), 0)
         openLists()
         import()
         assertEquals(listOf<Any?>(listOf("*/*")), asked)

@@ -68,9 +68,9 @@ fun rememberImportPlaylist(onImported: (Long) -> Unit): () -> Unit {
     val resources = LocalContext.current.resources
     val imported by model.imported.collectAsStateWithLifecycle()
     LaunchedEffect(imported) {
-        val result = imported ?: return@LaunchedEffect
+        val result = imported?.playlists?.first() ?: return@LaunchedEffect
         model.imported.value = null
-        showMessage(Message(resources.getString(R.string.imported_message, result.name, result.found, result.total)))
+        showMessage(Message(resources.getString(R.string.imported_message, result.name, result.found, result.found + result.missing.size)))
         onImported(result.id)
     }
     val picker = rememberLauncherForActivityResult(OpenDocument()) { file -> if (file != null) model.import(file) }

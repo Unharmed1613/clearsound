@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import eu.clearsound.core.library.rules.KnownTrack
 import eu.clearsound.core.library.rules.freeName
 
 private const val MAX_IDS = 900
@@ -13,6 +14,8 @@ private const val ORDER = "ORDER BY p.position, p.entry"
 data class TrackInPlaylist(@Embedded val track: TrackInAlbum, val entry: Long)
 data class PlaylistAlbum(val playlistId: Long, val albumId: Long, val coverVersion: Long)
 data class PlaylistCount(val playlistId: Long, val count: Int)
+data class TrackToMatch(val id: Long, val documentId: String, val title: String, val durationMs: Long, val album: String, val isVarious: Boolean)
+data class ArtistOfTrack(val trackId: Long, val name: String)
 data class TrackFile(val id: Long, val documentId: String)
 
 @Dao
@@ -44,7 +47,12 @@ abstract class PlaylistDao {
     )
     abstract suspend fun countIn(trackIds: List<Long>): List<PlaylistCount>
 
-    @Query("SELECT documentId FROM track") abstract suspend fun allFiles(): List<String>
+    /** All tracks as the search for the entries of a list needs them. */
+    @Transaction
+    open suspend fun knownTracks(): List<KnownTrack> {
+        val artists = artistsOfTracks().groupBy({ it.trackId }, { it.name })
+        return tracksToMatch().map { KnownTrack(it.documentId, it.title, artists[it.id].orEmpty(), it.album, it.isVarious, it.durationMs) }
+    }
 
     @Insert abstract suspend fun insertTracks(rows: List<PlaylistTrack>)
     @Query("DELETE FROM playlist WHERE id = :id") abstract suspend fun delete(id: Long)
@@ -109,6 +117,10 @@ abstract class PlaylistDao {
         if (playlist(place.playlistId) != null && place(place.entry) == null) insertTracks(listOf(place))
     }
 
+    @Query("SELECT t.id, t.documentId, t.title, t.durationMs, al.title AS album, al.isVarious FROM track t JOIN album al ON al.id = t.albumId")
+    protected abstract suspend fun tracksToMatch(): List<TrackToMatch>
+    @Query("SELECT ta.trackId, ar.name FROM track_artist ta JOIN artist ar ON ar.id = ta.artistId ORDER BY ta.trackId, ta.position")
+    protected abstract suspend fun artistsOfTracks(): List<ArtistOfTrack>
     @Insert protected abstract suspend fun insert(playlist: Playlist): Long
     @Query("UPDATE playlist SET name = :name WHERE id = :id") protected abstract suspend fun setName(id: Long, name: String)
     @Query("SELECT id, documentId FROM track WHERE id IN (:ids)") protected abstract suspend fun files(ids: List<Long>): List<TrackFile>
