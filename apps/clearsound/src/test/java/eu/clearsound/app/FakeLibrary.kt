@@ -64,10 +64,12 @@ open class FakeLibrary : LibraryRepository {
     var facts = emptyList<TrackFacts>()
     var recent = emptyList<RecentPlay>()
         set(value) {
+            if (value.isEmpty() && field.isNotEmpty()) timesEmptied++
             field = value
-            hasPlays.value = value.isNotEmpty()
+            firstPlay.value = if (value.isEmpty()) null else timesEmptied
         }
-    override val hasPlays = MutableStateFlow(false)
+    private var timesEmptied = 0L
+    override val firstPlay = MutableStateFlow<Long?>(null)
     override suspend fun trackFacts(before: Long) = facts
     override suspend fun recentPlays(since: Long) = recent
 

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -179,6 +180,18 @@ class LibraryTrackSourceTest {
         assertEquals(false, keepsHistory(broken).first())
         val empty = object : DataStore<Preferences> by broken { override val data = flowOf(emptyPreferences()) }
         assertEquals("never set", true, keepsHistory(empty).first())
+    }
+
+    @Test fun theSwitchComesBackAfterAReadError() = runTest {
+        var reads = 0
+        val once = object : DataStore<Preferences> {
+            override val data = flow {
+                if (reads++ == 0) throw IOException("broken")
+                emit(emptyPreferences())
+            }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = throw IOException("broken")
+        }
+        assertEquals(listOf(false, true), keepsHistory(once).toList())
     }
 
     /** Every installed app may browse the tree. */

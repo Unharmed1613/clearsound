@@ -109,14 +109,14 @@ class HomeViewModel(
             merge(albums, scanning).collect { if (madeOf != null && run?.isActive != true && outdated()) make() }
         }
         viewModelScope.launch {
-            var had = false
-            library.hasPlays.lasting().collect { has ->
-                // Cleared. A new play changes nothing, not even the first one.
-                if (had && !has && madeOf != null) {
+            var last: Long? = null
+            library.firstPlay.lasting().collect { first ->
+                // Cleared, perhaps with a new play right after. A new play alone changes nothing, not even the first one.
+                if (last != null && first != last && madeOf != null) {
                     picks.value = null
                     make()
                 }
-                had = has
+                last = first
             }
         }
     }

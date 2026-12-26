@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -144,19 +145,25 @@ class PlayHistoryTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         val library = RoomLibraryRepository(context, db) { 100 }
         val (a, b) = add("1", "2")
-        assertFalse(library.hasPlays.first())
+        assertNull(library.firstPlay.first())
         library.addPlay(a, "often")
-        assertTrue(library.hasPlays.first())
         library.addPlay(b, null)
+        val oldest = library.firstPlay.first()
+        assertNotNull(oldest)
+        library.addPlay(b, null)
+        assertEquals(oldest, library.firstPlay.first())
         db.dao().removeTracks(listOf(b))
         val rows = db.query("SELECT playedAt, origin FROM play ORDER BY id", null).use { c ->
             buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) }
         }
-        assertEquals(listOf<Pair<Long, String?>>(100L to "often", 100L to null), rows)
+        assertEquals(listOf<Pair<Long, String?>>(100L to "often", 100L to null, 100L to null), rows)
         library.clearPlayHistory()
         assertEquals(0, count("play"))
         assertEquals(0, count("lost_file"))
-        assertFalse(library.hasPlays.first())
+        assertNull(library.firstPlay.first())
+        library.addPlay(a, null)
+        assertNotNull(library.firstPlay.first())
+        assertNotEquals("a number never comes back", oldest, library.firstPlay.first())
     }
 
     @Test fun factsCountOnlyWhatWasBefore() = runTest {
