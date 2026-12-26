@@ -184,4 +184,17 @@
     <string name="favorite_artists">पसंदीदा कलाकार</string>
     <string name="no_favorite_artists">अभी कोई पसंदीदा कलाकार नहीं</string>
     <string name="no_favorite_artists_text">किसी कलाकार के पेज पर दिल पर टैप करें।</string>
+    <string name="import_hint">कोई प्लेलिस्ट फ़ाइल (M3U, CSV या TXT) चुनें, जैसे किसी दूसरे प्लेयर की या किसी स्ट्रीमिंग सेवा से एक्सपोर्ट की गई। clearsound गानों को आपके संगीत फ़ोल्डरों में खोजता है। कुछ भी डाउनलोड नहीं होता।</string>
+    <string name="choose_file">फ़ाइल चुनें</string>
+    <string name="import_found">%2$d में से %1$d गाने मिले</string>
+    <string name="import_missing">आपके संगीत फ़ोल्डरों में नहीं हैं</string>
+    <string name="import_no_folder">पहले अपना संगीत फ़ोल्डर चुनें, फिर प्लेलिस्ट इंपोर्ट करें।</string>
+    <plurals name="imported_several">
+        <item quantity="one">%1$d प्लेलिस्ट इंपोर्ट की गई</item>
+        <item quantity="other">%1$d प्लेलिस्ट इंपोर्ट की गईं</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d प्लेलिस्ट छोड़ी गई: कोई गाना नहीं मिला</item>
+        <item quantity="other">%1$d प्लेलिस्ट छोड़ी गईं: कोई गाना नहीं मिला</item>
+    </plurals>
 </resources>

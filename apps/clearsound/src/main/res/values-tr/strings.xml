@@ -184,4 +184,17 @@
     <string name="favorite_artists">Favori sanatçılar</string>
     <string name="no_favorite_artists">Henüz favori sanatçı yok</string>
     <string name="no_favorite_artists_text">Bir sanatçının sayfasındaki kalbe dokunun.</string>
+    <string name="import_hint">Bir çalma listesi dosyası (M3U, CSV veya TXT) seçin; örneğin başka bir oynatıcıdan ya da bir yayın hizmetinden dışa aktarılmış bir dosya. clearsound parçaları müzik klasörlerinizde arar. Hiçbir şey indirilmez.</string>
+    <string name="choose_file">Dosya seç</string>
+    <string name="import_found">Bulunan parça: %1$d / %2$d</string>
+    <string name="import_missing">Müzik klasörlerinizde yok</string>
+    <string name="import_no_folder">Önce müzik klasörünüzü seçin, sonra çalma listesini içe aktarın.</string>
+    <plurals name="imported_several">
+        <item quantity="one">%1$d çalma listesi içe aktarıldı</item>
+        <item quantity="other">%1$d çalma listesi içe aktarıldı</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d çalma listesi atlandı: hiçbir parça bulunamadı</item>
+        <item quantity="other">%1$d çalma listesi atlandı: hiçbir parça bulunamadı</item>
+    </plurals>
 </resources>

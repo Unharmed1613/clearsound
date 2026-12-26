@@ -184,4 +184,17 @@
     <string name="favorite_artists">Favoriete artiesten</string>
     <string name="no_favorite_artists">Nog geen favoriete artiesten</string>
     <string name="no_favorite_artists_text">Tik op het hart op de pagina van een artiest.</string>
+    <string name="import_hint">Kies een afspeellijstbestand (M3U, CSV of TXT), bijvoorbeeld uit een andere speler of geëxporteerd uit een streamingdienst. clearsound zoekt de nummers in je muziekmappen. Er wordt niets gedownload.</string>
+    <string name="choose_file">Bestand kiezen</string>
+    <string name="import_found">%1$d van %2$d nummers gevonden</string>
+    <string name="import_missing">Niet in je muziekmappen</string>
+    <string name="import_no_folder">Kies eerst je muziekmap en importeer daarna de afspeellijst.</string>
+    <plurals name="imported_several">
+        <item quantity="one">%1$d afspeellijst geïmporteerd</item>
+        <item quantity="other">%1$d afspeellijsten geïmporteerd</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d afspeellijst overgeslagen: geen nummers gevonden</item>
+        <item quantity="other">%1$d afspeellijsten overgeslagen: geen nummers gevonden</item>
+    </plurals>
 </resources>

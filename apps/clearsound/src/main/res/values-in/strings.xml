@@ -176,4 +176,15 @@
     <string name="favorite_artists">Artis favorit</string>
     <string name="no_favorite_artists">Belum ada artis favorit</string>
     <string name="no_favorite_artists_text">Ketuk ikon hati di halaman artis.</string>
+    <string name="import_hint">Pilih file playlist (M3U, CSV, atau TXT), misalnya dari pemutar lain atau hasil ekspor dari layanan streaming. clearsound mencari lagunya di folder musik Anda. Tidak ada yang diunduh.</string>
+    <string name="choose_file">Pilih file</string>
+    <string name="import_found">%1$d dari %2$d lagu ditemukan</string>
+    <string name="import_missing">Tidak ada di folder musik Anda</string>
+    <string name="import_no_folder">Pilih folder musik Anda dulu, lalu impor playlist.</string>
+    <plurals name="imported_several">
+        <item quantity="other">%1$d playlist diimpor</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="other">%1$d playlist dilewati: tidak ada lagu yang ditemukan</item>
+    </plurals>
 </resources>

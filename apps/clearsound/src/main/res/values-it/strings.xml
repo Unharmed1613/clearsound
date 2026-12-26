@@ -192,4 +192,19 @@
     <string name="favorite_artists">Artisti preferiti</string>
     <string name="no_favorite_artists">Ancora nessun artista preferito</string>
     <string name="no_favorite_artists_text">Tocca il cuore nella pagina di un artista.</string>
+    <string name="import_hint">Scegli un file di playlist (M3U, CSV o TXT), ad esempio di un altro lettore o esportato da un servizio di streaming. clearsound cerca i brani nelle tue cartelle musicali. Non viene scaricato nulla.</string>
+    <string name="choose_file">Scegli file</string>
+    <string name="import_found">%1$d di %2$d brani trovati</string>
+    <string name="import_missing">Non presenti nelle tue cartelle musicali</string>
+    <string name="import_no_folder">Scegli prima la tua cartella musicale, poi importa la playlist.</string>
+    <plurals name="imported_several">
+        <item quantity="one">%1$d playlist importata</item>
+        <item quantity="many">%1$d di playlist importate</item>
+        <item quantity="other">%1$d playlist importate</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d playlist tralasciata: nessun brano trovato</item>
+        <item quantity="many">%1$d di playlist tralasciate: nessun brano trovato</item>
+        <item quantity="other">%1$d playlist tralasciate: nessun brano trovato</item>
+    </plurals>
 </resources>

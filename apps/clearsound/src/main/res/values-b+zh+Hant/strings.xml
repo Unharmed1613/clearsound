@@ -176,4 +176,15 @@
     <string name="favorite_artists">收藏的藝人</string>
     <string name="no_favorite_artists">還沒有收藏的藝人</string>
     <string name="no_favorite_artists_text">在藝人頁面點按愛心即可收藏。</string>
+    <string name="import_hint">請選擇播放清單檔案（M3U、CSV 或 TXT），例如來自其他播放器或從串流服務匯出的檔案。clearsound 會在您的音樂資料夾中尋找歌曲，不會下載任何內容。</string>
+    <string name="choose_file">選擇檔案</string>
+    <string name="import_found">找到 %1$d/%2$d 首歌曲</string>
+    <string name="import_missing">不在您的音樂資料夾中</string>
+    <string name="import_no_folder">請先選擇音樂資料夾，然後匯入播放清單。</string>
+    <plurals name="imported_several">
+        <item quantity="other">已匯入 %1$d 個播放清單</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="other">已略過 %1$d 個播放清單：找不到歌曲</item>
+    </plurals>
 </resources>

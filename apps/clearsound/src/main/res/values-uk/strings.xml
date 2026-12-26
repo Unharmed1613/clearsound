@@ -200,4 +200,21 @@
     <string name="favorite_artists">Улюблені виконавці</string>
     <string name="no_favorite_artists">Улюблених виконавців ще немає</string>
     <string name="no_favorite_artists_text">Натисніть на сердечко на сторінці виконавця.</string>
+    <string name="import_hint">Виберіть файл плейлиста (M3U, CSV або TXT), наприклад з іншого програвача або експортований зі стримінгового сервісу. clearsound шукає треки у ваших папках із музикою. Нічого не завантажується.</string>
+    <string name="choose_file">Вибрати файл</string>
+    <string name="import_found">Знайдено треків: %1$d із %2$d</string>
+    <string name="import_missing">Немає у ваших папках із музикою</string>
+    <string name="import_no_folder">Спочатку виберіть папку з музикою, а потім імпортуйте плейлист.</string>
+    <plurals name="imported_several">
+        <item quantity="one">Імпортовано %1$d плейлист</item>
+        <item quantity="few">Імпортовано %1$d плейлисти</item>
+        <item quantity="many">Імпортовано %1$d плейлистів</item>
+        <item quantity="other">Імпортовано %1$d плейлиста</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">Пропущено %1$d плейлист: треків не знайдено</item>
+        <item quantity="few">Пропущено %1$d плейлисти: треків не знайдено</item>
+        <item quantity="many">Пропущено %1$d плейлистів: треків не знайдено</item>
+        <item quantity="other">Пропущено %1$d плейлиста: треків не знайдено</item>
+    </plurals>
 </resources>

@@ -184,4 +184,17 @@
     <string name="favorite_artists">Lieblingsinterpreten</string>
     <string name="no_favorite_artists">Noch keine Lieblingsinterpreten</string>
     <string name="no_favorite_artists_text">Tippe auf der Seite eines Interpreten auf das Herz.</string>
+    <string name="import_hint">Wähle eine Playlist-Datei (M3U, CSV oder TXT), zum Beispiel aus einem anderen Player oder exportiert aus einem Streamingdienst. clearsound sucht die Titel in deinen Musikordnern. Heruntergeladen wird nichts.</string>
+    <string name="choose_file">Datei wählen</string>
+    <string name="import_found">%1$d von %2$d Titeln gefunden</string>
+    <string name="import_missing">Nicht in deinen Musikordnern</string>
+    <string name="import_no_folder">Wähle zuerst deinen Musikordner, dann lies die Playlist ein.</string>
+    <plurals name="imported_several">
+        <item quantity="one">%1$d Playlist eingelesen</item>
+        <item quantity="other">%1$d Playlists eingelesen</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d Playlist ausgelassen: keinen Titel gefunden</item>
+        <item quantity="other">%1$d Playlists ausgelassen: keinen Titel gefunden</item>
+    </plurals>
 </resources>

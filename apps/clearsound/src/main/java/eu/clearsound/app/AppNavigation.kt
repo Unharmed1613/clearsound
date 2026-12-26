@@ -88,9 +88,12 @@ import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
 import eu.clearsound.app.lists.AddToPlaylistSheet
+import eu.clearsound.app.lists.ImportResults
 import eu.clearsound.app.lists.ListsTab
 import eu.clearsound.app.lists.LocalAddToPlaylist
+import eu.clearsound.app.lists.LocalImportFile
 import eu.clearsound.app.lists.PlaylistScreen
+import eu.clearsound.app.lists.importViewModel
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.MiniPlayer
 import eu.clearsound.app.player.PlayerSheet
@@ -151,6 +154,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
     val lifecycle = LocalLifecycleOwner.current
     val resources by rememberUpdatedState(LocalResources.current)
     val showMessage = rememberShowMessage(messages)
+    val imports = importViewModel()
     LaunchedEffect(player) {
         // Nobody needs to hear later what was skipped while the app was away.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -163,6 +167,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
         LocalOpenQueue provides { if (player.state.value.current != null) listOpen = true },
         LocalEditLibrary provides rememberEditLibrary(), LocalViewSettings provides settings,
         LocalAddToPlaylist provides { ids, name -> adding = ids.distinct().toLongArray() to name },
+        LocalImportFile provides imports::import,
     ) {
         val entry by nav.currentBackStackEntryAsState()
         var barHeight by remember { mutableIntStateOf(0) }
@@ -192,6 +197,13 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
         if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
         adding?.let { (ids, name) ->
             AddToPlaylistSheet(remember(ids) { ids.toList() }, name) { adding = null }
+        }
+        ImportResults(imports) { playlist ->
+            // The file may come from another app while anything is open here.
+            playerOpen = false
+            listOpen = false
+            adding = null
+            nav.openPlaylists(playlist)
         }
     }
 }
@@ -274,6 +286,13 @@ private fun NavController.openArtist(id: Long) {
     val entry = currentBackStackEntry
     if (entry?.destination?.route == ARTIST_ROUTE && entry.arguments?.getLong("id") == id) return
     navigate("artist/$id")
+}
+
+/** The page of one playlist, or without [id] the list of all. */
+private fun NavController.openPlaylists(id: Long?) {
+    if (currentTab(currentBackStackEntry) != Tab.LISTS) openTab(Tab.LISTS)
+    // Once more: back to the first page.
+    if (id == null) openTab(Tab.LISTS) else navigate("playlist/$id")
 }
 
 private fun NavController.currentTab(entry: NavBackStackEntry?): Tab =

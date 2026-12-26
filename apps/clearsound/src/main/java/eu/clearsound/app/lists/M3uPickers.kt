@@ -12,8 +12,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,29 +25,16 @@ import eu.clearsound.app.R
 import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.library
-import eu.clearsound.core.library.ImportResult
 import eu.clearsound.core.library.LibraryRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** Reads and writes on when the device is rotated; the results wait here until the screen shows them. */
+/** Writes on when the device is rotated; the results wait here until the screen shows them. */
 private class M3uViewModel(private val library: LibraryRepository) : ViewModel() {
-    val imported = MutableStateFlow<ImportResult.Imported?>(null)
     val exported = MutableStateFlow(false)
 
     /** A string of the app. */
     val problem = MutableStateFlow<Int?>(null)
-
-    fun import(file: Uri) {
-        viewModelScope.launch {
-            when (val result = library.importPlaylist(file)) {
-                is ImportResult.Imported -> imported.value = result
-                is ImportResult.NothingFound ->
-                    problem.value = if (result.total == 0) R.string.import_empty else R.string.import_nothing_found
-                ImportResult.Unreadable -> problem.value = R.string.import_unreadable
-            }
-        }
-    }
 
     fun export(trackIds: List<Long>, target: Uri) {
         viewModelScope.launch {
@@ -60,23 +49,25 @@ private fun m3uViewModel(): M3uViewModel {
     return viewModel { M3uViewModel(library) }
 }
 
-/** Call the result to choose an M3U file. [onImported] gets the id of the new playlist. */
+/** Call the result to explain the import and to choose a playlist file. */
 @Composable
-fun rememberImportPlaylist(onImported: (Long) -> Unit): () -> Unit {
+fun rememberImportPlaylist(): () -> Unit {
     val model = m3uViewModel()
-    val showMessage = LocalMessages.current
-    val resources = LocalContext.current.resources
-    val imported by model.imported.collectAsStateWithLifecycle()
-    LaunchedEffect(imported) {
-        val result = imported?.playlists?.first() ?: return@LaunchedEffect
-        model.imported.value = null
-        showMessage(Message(resources.getString(R.string.imported_message, result.name, result.found, result.found + result.missing.size)))
-        onImported(result.id)
+    val import = LocalImportFile.current
+    var explaining by rememberSaveable { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(OpenDocument()) { file -> if (file != null) import(file) }
+    ProblemDialog(model.problem)
+    if (explaining) {
+        ImportHint(
+            onChoose = {
+                explaining = false
+                // All files: which type an M3U file has differs between Android versions, a filter would hide some.
+                model.pick { picker.launch(arrayOf("*/*")) }
+            },
+            onClose = { explaining = false },
+        )
     }
-    val picker = rememberLauncherForActivityResult(OpenDocument()) { file -> if (file != null) model.import(file) }
-    ProblemDialog(model)
-    // All files: which type an M3U file has differs between Android versions, a filter would hide some.
-    return { model.pick { picker.launch(arrayOf("*/*")) } }
+    return { explaining = true }
 }
 
 /** Call the result to choose where the tracks are saved as an M3U file. */
@@ -97,7 +88,7 @@ fun rememberExport(name: String, trackIds: List<Long>): () -> Unit {
     val picker = rememberLauncherForActivityResult(CreateDocument(type)) { target ->
         if (target != null) model.export(trackIds, target)
     }
-    ProblemDialog(model)
+    ProblemDialog(model.problem)
     return { model.pick { picker.launch(m3uFileName(name)) } }
 }
 
@@ -110,11 +101,12 @@ private fun M3uViewModel.pick(launch: () -> Unit) = try {
 /** Without the characters that some file systems refuse. */
 private fun m3uFileName(name: String) = name.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_") + ".m3u8"
 
+/** Shows a string of the app until it is closed. */
 @Composable
-private fun ProblemDialog(model: M3uViewModel) {
-    val problem by model.problem.collectAsStateWithLifecycle()
-    val close = { model.problem.value = null }
-    problem?.let {
+fun ProblemDialog(problem: MutableStateFlow<Int?>) {
+    val text by problem.collectAsStateWithLifecycle()
+    val close = { problem.value = null }
+    text?.let {
         AlertDialog(
             onDismissRequest = close,
             text = { Text(stringResource(it)) },

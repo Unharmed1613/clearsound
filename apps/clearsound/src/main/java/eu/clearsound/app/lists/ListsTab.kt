@@ -49,7 +49,7 @@ fun ListsTab(onFavorites: () -> Unit, onFavoriteArtists: () -> Unit, onPlaylist:
     val edit = LocalEditLibrary.current
     val state by libraryState("playlists") { playlists }
     val playlists = state?.value ?: return
-    val importPlaylist = rememberImportPlaylist(onPlaylist)
+    val importPlaylist = rememberImportPlaylist()
     var naming by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
         item(key = "favorites") { SymbolRow(stringResource(R.string.tab_favorites), Icons.Rounded.Favorite, onFavorites) }

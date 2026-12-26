@@ -200,4 +200,21 @@
     <string name="favorite_artists">Priljubljeni izvajalci</string>
     <string name="no_favorite_artists">Ni še priljubljenih izvajalcev</string>
     <string name="no_favorite_artists_text">Dotaknite se srca na strani izvajalca.</string>
+    <string name="import_hint">Izberite datoteko s seznamom predvajanja (M3U, CSV ali TXT), na primer iz drugega predvajalnika ali izvoženo iz pretočne storitve. clearsound poišče skladbe v vaših glasbenih mapah. Nič se ne prenese.</string>
+    <string name="choose_file">Izberi datoteko</string>
+    <string name="import_found">Najdene skladbe: %1$d od %2$d</string>
+    <string name="import_missing">Ni v vaših glasbenih mapah</string>
+    <string name="import_no_folder">Najprej izberite mapo z glasbo, nato uvozite seznam predvajanja.</string>
+    <plurals name="imported_several">
+        <item quantity="one">Uvožen je %1$d seznam predvajanja</item>
+        <item quantity="two">Uvožena sta %1$d seznama predvajanja</item>
+        <item quantity="few">Uvoženi so %1$d seznami predvajanja</item>
+        <item quantity="other">Uvoženih je %1$d seznamov predvajanja</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">Izpuščen je %1$d seznam predvajanja: ni najdenih skladb</item>
+        <item quantity="two">Izpuščena sta %1$d seznama predvajanja: ni najdenih skladb</item>
+        <item quantity="few">Izpuščeni so %1$d seznami predvajanja: ni najdenih skladb</item>
+        <item quantity="other">Izpuščenih je %1$d seznamov predvajanja: ni najdenih skladb</item>
+    </plurals>
 </resources>

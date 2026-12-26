@@ -6,6 +6,7 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
@@ -421,6 +422,23 @@ class ListsUiTest {
     private fun import() {
         press("Add playlist")
         tap("Import playlist")
+        tap("Choose file")
+    }
+
+    private val dido = MissingTrack("Dido", "Hunter")
+    private val intro = MissingTrack("", "Intro")
+
+    @Test fun importExplainsItselfFirst() {
+        openLists()
+        press("Add playlist")
+        tap("Import playlist")
+        rule.onNodeWithText("Nothing is downloaded.", substring = true).assertIsDisplayed()
+        assertEquals(emptyList<Any?>(), asked)
+        tap("Cancel")
+        rule.onNodeWithText("Choose file").assertDoesNotExist()
+        assertEquals(emptyList<Any?>(), asked)
+        import()
+        assertEquals(1, asked.size)
     }
 
     private fun export() {
@@ -428,16 +446,55 @@ class ListsUiTest {
         tap("Export")
     }
 
-    @Test fun importOpensTheNewPlaylist() {
-        library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 38, listOf(MissingTrack("Dido", "Hunter"), MissingTrack("", "Intro")))), 0)
+    @Test fun completeImportOpensThePlaylist() {
+        library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 40, emptyList())), 0)
         openLists()
         import()
         assertEquals(listOf<Any?>(listOf("*/*")), asked)
         assertEquals(listOf("import $file"), library.edits)
-        shows("Sommer: 38 of 40 tracks found")
+        shows("Sommer: 40 of 40 tracks found")
+        rule.onNodeWithText("Not in your music folders").assertDoesNotExist()
         shows("4 tracks")
         press("Back")
         shows("Autofahrt")
+    }
+
+    @Test fun missingTracksAreListed() {
+        library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 38, listOf(dido, intro))), 0)
+        openLists()
+        import()
+        listOf("38 of 40 tracks found", "Not in your music folders", "Dido – Hunter", "Intro").forEach(::shows)
+        tap("OK")
+        rule.onNodeWithText("Intro").assertDoesNotExist()
+        shows("4 tracks")
+        button("Back").assertIsDisplayed()
+    }
+
+    @Test fun severalPlaylistsStayInTheList() {
+        library.imported = ImportResult.Imported(
+            listOf(ImportedPlaylist(3, "Sommer", 9, listOf(dido)), ImportedPlaylist(1, "Autofahrt", 2, emptyList()), ImportedPlaylist(4, "Herbst", 1, listOf(intro))), 2,
+        )
+        openLists()
+        import()
+        listOf("2 playlists left out: none of their tracks found", "9 of 10 tracks found", "Dido – Hunter", "Herbst", "1 of 2 tracks found", "Intro").forEach(::shows)
+        rule.onNodeWithText("2 of 2 tracks found").assertDoesNotExist()
+        tap("OK")
+        shows("3 playlists imported")
+        shows("Autofahrt")
+        button("Back").assertDoesNotExist()
+    }
+
+    @Test fun theSheetSurvivesRotation() {
+        library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 38, listOf(dido))), 0)
+        openLists()
+        import()
+        rule.activityRule.scenario.recreate()
+        rule.activity.runOnUiThread { rule.activity.setContent { ClearTheme { AppNavigation(player, settings) } } }
+        rule.waitForIdle()
+        shows("Dido – Hunter")
+        assertEquals(listOf("import $file"), library.edits)
+        tap("OK")
+        rule.onNodeWithText("Dido – Hunter").assertDoesNotExist()
     }
 
     @Test fun importProblemsAreExplained() {

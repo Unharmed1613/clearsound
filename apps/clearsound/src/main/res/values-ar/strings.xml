@@ -217,4 +217,25 @@
     <string name="favorite_artists">الفنانون المفضلون</string>
     <string name="no_favorite_artists">لا يوجد فنانون مفضلون بعد</string>
     <string name="no_favorite_artists_text">اضغط على القلب في صفحة أحد الفنانين.</string>
+    <string name="import_hint">اختر ملف قائمة تشغيل (M3U أو CSV أو TXT)، مثلًا من مشغّل آخر أو مُصدَّرًا من خدمة بث. يبحث clearsound عن الأغاني في مجلدات الموسيقى لديك. لا يُنزَّل أي شيء.</string>
+    <string name="choose_file">اختيار ملف</string>
+    <string name="import_found">عُثر على %1$d من أصل %2$d من الأغاني</string>
+    <string name="import_missing">غير موجودة في مجلدات الموسيقى لديك</string>
+    <string name="import_no_folder">اختر مجلد الموسيقى أولًا، ثم استورد قائمة التشغيل.</string>
+    <plurals name="imported_several">
+        <item quantity="zero">لم تُستورد أي قائمة تشغيل (%1$d)</item>
+        <item quantity="one">تم استيراد قائمة تشغيل واحدة</item>
+        <item quantity="two">تم استيراد قائمتي تشغيل</item>
+        <item quantity="few">تم استيراد %1$d قوائم تشغيل</item>
+        <item quantity="many">تم استيراد %1$d قائمة تشغيل</item>
+        <item quantity="other">تم استيراد %1$d قائمة تشغيل</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="zero">لم تُتخطَّ أي قائمة تشغيل (%1$d)</item>
+        <item quantity="one">تم تخطي قائمة تشغيل واحدة: لم يُعثر على أي أغنية</item>
+        <item quantity="two">تم تخطي قائمتي تشغيل: لم يُعثر على أي أغنية</item>
+        <item quantity="few">تم تخطي %1$d قوائم تشغيل: لم يُعثر على أي أغنية</item>
+        <item quantity="many">تم تخطي %1$d قائمة تشغيل: لم يُعثر على أي أغنية</item>
+        <item quantity="other">تم تخطي %1$d قائمة تشغيل: لم يُعثر على أي أغنية</item>
+    </plurals>
 </resources>
