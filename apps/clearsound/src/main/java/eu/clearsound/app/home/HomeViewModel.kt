@@ -1,0 +1,212 @@
+package eu.clearsound.app.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import eu.clearsound.app.player.ListOrigin
+import eu.clearsound.app.player.encode
+import eu.clearsound.core.library.AlbumRow
+import eu.clearsound.core.library.ArtistRow
+import eu.clearsound.core.library.LibraryRepository
+import eu.clearsound.core.library.PlaylistRow
+import eu.clearsound.core.library.RecentPlay
+import eu.clearsound.core.player.PlayRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+
+private const val STALE_AFTER = 30 * 60_000L
+private const val RECENT_SPAN = 90 * DAY_MS
+private const val RESUME_SPAN = 30 * DAY_MS
+private const val ARTIST_SPAN = 28 * DAY_MS
+private const val ROW_MIN = 3
+private const val ROW_MAX = 12
+private const val RESUME_MAX = 6
+
+sealed interface HomeTile {
+    data class OfAlbum(val row: AlbumRow) : HomeTile
+    data class OfPlaylist(val row: PlaylistRow) : HomeTile
+    data class OfArtist(val row: ArtistRow) : HomeTile
+}
+
+/** A tap on it plays [request]. */
+data class Resume(val tile: HomeTile, val nextTitle: String, val request: PlayRequest)
+
+/** Empty rows are not shown. */
+data class Home(
+    val resume: List<Resume> = emptyList(), val recent: List<HomeTile> = emptyList(), val mix: List<Long> = emptyList(),
+    val artists: List<ArtistRow> = emptyList(), val longAgo: List<AlbumRow> = emptyList(), val newest: List<AlbumRow> = emptyList(),
+    val neverHeard: List<AlbumRow> = emptyList(), val playlists: List<PlaylistRow> = emptyList(),
+)
+
+/**
+ * The suggestions of the start page. What is in them is worked out when the app is opened and then
+ * held still; names and covers follow the library, and what is gone leaves at once.
+ */
+class HomeViewModel(
+    private val library: LibraryRepository,
+    private val now: () -> Long,
+    private val zone: () -> ZoneId,
+    private val work: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    private val albums = library.albums.catch { }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+    private val picks = MutableStateFlow<Picks?>(null)
+
+    /** Null while the first one is being made. */
+    val home: StateFlow<Home?> = combine(picks, library.artists, albums, library.playlists) { picks, artists, albums, playlists ->
+        picks?.let { Shelf(artists, albums, playlists).show(it) }
+    }.flowOn(work).catch { }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private var run: Job? = null
+
+    /** When the last run began, and the albums it began with. */
+    private var madeAt: Long? = null
+    private var madeOf: Set<Pair<Long, Long>>? = null
+
+    init {
+        // A scan that brought or took music makes them anew.
+        viewModelScope.launch {
+            albums.map { it.contents() }.flowOn(work).distinctUntilChanged().collect { if (madeOf != null && it != madeOf) make() }
+        }
+    }
+
+    /** The app was opened. */
+    fun onOpen() {
+        val last = madeAt
+        // A clock that was set back counts as a long time, too.
+        if (last == null || now() - last !in 0 until STALE_AFTER || day(now()) != day(last)) make()
+    }
+
+    private fun day(time: Long) = Instant.ofEpochMilli(time).atZone(zone()).toLocalDate()
+
+    private fun make() {
+        run?.cancel()
+        val time = now()
+        madeAt = time
+        run = viewModelScope.launch {
+            try {
+                val found = albums.first()
+                madeOf = found.contents()
+                picks.value = withContext(work) { pick(time, found) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The last result stays, and the next opening tries again.
+                madeAt = null
+            }
+        }
+    }
+
+    private suspend fun pick(time: Long, albums: List<AlbumRow>): Picks {
+        val today = day(time)
+        val midnight = today.atStartOfDay(zone()).toInstant().toEpochMilli()
+        val shelf = Shelf(library.artists.first(), albums, library.playlists.first())
+        val facts = library.trackFacts(midnight)
+        // A play ahead of now, from a clock that was wrong, counts as one of now.
+        val plays = library.recentPlays(time - RECENT_SPAN).map { if (it.playedAt > time) it.copy(playedAt = time) else it }
+            .filter { it.playedAt >= time - RECENT_SPAN }
+        val albumOf = facts.associate { it.id to it.albumId }
+        // The facts end at midnight; what was heard since is no longer unheard or long ago either.
+        val heardToday = plays.filter { it.playedAt >= midnight }.mapNotNullTo(HashSet()) { albumOf[it.trackId] }
+        val rested = facts.filter { it.albumId !in heardToday }
+        val newest = albums.sortedByDescending { it.newestTrack }.take(ROW_MAX).map { it.id }
+        val day = today.toEpochDay()
+        return Picks(
+            resume = resume(shelf, plays, since = time - RESUME_SPAN),
+            recent = recentRefs(plays).filter { shelf.tile(it) != null }.take(ROW_MAX),
+            mix = dailyMix(facts, day, midnight).map { it to albumOf.getValue(it) },
+            artists = topArtists(plays, since = time - ARTIST_SPAN),
+            longAgo = longAgo(rested, midnight),
+            newest = newest,
+            neverHeard = neverHeard(rested, newest.toSet(), day),
+        )
+    }
+
+    /** Albums and playlists are loaded one after the other until there are enough. */
+    private suspend fun resume(shelf: Shelf, plays: List<RecentPlay>, since: Long): List<ResumePick> {
+        val found = mutableListOf<ResumePick>()
+        for (ref in recentRefs(plays.filter { it.playedAt >= since })) {
+            if (found.size == RESUME_MAX) break
+            if (shelf.tile(ref) == null) continue
+            val tracks = when (ref) {
+                is HomeRef.Album -> library.album(ref.id).first()?.tracks
+                is HomeRef.Playlist -> library.playlist(ref.id).first()?.entries?.map { it.track }
+                is HomeRef.Artist -> null
+            } ?: continue
+            val ids = tracks.map { it.id }
+            val next = continueAt(ids, lastRun(plays, ref)) ?: continue
+            found += ResumePick(ref, ids, next, tracks[next].title)
+        }
+        return found
+    }
+
+    private fun List<AlbumRow>.contents() = mapTo(HashSet()) { it.id to it.newestTrack }
+
+    /** What one run chose. */
+    private class Picks(
+        val resume: List<ResumePick>, val recent: List<HomeRef>,
+        /** Each title with its album. */
+        val mix: List<Pair<Long, Long>>,
+        val artists: List<Long>, val longAgo: List<Long>, val newest: List<Long>, val neverHeard: List<Long>,
+    )
+
+    private class ResumePick(val ref: HomeRef, val ids: List<Long>, val index: Int, val nextTitle: String)
+
+    /** What is in the library now. */
+    private class Shelf(artists: List<ArtistRow>, albums: List<AlbumRow>, private val playlists: List<PlaylistRow>) {
+        private val artistsById = artists.associateBy { it.id }
+        private val albumsById = albums.associateBy { it.id }
+        private val playlistsById = playlists.associateBy { it.id }
+
+        fun tile(ref: HomeRef): HomeTile? = when (ref) {
+            is HomeRef.Album -> albumsById[ref.id]?.let { HomeTile.OfAlbum(it) }
+            is HomeRef.Playlist -> playlistsById[ref.id]?.let { HomeTile.OfPlaylist(it) }
+            is HomeRef.Artist -> artistsById[ref.id]?.let { HomeTile.OfArtist(it) }
+        }
+
+        fun show(picks: Picks): Home {
+            val recent = picks.recent.mapNotNull { tile(it) }.row()
+            val mix = picks.mix.filter { it.second in albumsById }.map { it.first }
+            return Home(
+                resume = picks.resume.mapNotNull { resume(it) },
+                recent = recent,
+                mix = mix.takeIf { it.size >= MIX_MIN }.orEmpty(),
+                artists = picks.artists.mapNotNull { artistsById[it] }.row(),
+                longAgo = albums(picks.longAgo),
+                newest = albums(picks.newest),
+                neverHeard = albums(picks.neverHeard),
+                playlists = if (recent.isEmpty()) playlists.row() else emptyList(),
+            )
+        }
+
+        private fun albums(ids: List<Long>) = ids.mapNotNull { albumsById[it] }.row()
+
+        /** The origin names the list as it is called now. */
+        private fun resume(pick: ResumePick): Resume? {
+            val tile = tile(pick.ref) ?: return null
+            val origin = when (tile) {
+                is HomeTile.OfAlbum -> ListOrigin.Album(tile.row.title, tile.row.id)
+                is HomeTile.OfPlaylist -> ListOrigin.Playlist(tile.row.name, tile.row.id)
+                is HomeTile.OfArtist -> return null
+            }
+            return Resume(tile, pick.nextTitle, PlayRequest(pick.ids, pick.index, origin = origin.encode()))
+        }
+
+        private fun <T> List<T>.row() = takeIf { it.size >= ROW_MIN }.orEmpty()
+    }
+}

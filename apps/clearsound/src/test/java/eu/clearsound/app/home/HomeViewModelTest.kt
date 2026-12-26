@@ -1,0 +1,277 @@
+package eu.clearsound.app.home
+
+import eu.clearsound.app.FakeLibrary
+import eu.clearsound.core.library.AlbumDetail
+import eu.clearsound.core.library.AlbumRow
+import eu.clearsound.core.library.ArtistRow
+import eu.clearsound.core.library.CoverRef
+import eu.clearsound.core.library.PlaylistDetail
+import eu.clearsound.core.library.PlaylistEntry
+import eu.clearsound.core.library.PlaylistRow
+import eu.clearsound.core.library.RecentPlay
+import eu.clearsound.core.library.TrackFacts
+import eu.clearsound.core.player.PlayRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+private const val MINUTE = 60_000L
+private const val HOUR = 3_600_000L
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+    private class Music : FakeLibrary() {
+        override val albums = MutableStateFlow(emptyList<AlbumRow>())
+        override val artists = MutableStateFlow(emptyList<ArtistRow>())
+        var details = emptyMap<Long, AlbumDetail>()
+        override fun album(id: Long) = flowOf(details[id])
+
+        /** What [trackFacts] was asked last. */
+        var before = 0L
+        var broken = false
+        var hangs = false
+        override suspend fun trackFacts(before: Long): List<TrackFacts> {
+            if (hangs) awaitCancellation()
+            check(!broken) { "database" }
+            this.before = before
+            return super.trackFacts(before)
+        }
+    }
+
+    private val dispatcher = StandardTestDispatcher()
+    private val library = Music()
+    private var now = Instant.parse("2027-01-15T12:00:00Z").toEpochMilli()
+    private var zone: ZoneId = ZoneOffset.UTC
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(block: suspend TestScope.(HomeViewModel) -> Unit) = runTest(dispatcher) {
+        val model = HomeViewModel(library, { now }, { zone }, dispatcher)
+        backgroundScope.launch { model.home.collect {} }
+        block(model)
+    }
+
+    private fun TestScope.open(model: HomeViewModel): Home {
+        model.onOpen()
+        advanceUntilIdle()
+        return model.home.value!!
+    }
+
+    private fun album(id: Long) = AlbumRow(id, "Album $id", null, false, null, CoverRef(id, 0), newestTrack = id * 100)
+
+    /** Albums 1 to [count] with one title each, never heard. The higher the id, the newer. */
+    private fun albums(count: Int) {
+        library.albums.value = (1L..count).map { album(it) }
+        library.facts = (1L..count).map { fact(it * 100, it) }
+    }
+
+    private fun fact(id: Long, album: Long, plays: Int = 0, daysAgo: Int? = null, favorite: Boolean = false) =
+        TrackFacts(id, album, null, plays, daysAgo?.let { now - it * DAY_MS }, favorite)
+
+    private fun play(track: Long, at: Long, album: Long) = RecentPlay(track, null, at, "album#$album/X")
+
+    private fun playlists(count: Int) {
+        library.lists.value = (1L..count).map { PlaylistDetail(PlaylistRow(it, "List $it", 0, emptyList()), emptyList(), 0) }
+    }
+
+    private fun HomeTile.albumId() = (this as HomeTile.OfAlbum).row.id
+
+    @Test fun nothingIsThereBeforeTheAppWasOpened() = test { model ->
+        albums(5)
+        advanceUntilIdle()
+        assertNull(model.home.value)
+    }
+
+    @Test fun aNewLibraryShowsNewestNeverHeardAndPlaylists() = test { model ->
+        albums(20)
+        playlists(3)
+        val home = open(model)
+        assertEquals((20L downTo 9).toList(), home.newest.map { it.id })
+        assertEquals((1L..8).toSet(), home.neverHeard.map { it.id }.toSet())
+        assertEquals(listOf(1L, 2, 3), home.playlists.map { it.id })
+        assertEquals(Home(newest = home.newest, neverHeard = home.neverHeard, playlists = home.playlists), home)
+    }
+
+    @Test fun resumePlaysTheNextTitle() = test { model ->
+        val debut = album(1).copy(title = "Debut")
+        library.albums.value = listOf(debut)
+        library.details = mapOf(1L to AlbumDetail(debut, (1L..3).map { library.track(it) }))
+        library.recent = listOf(play(1, now - HOUR, 1))
+        val entry = Resume(HomeTile.OfAlbum(debut), "Track 2", PlayRequest(listOf(1, 2, 3), 1, origin = "album#1/Debut"))
+        assertEquals(listOf(entry), open(model).resume)
+    }
+
+    @Test fun resumeGoesOnInAPlaylistUnderItsPresentName() = test { model ->
+        val row = PlaylistRow(3, "Summer", 3, emptyList())
+        val entries = (1L..3).map { PlaylistEntry(it, library.track(it)) }
+        library.lists.value = listOf(PlaylistDetail(row, entries, 0))
+        library.recent = listOf(RecentPlay(2, null, now - HOUR, "playlist#3/Old"))
+        val entry = Resume(HomeTile.OfPlaylist(row), "Track 3", PlayRequest(listOf(1, 2, 3), 2, origin = "playlist#3/Summer"))
+        assertEquals(listOf(entry), open(model).resume)
+    }
+
+    @Test fun resumeStopsAtSixAndForgetsAfterAMonth() = test { model ->
+        albums(8)
+        library.details = (1L..8).associateWith { id -> AlbumDetail(album(id), listOf(id * 100, id * 100 + 1).map { library.track(it) }) }
+        library.recent = (1L..8).map { play(it * 100, now - it * HOUR, it) }
+        assertEquals((1L..6).toList(), open(model).resume.map { it.tile.albumId() })
+        library.recent = listOf(play(100, now - 29 * DAY_MS, 1), play(200, now - 31 * DAY_MS, 2))
+        now += 31 * MINUTE
+        assertEquals(listOf(1L), open(model).resume.map { it.tile.albumId() })
+    }
+
+    @Test fun recentShowsTwelveFromNinetyDaysThatAreStillThere() = test { model ->
+        albums(20)
+        // Album 99 is gone and does not take a place.
+        library.recent = listOf(play(1, now - HOUR, 99)) + (1L..14).map { play(it * 100, now - it * DAY_MS, it) } +
+            play(1500, now - 91 * DAY_MS, 15)
+        assertEquals((1L..12).toList(), open(model).recent.map { it.albumId() })
+    }
+
+    @Test fun yourArtistsAreThoseOfTheLastFourWeeks() = test { model ->
+        library.artists.value = (1L..4).map { ArtistRow(it, "Artist $it", 1, 0) }
+        library.recent = listOf(1L, 2, 3, 3).mapIndexed { i, artist -> RecentPlay(i.toLong(), artist, now - HOUR - i, null) } +
+            RecentPlay(9, 4, now - 29 * DAY_MS, null)
+        assertEquals(listOf(3L, 1, 2), open(model).artists.map { it.id })
+    }
+
+    @Test fun rowsWithTwoEntriesAreEmpty() = test { model ->
+        albums(2)
+        playlists(2)
+        library.artists.value = (1L..2).map { ArtistRow(it, "Artist $it", 1, 0) }
+        library.recent = (1L..2).map { RecentPlay(it, it, now - HOUR, null) }
+        assertEquals(Home(), open(model))
+    }
+
+    @Test fun playlistsGiveWayToRecent() = test { model ->
+        albums(3)
+        playlists(3)
+        library.recent = (1L..3).map { play(it * 100, now - it * HOUR, it) }
+        val home = open(model)
+        assertEquals(3, home.recent.size)
+        assertEquals(emptyList<PlaylistRow>(), home.playlists)
+    }
+
+    @Test fun suggestionsStayWhileOneLooks() = test { model ->
+        albums(3)
+        val first = open(model)
+        library.recent = (1L..3).map { play(it * 100, now, it) }
+        advanceUntilIdle()
+        assertEquals(first, model.home.value)
+        now += 29 * MINUTE
+        assertEquals(first, open(model))
+        now += 2 * MINUTE
+        assertEquals(3, open(model).recent.size)
+    }
+
+    @Test fun aScanThatChangedTheAlbumsMakesThemAgain() = test { model ->
+        albums(3)
+        open(model)
+        albums(4)
+        advanceUntilIdle()
+        assertEquals(listOf(4L, 3, 2, 1), model.home.value!!.newest.map { it.id })
+    }
+
+    @Test fun aRemovedAlbumLeavesAtOnce() = test { model ->
+        albums(20)
+        // Album 4 is in every row but "never heard", album 1 in that one.
+        val old = (4L..7).flatMap { album -> (1L..6).map { fact(album * 100 + it, album, plays = 1, daysAgo = 70, favorite = it == 1L) } }
+        val liked = ((9L..14).map { it * 100 to it } + (901L to 9L)).map { (id, album) -> fact(id, album, plays = 1, daysAgo = 20, favorite = true) }
+        library.facts = library.facts.filter { it.albumId !in 4L..7 && it.albumId !in 9L..14 } + liked + old
+        library.details = mapOf(4L to AlbumDetail(album(4), listOf(400L, 401).map { library.track(it) }))
+        library.recent = (4L..7).map { play(it * 100, now - it * DAY_MS, it) }
+        val before = open(model)
+        assertEquals(listOf(4L), before.resume.map { it.tile.albumId() })
+        assertEquals(4, before.recent.size)
+        assertEquals(11, before.mix.size)
+        assertEquals(4, before.longAgo.size)
+        // Nothing new can be worked out, so only what is there already can change.
+        library.hangs = true
+        library.albums.value = library.albums.value.filter { it.id != 4L && it.id != 20L && it.id != 1L }
+        advanceUntilIdle()
+        val after = model.home.value!!
+        assertEquals(emptyList<Resume>(), after.resume)
+        assertEquals(listOf(5L, 6, 7), after.recent.map { it.albumId() })
+        assertEquals(before.mix - 401L, after.mix)
+        assertEquals(before.longAgo.filter { it.id != 4L }, after.longAgo)
+        assertEquals(before.newest.filter { it.id != 20L }, after.newest)
+        assertEquals(before.neverHeard.filter { it.id != 1L }, after.neverHeard)
+        library.albums.value = library.albums.value.filter { it.id != 5L }
+        advanceUntilIdle()
+        // Nine titles are no mix, two albums no row.
+        assertEquals(emptyList<Long>(), model.home.value!!.mix)
+        assertEquals(emptyList<HomeTile>(), model.home.value!!.recent)
+    }
+
+    @Test fun neverHeardLeavesOutWhatWasHeardToday() = test { model ->
+        albums(20)
+        library.recent = listOf(play(300, now - HOUR, 3))
+        assertEquals((1L..8).toSet() - 3, open(model).neverHeard.map { it.id }.toSet())
+    }
+
+    @Test fun notHeardInAWhileLeavesOutWhatWasHeardToday() = test { model ->
+        albums(4)
+        library.facts = (1L..4).map { fact(it * 100, it, plays = 6, daysAgo = 70) }
+        library.recent = listOf(play(200, now - HOUR, 2))
+        assertEquals(listOf(1L, 3, 4), open(model).longAgo.map { it.id })
+    }
+
+    @Test fun aNewDayBringsANewMix() = test { model ->
+        now = Instant.parse("2027-01-15T23:55:00Z").toEpochMilli()
+        albums(20)
+        library.facts = (1L..60).map { fact(it, 1 + it % 20, plays = 1, favorite = true) }
+        val first = open(model).mix
+        assertEquals(30, first.size)
+        now += 10 * MINUTE
+        assertNotEquals(first, open(model).mix)
+    }
+
+    @Test fun midnightIsTheOneOfTheZoneAlsoWhenTheClockChanges() = test { model ->
+        zone = ZoneId.of("Europe/Berlin")
+        // The day the clocks go forward: noon is eleven hours after midnight.
+        now = Instant.parse("2027-03-28T10:00:00Z").toEpochMilli()
+        albums(3)
+        open(model)
+        assertEquals(Instant.parse("2027-03-27T23:00:00Z").toEpochMilli(), library.before)
+    }
+
+    @Test fun aPlayFromTomorrowDoesNotLast() = test { model ->
+        albums(4)
+        library.recent = listOf(play(100, now + DAY_MS, 1), play(200, now - HOUR, 2), play(300, now - 2 * HOUR, 3))
+        assertEquals(listOf(1L, 2, 3), open(model).recent.map { it.albumId() })
+        now += 2 * DAY_MS
+        library.recent = listOf(play(400, now, 4)) + library.recent
+        assertEquals(listOf(4L, 1, 2, 3), open(model).recent.map { it.albumId() })
+    }
+
+    @Test fun anErrorKeepsWhatWasThere() = test { model ->
+        albums(3)
+        val first = open(model)
+        library.broken = true
+        now += 31 * MINUTE
+        assertEquals(first, open(model))
+        // The next opening tries again, without waiting.
+        library.broken = false
+        library.recent = (1L..3).map { play(it * 100, now, it) }
+        assertEquals(3, open(model).recent.size)
+    }
+}
