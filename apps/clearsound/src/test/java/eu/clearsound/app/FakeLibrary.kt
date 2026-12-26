@@ -56,12 +56,18 @@ open class FakeLibrary : LibraryRepository {
     override suspend fun clearPlayHistory() {
         historyCleared++
         plays.clear()
+        recent = emptyList()
         recentlyPlayed.value = emptyList()
         oftenPlayed.value = emptyList()
     }
 
     var facts = emptyList<TrackFacts>()
     var recent = emptyList<RecentPlay>()
+        set(value) {
+            field = value
+            hasPlays.value = value.isNotEmpty()
+        }
+    override val hasPlays = MutableStateFlow(false)
     override suspend fun trackFacts(before: Long) = facts
     override suspend fun recentPlays(since: Long) = recent
 

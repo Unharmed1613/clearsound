@@ -119,6 +119,7 @@ abstract class QueryDao {
            JOIN track t ON t.documentId = p.documentId WHERE p.playedAt >= :since ORDER BY p.playedAt DESC, p.id DESC LIMIT :limit""",
     )
     abstract suspend fun recentPlays(since: Long, limit: Int): List<RecentPlay>
+    @Query("SELECT EXISTS(SELECT 1 FROM play)") abstract suspend fun hasPlays(): Boolean
 
     @Query("SELECT ta.trackId, ta.artistId, a.name FROM track_artist ta JOIN artist a ON a.id = ta.artistId WHERE ta.trackId IN (:trackIds) ORDER BY ta.position")
     abstract suspend fun artistNames(trackIds: List<Long>): List<TrackArtistName>

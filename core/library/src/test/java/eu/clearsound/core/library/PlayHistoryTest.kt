@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -143,7 +144,9 @@ class PlayHistoryTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         val library = RoomLibraryRepository(context, db) { 100 }
         val (a, b) = add("1", "2")
+        assertFalse(library.hasPlays.first())
         library.addPlay(a, "often")
+        assertTrue(library.hasPlays.first())
         library.addPlay(b, null)
         db.dao().removeTracks(listOf(b))
         val rows = db.query("SELECT playedAt, origin FROM play ORDER BY id", null).use { c ->
@@ -153,6 +156,7 @@ class PlayHistoryTest {
         library.clearPlayHistory()
         assertEquals(0, count("play"))
         assertEquals(0, count("lost_file"))
+        assertFalse(library.hasPlays.first())
     }
 
     @Test fun factsCountOnlyWhatWasBefore() = runTest {

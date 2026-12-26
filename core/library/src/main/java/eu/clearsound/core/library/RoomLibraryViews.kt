@@ -71,6 +71,8 @@ internal class RoomLibraryViews(
 
     override suspend fun recentPlays(since: Long): List<RecentPlay> = dao.recentPlays(since, MAX_RECENT_PLAYS)
 
+    override val hasPlays: Flow<Boolean> = live("play") { dao.hasPlays() }
+
     override val favoriteArtists: Flow<List<ArtistRow>> = live(*ARTIST_TABLES, "favorite_artist") { dao.favoriteArtists().toArtistRows() }
 
     override val playlists: Flow<List<PlaylistRow>> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) { playlistRows() }

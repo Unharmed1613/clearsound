@@ -73,6 +73,10 @@ class HomeViewModelTest {
             this.before = before
             return super.trackFacts(before)
         }
+
+        /** How long a run still takes after it has read the plays. */
+        var slownessAfterPlays = 0L
+        override suspend fun recentPlays(since: Long): List<RecentPlay> = super.recentPlays(since).also { delay(slownessAfterPlays) }
     }
 
     /** The database fails when its lists are asked for while it is [down], and once for everybody who listens at [failNow]. */
@@ -216,6 +220,109 @@ class HomeViewModelTest {
         assertEquals(first, open(model))
         now += 2 * MINUTE
         assertEquals(3, open(model).recent.size)
+    }
+
+    /** Every row that comes from plays is there: three albums with a next title, three artists, a mix and old favorites. */
+    private fun heardMusic() {
+        albums(20)
+        library.artists.value = (1L..3).map { ArtistRow(it, "Artist $it", 1, 0) }
+        library.details = (1L..3).associateWith { id -> AlbumDetail(album(id), listOf(id * 100, id * 100 + 1).map { library.track(it) }) }
+        library.facts = (1L..20).flatMap { album -> (0L..5).map { fact(album * 100 + it, album, plays = 6, daysAgo = 70) } }
+        library.recent = (1L..3).map { RecentPlay(it * 100, it, now - it * HOUR, "album#$it/X") }
+    }
+
+    private fun assertHistoryShown(home: Home) {
+        assertEquals(listOf(3, 3, 3), listOf(home.resume.size, home.recent.size, home.artists.size))
+        assertTrue(home.mix.isNotEmpty() && home.longAgo.isNotEmpty())
+    }
+
+    /** Clearing takes the plays out of the facts, too. */
+    private suspend fun clearHistory() {
+        library.facts = library.facts.map { it.copy(plays = 0, lastPlayedAt = null) }
+        library.clearPlayHistory()
+    }
+
+    private fun assertNoHistory(home: Home) =
+        assertEquals(Home(newest = home.newest, neverHeard = home.neverHeard), home)
+
+    @Test fun clearingTheHistoryEmptiesItsRowsAtOnce() = test { model ->
+        heardMusic()
+        val before = open(model)
+        assertHistoryShown(before)
+        clearHistory()
+        advanceUntilIdle()
+        assertNoHistory(model.home.value!!)
+        assertEquals(before.newest, model.home.value!!.newest)
+        assertEquals(8, model.home.value!!.neverHeard.size)
+    }
+
+    @Test fun clearingAlsoCountsDuringAScan() = test { model ->
+        heardMusic()
+        library.albums.value = (1L..30).map { album(it) }
+        library.facts = library.facts.filter { it.albumId <= 3 } + (4L..30).map { fact(it * 100, it) }
+        val full = open(model)
+        assertEquals(12 to 12, full.newest.size to full.neverHeard.size)
+        scanning(true)
+        advanceUntilIdle()
+        clearHistory()
+        advanceUntilIdle()
+        assertNoHistory(model.home.value!!)
+    }
+
+    @Test fun aRunWithTheOldPlaysDoesNotBringThemBack() = test { model ->
+        heardMusic()
+        library.slownessAfterPlays = 1_000
+        model.onOpen()
+        advanceTimeBy(500)
+        clearHistory()
+        advanceUntilIdle()
+        assertNoHistory(model.home.value!!)
+        assertEquals(2, library.runs)
+    }
+
+    /** If they cannot be made again, nothing is better than what was cleared. */
+    @Test fun clearedRowsAreGoneEvenIfTheNextRunFails() = test { model ->
+        heardMusic()
+        open(model)
+        library.hangs = true
+        clearHistory()
+        advanceUntilIdle()
+        assertNull(model.home.value)
+    }
+
+    /** The history is cleared on another page, so nobody collects the start page then. */
+    @Test fun comingBackAfterClearingDoesNotShowTheOldRowsFirst() = runTest(dispatcher) {
+        val model = HomeViewModel(library, { now }, { zone }, dispatcher)
+        val store = ViewModelStore().apply { put("home", model) }
+        heardMusic()
+        val page = launch { model.home.collect {} }
+        assertHistoryShown(open(model))
+        page.cancel()
+        advanceTimeBy(HOUR)
+        assertHistoryShown(model.home.value!!)
+        clearHistory()
+        advanceUntilIdle()
+        assertNull(model.home.value)
+        val again = launch { model.home.collect {} }
+        advanceUntilIdle()
+        assertNoHistory(model.home.value!!)
+        again.cancel()
+        store.clear()
+    }
+
+    @Test fun theFirstPlayAfterClearingChangesNothing() = test { model ->
+        heardMusic()
+        open(model)
+        clearHistory()
+        advanceUntilIdle()
+        val cleared = model.home.value
+        val runs = library.runs
+        library.recent = listOf(play(100, now, 1))
+        advanceUntilIdle()
+        library.recent = listOf(play(200, now, 2)) + library.recent
+        advanceUntilIdle()
+        assertEquals(cleared, model.home.value)
+        assertEquals(runs, library.runs)
     }
 
     @Test fun aScanThatChangedTheAlbumsMakesThemAgain() = test { model ->

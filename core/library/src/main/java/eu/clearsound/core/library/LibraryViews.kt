@@ -145,6 +145,9 @@ interface LibraryViews {
     /** The plays from [since] on, the latest first, at most 5,000. */
     suspend fun recentPlays(since: Long): List<RecentPlay>
 
+    /** False while the play history is empty, also right after it was cleared. */
+    val hasPlays: Flow<Boolean>
+
     /** Artists with a heart, the latest first. Only those with music in the library. */
     val favoriteArtists: Flow<List<ArtistRow>>
 

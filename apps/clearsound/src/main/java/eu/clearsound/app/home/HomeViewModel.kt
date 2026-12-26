@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingCommand
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -68,7 +69,7 @@ data class Home(
 
 /**
  * The suggestions of the start page. What is in them is worked out when the app is opened and then
- * held still; names and covers follow the library, and what is gone leaves at once.
+ * held still; names and covers follow the library, and what is gone leaves at once, also a cleared history.
  */
 class HomeViewModel(
     private val library: LibraryRepository,
@@ -83,10 +84,17 @@ class HomeViewModel(
     private val scanning = library.scan.lasting().map { it.running }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private val picks = MutableStateFlow<Picks?>(null)
 
-    /** Null while the first one is being made. */
+    /** As long as somebody looks. Without picks, not even the last result stays for the next look. */
+    private val whileShown = SharingStarted { count ->
+        combine(SharingStarted.WhileSubscribed(5_000).command(count), picks) { command, picks ->
+            if (command == SharingCommand.STOP && picks == null) SharingCommand.STOP_AND_RESET_REPLAY_CACHE else command
+        }
+    }
+
+    /** Null while the first one is being made, or the first one after the history was cleared. */
     val home: StateFlow<Home?> = combine(picks, artists, albums, playlists) { picks, artists, albums, playlists ->
         picks?.let { Shelf(artists, albums.rows, playlists).show(it) }
-    }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(work).stateIn(viewModelScope, whileShown, null)
 
     private var run: Job? = null
 
@@ -99,6 +107,17 @@ class HomeViewModel(
         // a long scan writes again and again and would otherwise never let one finish.
         viewModelScope.launch {
             merge(albums, scanning).collect { if (madeOf != null && run?.isActive != true && outdated()) make() }
+        }
+        viewModelScope.launch {
+            var had = false
+            library.hasPlays.lasting().collect { has ->
+                // Cleared. A new play changes nothing, not even the first one.
+                if (had && !has && madeOf != null) {
+                    picks.value = null
+                    make()
+                }
+                had = has
+            }
         }
     }
 
