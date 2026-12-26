@@ -9,6 +9,7 @@
     <string name="empty_folder">لا توجد موسيقى في هذا المجلد</string>
     <string name="scan_listing">جارٍ فحص المجلدات…</string>
     <string name="scan_progress">تمت قراءة %1$d من %2$d</string>
+    <string name="tab_library">المكتبة</string>
     <string name="tab_artists">الفنانون</string>
     <string name="tab_albums">الألبومات</string>
     <string name="tab_folders">المجلدات</string>
@@ -243,6 +244,13 @@
     <string name="recently_played">المشغَّلة مؤخرًا</string>
     <string name="often_played">المشغَّلة كثيرًا</string>
     <string name="home_mix">مزيجك</string>
+    <string name="home_resume">متابعة الاستماع</string>
+    <string name="home_resume_next">التالي: \u2068%1$s\u2069</string>
+    <string name="home_mix_play">تشغيل مزيجك</string>
+    <string name="home_artists">فنانوك</string>
+    <string name="home_long_ago">لم تستمع إليها منذ مدة</string>
+    <string name="home_newest">الجديد في المكتبة</string>
+    <string name="home_never">لم تستمع إليها من قبل</string>
     <string name="no_history">لا يوجد شيء هنا بعد</string>
     <string name="no_recent_text">تُحتسب الأغنية مسموعة بعد تشغيل نصفها أو 4 دقائق.</string>
     <string name="no_often_text">تظهر هنا الأغاني التي استمعت إليها مرتين على الأقل.</string>

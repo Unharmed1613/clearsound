@@ -8,6 +8,7 @@
     <string name="empty_folder">Geen muziek in deze map</string>
     <string name="scan_listing">Mappen worden doorzocht…</string>
     <string name="scan_progress">%1$d van %2$d gelezen</string>
+    <string name="tab_library">Bibliotheek</string>
     <string name="tab_artists">Artiesten</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Mappen</string>
@@ -202,6 +203,13 @@
     <string name="recently_played">Onlangs afgespeeld</string>
     <string name="often_played">Vaak afgespeeld</string>
     <string name="home_mix">Jouw mix</string>
+    <string name="home_resume">Verder luisteren</string>
+    <string name="home_resume_next">Hierna: %1$s</string>
+    <string name="home_mix_play">Jouw mix afspelen</string>
+    <string name="home_artists">Jouw artiesten</string>
+    <string name="home_long_ago">Lang niet beluisterd</string>
+    <string name="home_newest">Nieuw in de bibliotheek</string>
+    <string name="home_never">Nog nooit beluisterd</string>
     <string name="no_history">Hier staat nog niets</string>
     <string name="no_recent_text">Een nummer telt als beluisterd na de helft of na 4 minuten.</string>
     <string name="no_often_text">Nummers die je minstens twee keer hebt beluisterd, verschijnen hier.</string>

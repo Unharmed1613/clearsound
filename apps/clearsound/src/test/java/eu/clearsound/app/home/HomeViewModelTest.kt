@@ -212,6 +212,10 @@ class HomeViewModelTest {
         assertEquals(emptyList<Resume>(), after.resume)
         assertEquals(listOf(5L, 6, 7), after.recent.map { it.albumId() })
         assertEquals(before.mix - 401L, after.mix)
+        // Up to four different ones, in the order of the mix.
+        fun covers(home: Home) = home.mix.map { it / 100 }.distinct().take(4).map { CoverRef(it, 0) }
+        assertEquals(covers(before), before.mixCovers)
+        assertEquals(covers(after), after.mixCovers)
         assertEquals(before.longAgo.filter { it.id != 4L }, after.longAgo)
         assertEquals(before.newest.filter { it.id != 20L }, after.newest)
         assertEquals(before.neverHeard.filter { it.id != 1L }, after.neverHeard)
@@ -219,6 +223,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
         // Nine titles are no mix, two albums no row.
         assertEquals(emptyList<Long>(), model.home.value!!.mix)
+        assertEquals(emptyList<CoverRef>(), model.home.value!!.mixCovers)
         assertEquals(emptyList<HomeTile>(), model.home.value!!.recent)
     }
 

@@ -8,6 +8,7 @@
     <string name="empty_folder">Nessuna musica in questa cartella</string>
     <string name="scan_listing">Ricerca nelle cartelle…</string>
     <string name="scan_progress">%1$d di %2$d letti</string>
+    <string name="tab_library">Libreria</string>
     <string name="tab_artists">Artisti</string>
     <string name="tab_albums">Album</string>
     <string name="tab_folders">Cartelle</string>
@@ -212,6 +213,13 @@
     <string name="recently_played">Ascoltati di recente</string>
     <string name="often_played">Ascoltati spesso</string>
     <string name="home_mix">Il tuo mix</string>
+    <string name="home_resume">Continua ad ascoltare</string>
+    <string name="home_resume_next">A seguire: %1$s</string>
+    <string name="home_mix_play">Riproduci il tuo mix</string>
+    <string name="home_artists">I tuoi artisti</string>
+    <string name="home_long_ago">Non ascoltati da tempo</string>
+    <string name="home_newest">Novità nella libreria</string>
+    <string name="home_never">Mai ascoltati</string>
     <string name="no_history">Ancora niente qui</string>
     <string name="no_recent_text">Un brano conta come ascoltato dopo averne sentito metà o 4 minuti.</string>
     <string name="no_often_text">Qui compaiono i brani che hai ascoltato almeno due volte.</string>

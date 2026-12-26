@@ -8,6 +8,7 @@
     <string name="empty_folder">Tidak ada musik di folder ini</string>
     <string name="scan_listing">Memeriksa folder…</string>
     <string name="scan_progress">%1$d dari %2$d dibaca</string>
+    <string name="tab_library">Koleksi</string>
     <string name="tab_artists">Artis</string>
     <string name="tab_albums">Album</string>
     <string name="tab_folders">Folder</string>
@@ -192,6 +193,13 @@
     <string name="recently_played">Baru diputar</string>
     <string name="often_played">Sering diputar</string>
     <string name="home_mix">Mix Anda</string>
+    <string name="home_resume">Lanjutkan mendengarkan</string>
+    <string name="home_resume_next">Berikutnya: %1$s</string>
+    <string name="home_mix_play">Putar mix Anda</string>
+    <string name="home_artists">Artis Anda</string>
+    <string name="home_long_ago">Sudah lama tidak didengar</string>
+    <string name="home_newest">Baru di koleksi</string>
+    <string name="home_never">Belum pernah didengar</string>
     <string name="no_history">Belum ada apa-apa di sini</string>
     <string name="no_recent_text">Lagu dihitung sudah didengar setelah separuhnya atau 4 menit.</string>
     <string name="no_often_text">Lagu yang sudah Anda dengar minimal dua kali muncul di sini.</string>

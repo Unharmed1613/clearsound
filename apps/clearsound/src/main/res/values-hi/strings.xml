@@ -8,6 +8,7 @@
     <string name="empty_folder">इस फ़ोल्डर में कोई संगीत नहीं है</string>
     <string name="scan_listing">फ़ोल्डर देखे जा रहे हैं…</string>
     <string name="scan_progress">%2$d में से %1$d पढ़े गए</string>
+    <string name="tab_library">लाइब्रेरी</string>
     <string name="tab_artists">कलाकार</string>
     <string name="tab_albums">एल्बम</string>
     <string name="tab_folders">फ़ोल्डर</string>
@@ -202,6 +203,13 @@
     <string name="recently_played">हाल ही में सुने गए</string>
     <string name="often_played">अक्सर सुने गए</string>
     <string name="home_mix">आपका मिक्स</string>
+    <string name="home_resume">सुनना जारी रखें</string>
+    <string name="home_resume_next">इसके बाद: %1$s</string>
+    <string name="home_mix_play">आपका मिक्स चलाएँ</string>
+    <string name="home_artists">आपके कलाकार</string>
+    <string name="home_long_ago">काफ़ी समय से नहीं सुने गए</string>
+    <string name="home_newest">लाइब्रेरी में नए</string>
+    <string name="home_never">कभी नहीं सुने गए</string>
     <string name="no_history">यहाँ अभी कुछ नहीं है</string>
     <string name="no_recent_text">आधा या 4 मिनट चलने के बाद गाना सुना हुआ माना जाता है।</string>
     <string name="no_often_text">कम से कम दो बार सुने गए गाने यहाँ दिखते हैं।</string>

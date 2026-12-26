@@ -6,6 +6,7 @@ import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.encode
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistRow
+import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.library.RecentPlay
@@ -37,6 +38,7 @@ private const val ARTIST_SPAN = 28 * DAY_MS
 private const val ROW_MIN = 3
 private const val ROW_MAX = 12
 private const val RESUME_MAX = 6
+private const val MIX_COVERS = 4
 
 sealed interface HomeTile {
     data class OfAlbum(val row: AlbumRow) : HomeTile
@@ -52,6 +54,8 @@ data class Home(
     val resume: List<Resume> = emptyList(), val recent: List<HomeTile> = emptyList(), val mix: List<Long> = emptyList(),
     val artists: List<ArtistRow> = emptyList(), val longAgo: List<AlbumRow> = emptyList(), val newest: List<AlbumRow> = emptyList(),
     val neverHeard: List<AlbumRow> = emptyList(), val playlists: List<PlaylistRow> = emptyList(),
+    /** Of the first albums in [mix], for its picture. */
+    val mixCovers: List<CoverRef> = emptyList(),
 )
 
 /**
@@ -181,16 +185,17 @@ class HomeViewModel(
 
         fun show(picks: Picks): Home {
             val recent = picks.recent.mapNotNull { tile(it) }.row()
-            val mix = picks.mix.filter { it.second in albumsById }.map { it.first }
+            val mix = picks.mix.filter { it.second in albumsById }.takeIf { it.size >= MIX_MIN }.orEmpty()
             return Home(
                 resume = picks.resume.mapNotNull { resume(it) },
                 recent = recent,
-                mix = mix.takeIf { it.size >= MIX_MIN }.orEmpty(),
+                mix = mix.map { it.first },
                 artists = picks.artists.mapNotNull { artistsById[it] }.row(),
                 longAgo = albums(picks.longAgo),
                 newest = albums(picks.newest),
                 neverHeard = albums(picks.neverHeard),
                 playlists = if (recent.isEmpty()) playlists.row() else emptyList(),
+                mixCovers = mix.map { it.second }.distinct().take(MIX_COVERS).map { albumsById.getValue(it).cover },
             )
         }
 

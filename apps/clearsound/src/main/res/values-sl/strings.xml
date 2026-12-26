@@ -8,6 +8,7 @@
     <string name="empty_folder">V tej mapi ni glasbe</string>
     <string name="scan_listing">Pregledovanje map …</string>
     <string name="scan_progress">Prebrano: %1$d od %2$d</string>
+    <string name="tab_library">Knjižnica</string>
     <string name="tab_artists">Izvajalci</string>
     <string name="tab_albums">Albumi</string>
     <string name="tab_folders">Mape</string>
@@ -222,6 +223,13 @@
     <string name="recently_played">Nedavno predvajane</string>
     <string name="often_played">Pogosto predvajane</string>
     <string name="home_mix">Vaš miks</string>
+    <string name="home_resume">Nadaljuj poslušanje</string>
+    <string name="home_resume_next">Naslednje: %1$s</string>
+    <string name="home_mix_play">Predvajaj svoj miks</string>
+    <string name="home_artists">Vaši izvajalci</string>
+    <string name="home_long_ago">Dolgo neposlušani</string>
+    <string name="home_newest">Novo v knjižnici</string>
+    <string name="home_never">Še nikoli poslušani</string>
     <string name="no_history">Tu še ni ničesar</string>
     <string name="no_recent_text">Skladba šteje kot poslušana po polovici ali po 4 minutah.</string>
     <string name="no_often_text">Tu se prikažejo skladbe, ki ste jih poslušali vsaj dvakrat.</string>

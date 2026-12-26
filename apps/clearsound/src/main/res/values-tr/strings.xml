@@ -8,6 +8,7 @@
     <string name="empty_folder">Bu klasörde müzik yok</string>
     <string name="scan_listing">Klasörler taranıyor…</string>
     <string name="scan_progress">Okunan: %1$d / %2$d</string>
+    <string name="tab_library">Kitaplık</string>
     <string name="tab_artists">Sanatçılar</string>
     <string name="tab_albums">Albümler</string>
     <string name="tab_folders">Klasörler</string>
@@ -202,6 +203,13 @@
     <string name="recently_played">Son dinlenenler</string>
     <string name="often_played">Sık dinlenenler</string>
     <string name="home_mix">Karışımınız</string>
+    <string name="home_resume">Dinlemeye devam et</string>
+    <string name="home_resume_next">Sıradaki: %1$s</string>
+    <string name="home_mix_play">Karışımınızı çal</string>
+    <string name="home_artists">Sanatçılarınız</string>
+    <string name="home_long_ago">Uzun süredir dinlenmeyenler</string>
+    <string name="home_newest">Kitaplıkta yeni</string>
+    <string name="home_never">Hiç dinlenmeyenler</string>
     <string name="no_history">Burada henüz bir şey yok</string>
     <string name="no_recent_text">Bir parça, yarısı veya 4 dakikası çalınınca dinlenmiş sayılır.</string>
     <string name="no_often_text">En az iki kez dinlediğiniz parçalar burada görünür.</string>

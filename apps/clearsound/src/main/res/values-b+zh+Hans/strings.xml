@@ -8,6 +8,7 @@
     <string name="empty_folder">此文件夹中没有音乐</string>
     <string name="scan_listing">正在查找文件夹…</string>
     <string name="scan_progress">已读取 %1$d/%2$d</string>
+    <string name="tab_library">音乐库</string>
     <string name="tab_artists">艺人</string>
     <string name="tab_albums">专辑</string>
     <string name="tab_folders">文件夹</string>
@@ -192,6 +193,13 @@
     <string name="recently_played">最近播放</string>
     <string name="often_played">经常播放</string>
     <string name="home_mix">您的混合歌单</string>
+    <string name="home_resume">继续收听</string>
+    <string name="home_resume_next">接下来：%1$s</string>
+    <string name="home_mix_play">播放您的混合歌单</string>
+    <string name="home_artists">您的艺人</string>
+    <string name="home_long_ago">很久没听</string>
+    <string name="home_newest">音乐库新增</string>
+    <string name="home_never">从未听过</string>
     <string name="no_history">这里还没有内容</string>
     <string name="no_recent_text">歌曲播放过半或满 4 分钟即算听过。</string>
     <string name="no_often_text">至少听过两次的歌曲会显示在这里。</string>

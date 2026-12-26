@@ -8,6 +8,7 @@
     <string name="empty_folder">Aucune musique dans ce dossier</string>
     <string name="scan_listing">Parcours des dossiers…</string>
     <string name="scan_progress">%1$d sur %2$d lus</string>
+    <string name="tab_library">Bibliothèque</string>
     <string name="tab_artists">Artistes</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Dossiers</string>
@@ -212,6 +213,13 @@
     <string name="recently_played">Écoutés récemment</string>
     <string name="often_played">Souvent écoutés</string>
     <string name="home_mix">Votre mix</string>
+    <string name="home_resume">Reprendre l’écoute</string>
+    <string name="home_resume_next">À suivre\u00A0: %1$s</string>
+    <string name="home_mix_play">Lire votre mix</string>
+    <string name="home_artists">Vos artistes</string>
+    <string name="home_long_ago">Pas écoutés depuis longtemps</string>
+    <string name="home_newest">Nouveautés de la bibliothèque</string>
+    <string name="home_never">Jamais écoutés</string>
     <string name="no_history">Rien ici pour l’instant</string>
     <string name="no_recent_text">Un titre compte comme écouté après la lecture de sa moitié ou de 4 minutes.</string>
     <string name="no_often_text">Les titres que vous avez écoutés au moins deux fois apparaissent ici.</string>

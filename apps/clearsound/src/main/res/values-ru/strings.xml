@@ -8,6 +8,7 @@
     <string name="empty_folder">В этой папке нет музыки</string>
     <string name="scan_listing">Просмотр папок…</string>
     <string name="scan_progress">Прочитано %1$d из %2$d</string>
+    <string name="tab_library">Медиатека</string>
     <string name="tab_artists">Исполнители</string>
     <string name="tab_albums">Альбомы</string>
     <string name="tab_folders">Папки</string>
@@ -222,6 +223,13 @@
     <string name="recently_played">Недавно прослушанные</string>
     <string name="often_played">Часто прослушиваемые</string>
     <string name="home_mix">Ваш микс</string>
+    <string name="home_resume">Продолжить прослушивание</string>
+    <string name="home_resume_next">Далее: %1$s</string>
+    <string name="home_mix_play">Слушать ваш микс</string>
+    <string name="home_artists">Ваши исполнители</string>
+    <string name="home_long_ago">Давно не звучали</string>
+    <string name="home_newest">Новое в медиатеке</string>
+    <string name="home_never">Ещё не прослушанные</string>
     <string name="no_history">Здесь пока пусто</string>
     <string name="no_recent_text">Трек считается прослушанным после воспроизведения половины или 4 минут.</string>
     <string name="no_often_text">Здесь появляются треки, прослушанные не менее двух раз.</string>

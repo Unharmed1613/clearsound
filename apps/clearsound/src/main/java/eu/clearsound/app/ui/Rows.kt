@@ -291,12 +291,14 @@ fun ScanLine(scan: ScanProgress, modifier: Modifier = Modifier) {
     }
 }
 
-/** A calm message in the middle of an otherwise empty screen. */
+/** A calm message in the middle of an otherwise empty screen. [scrolls] is false within a page that scrolls itself. */
 @Composable
-fun EmptyState(title: String, text: String? = null, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+fun EmptyState(
+    title: String, text: String? = null, modifier: Modifier = Modifier, scrolls: Boolean = true, action: @Composable () -> Unit = {},
+) {
     val c = LocalClearColors.current
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        modifier.fillMaxSize().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -1,0 +1,215 @@
+package eu.clearsound.app.home
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
+import androidx.compose.material.icons.outlined.Album
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import eu.clearsound.app.NoMusic
+import eu.clearsound.app.R
+import eu.clearsound.app.albums.AlbumTile
+import eu.clearsound.app.artists.ArtistTile
+import eu.clearsound.app.lists.trackSummary
+import eu.clearsound.app.player.ListOrigin
+import eu.clearsound.app.player.LocalPlayer
+import eu.clearsound.app.player.encode
+import eu.clearsound.app.ui.Cover
+import eu.clearsound.app.ui.CoverTile
+import eu.clearsound.app.ui.PlaylistCover
+import eu.clearsound.app.ui.SectionTitle
+import eu.clearsound.app.ui.displayTitle
+import eu.clearsound.core.design.LocalClearColors
+import eu.clearsound.core.library.CoverRef
+import eu.clearsound.core.library.PlaylistRow
+import eu.clearsound.core.player.PlayRequest
+
+private val TILE = Modifier.width(132.dp)
+private val ARTIST_TILE = Modifier.width(108.dp)
+
+/** Where the start page leads to. */
+class HomeLinks(
+    val search: () -> Unit, val artists: () -> Unit, val albums: () -> Unit, val folders: () -> Unit, val lists: () -> Unit,
+    val album: (Long) -> Unit, val artist: (Long) -> Unit, val playlist: (Long) -> Unit,
+)
+
+/** Search and buttons are there at once, the suggestions follow when [home] is known. [noMusic]: the library is empty. */
+@Composable
+fun HomeContent(home: Home?, links: HomeLinks, noMusic: Boolean = false) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
+        item(key = "search") { SearchButton(links.search) }
+        item(key = "buttons") {
+            ButtonPairs {
+                ViewButton(stringResource(R.string.tab_artists), Icons.Outlined.Person, links.artists)
+                ViewButton(stringResource(R.string.tab_albums), Icons.Outlined.Album, links.albums)
+                ViewButton(stringResource(R.string.tab_folders), Icons.Outlined.Folder, links.folders)
+                ViewButton(stringResource(R.string.tab_lists), Icons.AutoMirrored.Outlined.QueueMusic, links.lists)
+            }
+        }
+        if (noMusic) item(key = "noMusic") { NoMusic(scrolls = false) }
+        if (home == null) return@LazyColumn
+        row(R.string.home_resume, home.resume, { it.tile.key() }) { ResumeTile(it) }
+        row(R.string.recently_played, home.recent, { it.key() }) { tile ->
+            when (tile) {
+                is HomeTile.OfAlbum -> AlbumTile(tile.row, TILE) { links.album(tile.row.id) }
+                is HomeTile.OfPlaylist -> PlaylistTile(tile.row, links.playlist)
+                is HomeTile.OfArtist -> ArtistTile(tile.row, ARTIST_TILE) { links.artist(tile.row.id) }
+            }
+        }
+        if (home.mix.isNotEmpty()) {
+            item(key = R.string.home_mix) {
+                SectionTitle(stringResource(R.string.home_mix))
+                MixTile(home.mix, home.mixCovers)
+            }
+        }
+        row(R.string.home_artists, home.artists, { it.id }) { ArtistTile(it, ARTIST_TILE) { links.artist(it.id) } }
+        row(R.string.home_long_ago, home.longAgo, { it.id }) { AlbumTile(it, TILE) { links.album(it.id) } }
+        row(R.string.home_newest, home.newest, { it.id }) { AlbumTile(it, TILE) { links.album(it.id) } }
+        row(R.string.home_never, home.neverHeard, { it.id }) { AlbumTile(it, TILE) { links.album(it.id) } }
+        row(R.string.playlists, home.playlists, { it.id }) { PlaylistTile(it, links.playlist) }
+    }
+}
+
+private fun HomeTile.key() = when (this) {
+    is HomeTile.OfAlbum -> "a${row.id}"
+    is HomeTile.OfPlaylist -> "p${row.id}"
+    is HomeTile.OfArtist -> "r${row.id}"
+}
+
+/** A title and tiles that scroll sideways. Without [entries] there is neither. */
+private fun <T> LazyListScope.row(title: Int, entries: List<T>, key: (T) -> Any, tile: @Composable (T) -> Unit) {
+    if (entries.isEmpty()) return
+    item(key = title) {
+        SectionTitle(stringResource(title))
+        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(entries, key = key) { tile(it) }
+        }
+    }
+}
+
+/** Looks like a search field and opens the real one. */
+@Composable
+private fun SearchButton(onClick: () -> Unit) {
+    val c = LocalClearColors.current
+    Row(
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.tint)
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, contentDescription = null, tint = c.mark)
+        Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = c.body)
+    }
+}
+
+@Composable
+private fun ViewButton(text: String, icon: ImageVector, onClick: () -> Unit) {
+    val c = LocalClearColors.current
+    OutlinedButton(
+        onClick, Modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.heading), border = BorderStroke(1.dp, c.mark),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Icon(icon, contentDescription = null, Modifier.padding(end = 8.dp).size(20.dp), tint = c.mark)
+        Text(text)
+    }
+}
+
+/** Two buttons side by side, all equally wide. If one name does not fit, as with a large font, each gets its own line. */
+@Composable
+private fun ButtonPairs(buttons: @Composable () -> Unit) =
+    Layout(buttons, Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) { measurables, constraints ->
+        val gap = 8.dp.roundToPx()
+        val half = (constraints.maxWidth - gap) / 2
+        val columns = if (measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }) 2 else 1
+        val width = if (columns == 2) half else constraints.maxWidth
+        val lines = measurables.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }.chunked(columns)
+        val heights = lines.map { line -> line.maxOf { it.height } }
+        layout(constraints.maxWidth, heights.sum() + gap * (lines.size - 1)) {
+            var y = 0
+            lines.forEachIndexed { i, line ->
+                line.forEachIndexed { column, button -> button.placeRelative(column * (width + gap), y) }
+                y += heights[i] + gap
+            }
+        }
+    }
+
+/** Plays on at once instead of opening the page. */
+@Composable
+private fun ResumeTile(resume: Resume) {
+    val player = LocalPlayer.current
+    val title = when (val tile = resume.tile) {
+        is HomeTile.OfAlbum -> tile.row.displayTitle()
+        is HomeTile.OfPlaylist -> tile.row.name
+        is HomeTile.OfArtist -> return
+    }
+    CoverTile(
+        title, stringResource(R.string.home_resume_next, resume.nextTitle), { player.play(resume.request) }, TILE,
+        subtitleLines = 2, onClickLabel = stringResource(R.string.play),
+    ) {
+        if (resume.tile is HomeTile.OfAlbum) Cover(resume.tile.row.cover, it)
+        if (resume.tile is HomeTile.OfPlaylist) PlaylistCover(resume.tile.row.covers, it)
+    }
+}
+
+@Composable
+private fun PlaylistTile(list: PlaylistRow, onPlaylist: (Long) -> Unit) =
+    CoverTile(list.name, list.trackSummary(), { onPlaylist(list.id) }, TILE) { PlaylistCover(list.covers, it) }
+
+/** The whole tile is the button; the symbol only shows what it does. */
+@Composable
+private fun MixTile(mix: List<Long>, covers: List<CoverRef>) {
+    val c = LocalClearColors.current
+    val player = LocalPlayer.current
+    Row(
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.raised)
+            .clickable(role = Role.Button) { player.play(PlayRequest(mix, 0, origin = ListOrigin.Mix.encode())) }.padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlaylistCover(covers, Modifier.size(96.dp))
+        Text(
+            pluralStringResource(R.plurals.tracks_count, mix.size, mix.size), Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge, color = c.heading,
+        )
+        Box(Modifier.size(48.dp).background(c.action, CircleShape), Alignment.Center) {
+            Icon(Icons.Rounded.PlayArrow, stringResource(R.string.home_mix_play), tint = c.onAction)
+        }
+    }
+}

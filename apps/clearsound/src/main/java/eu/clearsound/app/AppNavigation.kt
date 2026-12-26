@@ -411,7 +411,7 @@ private fun FirstStart() {
 
 /** There are music folders, but nothing in them. Silent while a scan may still find something. */
 @Composable
-fun NoMusic() {
+fun NoMusic(scrolls: Boolean = true) {
     val scan by libraryState("scan") { scan }
-    if (scan?.value?.running == false) EmptyState(stringResource(R.string.no_music), stringResource(R.string.no_music_text))
+    if (scan?.value?.running == false) EmptyState(stringResource(R.string.no_music), stringResource(R.string.no_music_text), scrolls = scrolls)
 }

@@ -8,6 +8,7 @@
     <string name="empty_folder">Nenhuma música nesta pasta</string>
     <string name="scan_listing">Verificando pastas…</string>
     <string name="scan_progress">%1$d de %2$d lidos</string>
+    <string name="tab_library">Biblioteca</string>
     <string name="tab_artists">Artistas</string>
     <string name="tab_albums">Álbuns</string>
     <string name="tab_folders">Pastas</string>
@@ -212,6 +213,13 @@
     <string name="recently_played">Tocadas recentemente</string>
     <string name="often_played">Tocadas com frequência</string>
     <string name="home_mix">Seu mix</string>
+    <string name="home_resume">Continuar ouvindo</string>
+    <string name="home_resume_next">A seguir: %1$s</string>
+    <string name="home_mix_play">Reproduzir seu mix</string>
+    <string name="home_artists">Seus artistas</string>
+    <string name="home_long_ago">Não ouvidos há algum tempo</string>
+    <string name="home_newest">Novidades na biblioteca</string>
+    <string name="home_never">Nunca ouvidos</string>
     <string name="no_history">Nada aqui ainda</string>
     <string name="no_recent_text">Uma faixa conta como ouvida após tocar metade ou 4 minutos.</string>
     <string name="no_often_text">Aqui aparecem as faixas que você ouviu pelo menos duas vezes.</string>
