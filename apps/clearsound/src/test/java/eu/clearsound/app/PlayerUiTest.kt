@@ -312,6 +312,102 @@ class PlayerUiTest {
         rule.onNodeWithTag("player").assertIsDisplayed()
     }
 
+    // Winding by holding previous and next
+
+    /** Puts a finger on the button and leaves it there for [ms] after the winding has begun. The clock stands still afterwards. */
+    private fun hold(label: String, ms: Long) {
+        rule.mainClock.autoAdvance = false
+        var longPress = 0L
+        button(label).performTouchInput {
+            longPress = viewConfiguration.longPressTimeoutMillis
+            down(center)
+        }
+        rule.mainClock.advanceTimeBy(longPress + ms)
+    }
+
+    private fun letGo(label: String) {
+        button(label).performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(100)
+    }
+
+    private fun shownTime() =
+        button("Position in the track").fetchSemanticsNode().config[SemanticsProperties.StateDescription].substringBefore(" of")
+
+    @Test fun holdingNextWinds() {
+        player.nowPlaying(2, durationMs = 240_000, positionMs = 60_000)
+        openPlayer()
+        hold("Next track", 2_000)
+        assertEquals("the sound jumps only on release", emptyList<Long>(), player.seeks)
+        letGo("Next track")
+        assertEquals(80_000.0, player.seeks.single().toDouble(), 1_500.0)
+        assertEquals(emptyList<String>(), player.skips)
+    }
+
+    @Test fun holdingPreviousWindsBack() {
+        player.nowPlaying(2, durationMs = 240_000, positionMs = 60_000)
+        openPlayer()
+        hold("Previous track", 2_000)
+        letGo("Previous track")
+        assertEquals(40_000.0, player.seeks.single().toDouble(), 1_500.0)
+        assertEquals(emptyList<String>(), player.skips)
+    }
+
+    @Test fun aTapStillSkips() {
+        player.nowPlaying(2)
+        openPlayer()
+        button("Next track").performClick()
+        button("Previous track").performClick()
+        assertEquals(listOf("next", "previous"), player.skips)
+        assertEquals(emptyList<Long>(), player.seeks)
+    }
+
+    @Test fun windingShowsTheTimeAndTheBarStays() {
+        player.nowPlaying(2, durationMs = 240_000, positionMs = 60_000)
+        openPlayer()
+        assertEquals("1:00", shownTime())
+        hold("Next track", 2_000)
+        val promised = shownTime()
+        assertTrue(promised, promised in listOf("1:18", "1:19", "1:20", "1:21"))
+        letGo("Next track")
+        // The player still reports from the old place.
+        assertEquals(promised, shownTime())
+        assertEquals(formatTime(player.seeks.single()), promised)
+        rule.mainClock.advanceTimeBy(1_500)
+        assertEquals("1:00", shownTime())
+    }
+
+    @Test fun theLastTitleCanBeWoundButNotSkipped() {
+        player.nowPlaying(2, durationMs = 240_000, positionMs = 60_000, hasNext = false)
+        openPlayer()
+        button("Next track").assertIsNotEnabled().performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(emptyList<Long>(), player.seeks)
+        hold("Next track", 1_000)
+        letGo("Next track")
+        assertEquals(70_000.0, player.seeks.single().toDouble(), 1_500.0)
+        assertEquals(emptyList<String>(), player.skips)
+    }
+
+    @Test fun aNewTitleEndsTheWinding() {
+        player.nowPlaying(2, durationMs = 240_000, positionMs = 60_000)
+        openPlayer()
+        hold("Next track", 2_000)
+        player.nowPlaying(3, durationMs = 240_000, positionMs = 0)
+        rule.mainClock.advanceTimeBy(1_000)
+        assertEquals("0:00", shownTime())
+        letGo("Next track")
+        assertEquals(emptyList<Long>(), player.seeks)
+        assertEquals(emptyList<String>(), player.skips)
+    }
+
+    @Test fun withoutALengthHoldingDoesNotWind() {
+        player.nowPlaying(2, durationMs = null, positionMs = 60_000)
+        openPlayer()
+        hold("Next track", 2_000)
+        letGo("Next track")
+        assertEquals(emptyList<Long>(), player.seeks)
+    }
+
     // Swiping the cover
 
     private fun cover() = rule.onNodeWithTag("cover")

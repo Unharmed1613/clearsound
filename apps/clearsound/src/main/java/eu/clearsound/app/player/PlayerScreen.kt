@@ -169,9 +169,10 @@ private fun Controls(
         FavoriteButton(current.id, current.title, iconSize = 28.dp)
         PlaylistButton(current.id, current.title, iconSize = 28.dp)
     }
+    val target = remember(current.id) { SeekTarget() }
     LeftToRight {
-        SeekBar(current)
-        TransportButtons(state, onSleep)
+        SeekBar(current, target)
+        TransportButtons(state, target, onSleep)
     }
 }
 
@@ -181,7 +182,7 @@ internal fun LeftToRight(content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 
 @Composable
-private fun TransportButtons(state: PlayerState, onSleep: () -> Unit) {
+private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: () -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     Row(
@@ -193,14 +194,16 @@ private fun TransportButtons(state: PlayerState, onSleep: () -> Unit) {
             stringResource(if (state.shuffle) R.string.shuffle_on else R.string.shuffle_off),
         ) { player.setShuffle(!state.shuffle) }
         val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading, disabledContentColor = c.body.copy(alpha = 0.38f))
-        IconButton(player::previous, Modifier.size(56.dp), colors = colors) {
+        val duration = state.current?.durationMs
+        IconButton(player::previous, Modifier.windsWhenHeld(target, forward = false, duration).size(56.dp), colors = colors) {
             Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous_track), Modifier.size(40.dp))
         }
         FilledIconButton(
             player::togglePlay, Modifier.size(72.dp),
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.action, contentColor = c.onAction),
         ) { PlayIcon(state.isPlaying, Modifier.size(40.dp)) }
-        IconButton(player::next, Modifier.size(56.dp), enabled = state.hasNext, colors = colors) {
+        // Gray on the last title, but still good for winding.
+        IconButton(player::next, Modifier.windsWhenHeld(target, forward = true, duration).size(56.dp), enabled = state.hasNext, colors = colors) {
             Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(40.dp))
         }
         ModeButton(
@@ -242,21 +245,18 @@ private fun ModeButton(icon: ImageVector, label: String, on: Boolean, state: Str
 
 /** While the finger is down the time shows where it would go; the jump follows on release. */
 @Composable
-private fun SeekBar(current: NowPlaying) {
+private fun SeekBar(current: NowPlaying, target: SeekTarget) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     val position by positionMs()
-    var target by remember(current.id) { mutableStateOf<Long?>(null) }
-    var released by remember(current.id) { mutableStateOf(false) }
-    // Until the player reports from the new place.
-    LaunchedEffect(released) {
-        if (!released) return@LaunchedEffect
+    LaunchedEffect(target, target.released) {
+        if (!target.released) return@LaunchedEffect
         delay(600)
-        target = null
-        released = false
+        target.ms = null
+        target.released = false
     }
     val duration = current.durationMs?.takeIf { it > 0 }
-    val shown = (target ?: position).coerceIn(0, duration ?: Long.MAX_VALUE)
+    val shown = (target.ms ?: position).coerceIn(0, duration ?: Long.MAX_VALUE)
     val label = stringResource(R.string.position)
     val spoken = if (duration == null) formatTime(shown) else stringResource(R.string.position_of, formatTime(shown), formatTime(duration))
     val slider = remember { SliderState() }
@@ -264,13 +264,10 @@ private fun SeekBar(current: NowPlaying) {
     Slider(
         slider,
         onValueChange = {
-            released = false
-            target = (it * (duration ?: 0)).toLong()
+            target.released = false
+            target.ms = (it * (duration ?: 0)).toLong()
         },
-        onValueChangeFinished = {
-            target?.let(player::seekTo)
-            released = true
-        },
+        onValueChangeFinished = { target.release(player) },
         enabled = duration != null,
         modifier = Modifier.padding(top = 12.dp).semantics {
             contentDescription = label
