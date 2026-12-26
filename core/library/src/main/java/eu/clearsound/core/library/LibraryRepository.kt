@@ -28,6 +28,7 @@ interface LibraryRepository : LibraryViews, PlaylistEdits {
 
     /** Gives the track a heart or takes it away. */
     suspend fun setFavorite(trackId: Long, favorite: Boolean)
+    suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean)
 
     /** Reads new and changed files in the background. */
     fun scanChanges()

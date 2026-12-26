@@ -7,11 +7,13 @@ import androidx.room.RawQuery
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import eu.clearsound.core.library.ArtistLink
-import eu.clearsound.core.library.ArtistRow
 
 data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String)
 data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class NewestTrack(val albumId: Long, val trackId: Long)
+data class CountedArtist(val id: Long, val name: String, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long)
+data class ArtistAlbum(val artistId: Long, val albumId: Long)
+data class ArtistPictureFile(val artistId: Long, val treeUri: String, val pictureId: String, val stamp: Long?)
 data class TrackArtistName(val trackId: Long, val artistId: Long, val name: String)
 
 private const val COUNTED_ARTIST = """SELECT a.id, a.name,
@@ -29,8 +31,37 @@ private const val OWN_UNKNOWN = "al.artistLabel IS NULL AND al.isVarious = 0"
 /** Reads the lists the apps show. Sorting by language happens in Kotlin. */
 @Dao
 abstract class QueryDao {
-    @Query(COUNTED_ARTIST) abstract suspend fun artists(): List<ArtistRow>
-    @Query("$COUNTED_ARTIST WHERE a.id = :id") abstract suspend fun artist(id: Long): ArtistRow?
+    @Query(COUNTED_ARTIST) abstract suspend fun artists(): List<CountedArtist>
+    @Query("$COUNTED_ARTIST WHERE a.id = :id") abstract suspend fun artist(id: Long): CountedArtist?
+
+    @Query("$COUNTED_ARTIST WHERE a.id IN (:ids)") abstract suspend fun artists(ids: List<Long>): List<CountedArtist>
+    @Query("$COUNTED_ARTIST JOIN favorite_artist f ON f.nameKey = a.nameKey ORDER BY f.addedAt DESC, f.rowid DESC")
+    abstract suspend fun favoriteArtists(): List<CountedArtist>
+    @Query("SELECT * FROM artist WHERE search IN (:keys)") abstract suspend fun artistsBySearch(keys: List<String>): List<Artist>
+
+    /** Who is on the same tracks, the most frequent first. */
+    @Query(
+        """SELECT o.artistId FROM track_artist x JOIN track_artist o ON o.trackId = x.trackId JOIN artist a ON a.id = o.artistId
+           WHERE x.artistId = :artistId AND o.artistId <> :artistId GROUP BY o.artistId ORDER BY COUNT(*) DESC, a.search""",
+    )
+    abstract suspend fun collaborators(artistId: Long): List<Long>
+
+    /** Where pictures of these artists are, folders above others first. */
+    @Query(
+        """SELECT a.id AS artistId, m.treeUri, f.pictureId, f.pictureStamp AS stamp FROM artist_folder f
+           JOIN artist a ON a.nameKey = f.artistKey JOIN music_folder m ON m.id = f.folderId
+           WHERE f.pictureId IS NOT NULL AND a.id IN (:artistIds) ORDER BY f.folderId, f.path""",
+    )
+    abstract suspend fun artistPictures(artistIds: List<Long>): List<ArtistPictureFile>
+    @Query("SELECT f.* FROM artist_folder f JOIN artist a ON a.nameKey = f.artistKey WHERE a.id = :artistId ORDER BY f.folderId, f.path")
+    abstract suspend fun foldersOfArtist(artistId: Long): List<ArtistFolder>
+    @Query("SELECT artistId, albumId FROM album_artist WHERE artistId IN (:artistIds)")
+    abstract suspend fun ownAlbums(artistIds: List<Long>): List<ArtistAlbum>
+    @Query("SELECT DISTINCT ta.artistId, t.albumId FROM track_artist ta JOIN track t ON t.id = ta.trackId WHERE ta.artistId IN (:artistIds)")
+    abstract suspend fun albumsWith(artistIds: List<Long>): List<ArtistAlbum>
+    @Query("$TRACK JOIN track_artist x ON x.trackId = t.id WHERE x.artistId = :artistId") abstract suspend fun tracksOfArtist(artistId: Long): List<TrackInAlbum>
+    @Query("SELECT DISTINCT p.playlistId FROM playlist_track p JOIN track t ON t.documentId = p.documentId JOIN track_artist x ON x.trackId = t.id WHERE x.artistId = :artistId")
+    abstract suspend fun playlistsWithArtist(artistId: Long): List<Long>
 
     @Query("SELECT COUNT(DISTINCT t.albumId) FROM track t JOIN album al ON al.id = t.albumId WHERE $NO_ARTIST AND $OWN_UNKNOWN")
     abstract suspend fun unknownArtistAlbumCount(): Int
@@ -75,7 +106,7 @@ abstract class QueryDao {
     abstract suspend fun foldersBelow(prefix: String): List<String>
     @Query("SELECT * FROM music_folder") abstract suspend fun musicFolders(): List<MusicFolder>
 
-    suspend fun findArtists(words: List<String>, limit: Int): List<ArtistRow> =
+    suspend fun findArtists(words: List<String>, limit: Int): List<CountedArtist> =
         artists(search(COUNTED_ARTIST, "a.search", "a.search", words, limit))
 
     suspend fun findAlbums(words: List<String>, limit: Int): List<Album> = albums(
@@ -96,7 +127,7 @@ abstract class QueryDao {
         ),
     )
 
-    @RawQuery protected abstract suspend fun artists(query: SupportSQLiteQuery): List<ArtistRow>
+    @RawQuery protected abstract suspend fun artists(query: SupportSQLiteQuery): List<CountedArtist>
     @RawQuery protected abstract suspend fun albums(query: SupportSQLiteQuery): List<Album>
     @RawQuery protected abstract suspend fun tracks(query: SupportSQLiteQuery): List<TrackInAlbum>
 

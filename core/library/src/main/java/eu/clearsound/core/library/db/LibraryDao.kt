@@ -71,6 +71,11 @@ abstract class LibraryDao {
     @Query("DELETE FROM favorite WHERE documentId = (SELECT documentId FROM track WHERE id = :trackId)")
     abstract suspend fun removeFavorite(trackId: Long)
 
+    @Query("INSERT OR IGNORE INTO favorite_artist (nameKey, name, addedAt) SELECT nameKey, name, :at FROM artist WHERE id = :artistId")
+    abstract suspend fun addFavoriteArtist(artistId: Long, at: Long)
+    @Query("DELETE FROM favorite_artist WHERE nameKey = (SELECT nameKey FROM artist WHERE id = :artistId)")
+    abstract suspend fun removeFavoriteArtist(artistId: Long)
+
     // Folders of artists
 
     @Query("SELECT * FROM artist_folder WHERE folderId = :folderId") abstract suspend fun artistFolders(folderId: Long): List<ArtistFolder>

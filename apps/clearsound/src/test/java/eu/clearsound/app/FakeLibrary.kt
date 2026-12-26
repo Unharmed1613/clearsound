@@ -43,6 +43,13 @@ open class FakeLibrary : LibraryRepository {
     override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
         hearts.update { if (favorite) listOf(trackId) + it else it - trackId }
 
+    override val favoriteArtists = MutableStateFlow(emptyList<ArtistRow>())
+    override suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean) =
+        favoriteArtists.update { all ->
+            val others = all.filter { it.id != artistId }
+            if (favorite) listOf(ArtistRow(artistId, "Artist $artistId", 1, 0)) + others else others
+        }
+
     /** What the playlist screens show. */
     val lists = MutableStateFlow(emptyList<PlaylistDetail>())
 

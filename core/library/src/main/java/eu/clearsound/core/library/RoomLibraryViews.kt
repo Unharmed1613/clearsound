@@ -3,6 +3,7 @@ package eu.clearsound.core.library
 import android.net.Uri
 import android.provider.DocumentsContract
 import eu.clearsound.core.library.db.Album
+import eu.clearsound.core.library.db.CountedArtist
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.Playlist
 import eu.clearsound.core.library.db.Track
@@ -12,7 +13,9 @@ import eu.clearsound.core.library.rules.audioQuality
 import eu.clearsound.core.library.rules.commonGenre
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.library.rules.isInsideFolder
+import eu.clearsound.core.library.rules.nameKey
 import eu.clearsound.core.library.rules.searchKey
+import eu.clearsound.core.library.rules.titleKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -27,10 +30,14 @@ import java.util.Locale
 private const val MAX_FOUND = 100
 private const val MAX_COVER_TRACKS = 5
 private const val MAX_IDS = 900
+private const val MAX_PICTURE_ALBUMS = 5
+private const val MAX_POPULAR = 10
+private const val MAX_SIMILAR = 20
 
 /** Enough to find four with a picture. */
 private const val MAX_PLAYLIST_ALBUMS = 20
 private val LIBRARY_TABLES = arrayOf("music_folder", "track", "artist", "album", "track_artist", "album_artist")
+private val ARTIST_TABLES = LIBRARY_TABLES + "artist_folder"
 private val PLAYLIST_TABLES = arrayOf("playlist", "playlist_track")
 
 internal class RoomLibraryViews(
@@ -40,8 +47,8 @@ internal class RoomLibraryViews(
     private val dao = db.queries()
     private val playlistDao = db.playlists()
 
-    override val artists: Flow<List<ArtistRow>> = live {
-        dao.artists().sortedByName { it.name.orEmpty() } + listOfNotNull(unknownArtist())
+    override val artists: Flow<List<ArtistRow>> = live(*ARTIST_TABLES) {
+        dao.artists().sortedByName { it.name }.toArtistRows() + listOfNotNull(unknownArtist())
     }
 
     override val albums: Flow<List<AlbumRow>> = live {
@@ -53,9 +60,13 @@ internal class RoomLibraryViews(
 
     override val favoriteIds: Flow<Set<Long>> = live("track", "favorite") { dao.favoriteIds().toSet() }
 
-    override val playlists: Flow<List<PlaylistRow>> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) {
+    override val favoriteArtists: Flow<List<ArtistRow>> = live(*ARTIST_TABLES, "favorite_artist") { dao.favoriteArtists().toArtistRows() }
+
+    override val playlists: Flow<List<PlaylistRow>> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) { playlistRows() }
+
+    private suspend fun playlistRows(): List<PlaylistRow> {
         val albums = playlistDao.albums().groupBy({ it.playlistId }, { CoverRef(it.albumId, it.coverVersion) })
-        playlistDao.all().map { it.toRow(albums[it.id].orEmpty()) }.sortedByName { it.name }
+        return playlistDao.all().map { it.toRow(albums[it.id].orEmpty()) }.sortedByName { it.name }
     }
 
     override fun playlist(id: Long): Flow<PlaylistDetail?> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) {
@@ -76,13 +87,74 @@ internal class RoomLibraryViews(
             .filterValues { it.sum() == ids.size }.keys
     }
 
-    override fun artist(id: Long): Flow<ArtistDetail?> = live {
+    override fun artist(id: Long): Flow<ArtistDetail?> = live(*ARTIST_TABLES, *PLAYLIST_TABLES) {
         if (id == UNKNOWN_ARTIST_ID) {
             val row = unknownArtist() ?: return@live null
-            ArtistDetail(row, dao.albumsWithoutArtist().oldestFirst(), dao.tracksWithoutArtistOnOtherAlbums().byTitle())
+            val alsoOn = dao.tracksWithoutArtistOnOtherAlbums()
+            ArtistDetail(row, dao.albumsWithoutArtist().newestFirst().map { it.toRow() }, alsoOn.byTitle(), alsoOnAlbums = albumsOf(alsoOn))
         } else {
             val row = dao.artist(id) ?: return@live null
-            ArtistDetail(row, dao.albumsOfArtist(id).oldestFirst(), dao.tracksOnOtherAlbums(id).byTitle())
+            val albums = dao.albumsOfArtist(id).newestFirst()
+            val alsoOn = dao.tracksOnOtherAlbums(id)
+            val folders = dao.foldersOfArtist(id)
+            ArtistDetail(
+                artist = listOf(row).toArtistRows().single(),
+                albums = albums.map { it.toRow() },
+                alsoOn = alsoOn.byTitle(),
+                biography = folders.firstOrNull { it.biography != null }?.let { Biography(it.biography!!, it.source, it.provider, it.license) },
+                popular = popular(id, folders.map { it.popular.lines() }.firstOrNull { it.any(String::isNotEmpty) }.orEmpty(), albums),
+                playlists = dao.playlistsWithArtist(id).toSet().let { with -> if (with.isEmpty()) emptyList() else playlistRows().filter { it.id in with } },
+                similar = similar(id, folders.map { it.similar.lines() }.firstOrNull { it.any(String::isNotEmpty) }.orEmpty()),
+                alsoOnAlbums = albumsOf(alsoOn),
+            )
+        }
+    }
+
+    /** Those of [titles] that are there; from an album of [own] rather than another, from an old one rather than a new one. */
+    private suspend fun popular(artistId: Long, titles: List<String>, own: List<Album>): List<TrackRow> {
+        if (titles.isEmpty()) return emptyList()
+        val years = own.associate { it.id to (it.year ?: Int.MAX_VALUE) }
+        val tracks = dao.tracksOfArtist(artistId).groupBy { titleKey(it.track.title) }
+        return titles.map(::titleKey).distinct().mapNotNull { key ->
+            tracks[key]?.minWithOrNull(
+                compareBy({ it.track.albumId !in years }, { years[it.track.albumId] ?: it.track.year ?: Int.MAX_VALUE }, { it.track.id }),
+            )
+        }.take(MAX_POPULAR).toRows()
+    }
+
+    /** Who is on the same tracks, then those of [names] that are in the library. */
+    private suspend fun similar(artistId: Long, names: List<String>): List<ArtistRow> {
+        val known = names.map(::searchKey).distinct().chunked(MAX_IDS).flatMap { dao.artistsBySearch(it) }.groupBy { it.search }
+        val named = names.mapNotNull { name ->
+            val found = known[searchKey(name)].orEmpty()
+            (found.firstOrNull { it.nameKey == nameKey(name) } ?: found.singleOrNull())?.id
+        }
+        val ids = (dao.collaborators(artistId) + named).distinct().filter { it != artistId }.take(MAX_SIMILAR)
+        val rows = dao.artists(ids).associateBy { it.id }
+        return ids.mapNotNull { rows[it] }.toArtistRows()
+    }
+
+    private suspend fun albumsOf(tracks: List<TrackInAlbum>): List<AlbumRow> {
+        val ids = tracks.mapTo(HashSet()) { it.track.albumId }
+        return if (ids.isEmpty()) emptyList() else dao.albums().filter { it.id in ids }.newestFirst().map { it.toRow() }
+    }
+
+    /** Adds the pictures, with a few queries for all artists together. */
+    private suspend fun List<CountedArtist>.toArtistRows(): List<ArtistRow> {
+        if (isEmpty()) return emptyList()
+        val ids = map { it.id }.chunked(MAX_IDS)
+        val files = ids.flatMap { dao.artistPictures(it) }.groupBy { it.artistId }
+        val own = ids.flatMap { dao.ownAlbums(it) }.groupBy({ it.artistId }, { it.albumId })
+        val guest = (map { it.id } - own.keys).chunked(MAX_IDS).flatMap { dao.albumsWith(it) }.groupBy({ it.artistId }, { it.albumId })
+        val used = (own.values + guest.values).flatMapTo(HashSet()) { it }
+        val albums = dao.albums().filter { it.id in used }.newestFirst()
+        val place = albums.withIndex().associate { (i, album) -> album.id to i }
+        return map { artist ->
+            val covers = (own[artist.id] ?: guest[artist.id]).orEmpty().mapNotNull { place[it] }.sorted().take(MAX_PICTURE_ALBUMS)
+                .map { CoverRef(albums[it].id, albums[it].coverVersion) }
+            val file = files[artist.id]?.first()
+            val uri = file?.let { DocumentsContract.buildDocumentUriUsingTree(Uri.parse(it.treeUri), it.pictureId).toString() }
+            with(artist) { ArtistRow(id, name, albumCount, otherAlbumCount, newestTrack, ArtistPicture(uri, file?.stamp ?: 0, covers)) }
         }
     }
 
@@ -117,9 +189,9 @@ internal class RoomLibraryViews(
     override fun search(query: String): Flow<SearchResult> {
         val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return flowOf(SearchResult(emptyList(), emptyList(), emptyList()))
-        return live {
+        return live(*ARTIST_TABLES) {
             SearchResult(
-                artists = dao.findArtists(words, MAX_FOUND).sortedByName { it.name.orEmpty() },
+                artists = dao.findArtists(words, MAX_FOUND).sortedByName { it.name }.toArtistRows(),
                 albums = dao.findAlbums(words, MAX_FOUND).map { it.toRow() }.sortedByName { it.title },
                 tracks = dao.findTracks(words, MAX_FOUND).byTitle(),
             )
@@ -171,8 +243,8 @@ internal class RoomLibraryViews(
     private fun Playlist.toRow(albums: List<CoverRef>) =
         PlaylistRow(id, name, albums.size, albums.distinct().take(MAX_PLAYLIST_ALBUMS))
 
-    private fun List<Album>.oldestFirst(): List<AlbumRow> =
-        map { it.toRow() }.sortedByName { it.title }.sortedBy { it.year ?: Int.MAX_VALUE }
+    /** Without a year last. */
+    private fun List<Album>.newestFirst(): List<Album> = sortedByName { it.title }.sortedByDescending { it.year ?: Int.MIN_VALUE }
 
     private suspend fun List<TrackInAlbum>.byTitle() = sortedByName { it.track.title }.toRows()
 

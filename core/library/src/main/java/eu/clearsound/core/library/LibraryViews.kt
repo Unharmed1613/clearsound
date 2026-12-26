@@ -9,10 +9,23 @@ const val UNKNOWN_ARTIST_ID = 0L
 data class CoverRef(val albumId: Long, val version: Long)
 
 /**
+ * [uri]: the file in the artist's folder. A new [version] means it may have changed.
+ * [albums]: whose covers stand in, the best first, at most five.
+ */
+data class ArtistPicture(val uri: String? = null, val version: Long = 0, val albums: List<CoverRef> = emptyList())
+
+/**
  * [name] is null for [UNKNOWN_ARTIST_ID]. [otherAlbumCount]: albums of others with tracks by this artist.
  * [newestTrack] is the highest track id, which tells what came into the library last.
  */
-data class ArtistRow(val id: Long, val name: String?, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long = 0)
+data class ArtistRow(
+    val id: Long,
+    val name: String?,
+    val albumCount: Int,
+    val otherAlbumCount: Int,
+    val newestTrack: Long = 0,
+    val picture: ArtistPicture = ArtistPicture(),
+)
 
 /**
  * [artist] is null for samplers ([isVarious]) and for albums without any artist tag.
@@ -50,8 +63,24 @@ data class PlayableTrack(
     val cover: CoverRef,
 )
 
-/** [alsoOn]: tracks on albums that are not the artist's own. */
-data class ArtistDetail(val artist: ArtistRow, val albums: List<AlbumRow>, val alsoOn: List<TrackRow>)
+/** [source]: the address of a web page. */
+data class Biography(val text: String, val source: String?, val provider: String?, val license: String?)
+
+/**
+ * [albums] and [alsoOnAlbums], those of others, run from new to old, without a year last.
+ * [alsoOn]: the tracks on [alsoOnAlbums]. [popular]: at most ten, in the order of the info file.
+ * [similar]: at most twenty, those on the same tracks first.
+ */
+data class ArtistDetail(
+    val artist: ArtistRow,
+    val albums: List<AlbumRow>,
+    val alsoOn: List<TrackRow>,
+    val biography: Biography? = null,
+    val popular: List<TrackRow> = emptyList(),
+    val playlists: List<PlaylistRow> = emptyList(),
+    val similar: List<ArtistRow> = emptyList(),
+    val alsoOnAlbums: List<AlbumRow> = emptyList(),
+)
 
 /** Names an artist and leads to its page. */
 data class ArtistLink(val id: Long, val name: String)
@@ -95,6 +124,9 @@ interface LibraryViews {
     /** Tracks with a heart, the latest first. */
     val favorites: Flow<List<TrackRow>>
     val favoriteIds: Flow<Set<Long>>
+
+    /** Artists with a heart, the latest first. Only those with music in the library. */
+    val favoriteArtists: Flow<List<ArtistRow>>
 
     val playlists: Flow<List<PlaylistRow>>
 

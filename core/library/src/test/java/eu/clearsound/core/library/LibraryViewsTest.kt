@@ -2,14 +2,17 @@ package eu.clearsound.core.library
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.core.library.db.ArtistFolder
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.db.TrackWrite
 import eu.clearsound.core.library.rules.parentOf
 import eu.clearsound.core.library.rules.rawTags
 import eu.clearsound.core.library.scan.SourceFile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,6 +22,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 @RunWith(RobolectricTestRunner::class)
 class LibraryViewsTest {
@@ -38,11 +44,11 @@ class LibraryViewsTest {
     private suspend fun add(
         path: String, artist: String? = "A", album: String? = "X", albumArtist: String? = null,
         title: String? = path.substringAfterLast('/').substringBeforeLast('.'), disc: Int? = null, number: Int? = null,
-        genre: String? = null, sampleRate: Int? = null, bits: Int? = null,
+        genre: String? = null, sampleRate: Int? = null, bits: Int? = null, year: Int? = null,
     ) {
         val file = SourceFile("p:M/$path", "u", parentOf("p:M/$path")!!, path.substringAfterLast('/'), 1, 1)
         val tags = rawTags(title, listOfNotNull(artist), albumArtists = listOfNotNull(albumArtist), album = album)
-        val all = tags.copy(discNumber = disc, trackNumber = number, genre = genre, sampleRate = sampleRate, bitsPerSample = bits)
+        val all = tags.copy(discNumber = disc, trackNumber = number, genre = genre, sampleRate = sampleRate, bitsPerSample = bits, year = year)
         db.dao().writeTracks(listOf(TrackWrite.of(folderId, file, all, 1)))
     }
 
@@ -291,5 +297,160 @@ class LibraryViewsTest {
         db.dao().addFavorite(idOf("2.mp3"), 20)
         db.dao().addFavorite(idOf("1.mp3"), 30)
         assertEquals(listOf("2", "1"), views.favorites.first().map { it.title })
+    }
+
+    // The page of an artist
+
+    private suspend fun page(name: String) = views.artist(artist(name).id).first()!!
+
+    /** A folder with files of an artist, as the scanner stores it. */
+    private suspend fun artistFolder(
+        path: String, folder: Long = folderId, picture: String? = null, stamp: Long = 1, biography: String? = null,
+        similar: List<String> = emptyList(), popular: List<String> = emptyList(),
+    ) {
+        db.dao().putArtistFolders(
+            listOf(
+                ArtistFolder(
+                    path, folder, picture?.let { "$path/$it" }, stamp, "$path/artist.nfo", 1, null, biography, "https://x.org", "X", "CC",
+                    similar.joinToString("\n"), popular.joinToString("\n"),
+                ),
+            ),
+        )
+        db.dao().linkArtistFolders()
+    }
+
+    @Test fun popularTracksKeepTheOrderOfTheFile() = runTest {
+        add("A/1.mp3", title = "One")
+        add("A/2.mp3", title = "Two (Remastered 2011)")
+        artistFolder("p:M/A", popular = listOf("Two", "Gone", "One", "Two (feat. B)"))
+        assertEquals(listOf("Two (Remastered 2011)", "One"), page("A").popular.map { it.title })
+    }
+
+    @Test fun popularTracksEndAtTen() = runTest {
+        repeat(12) { add("A/$it.mp3", title = "Song $it") }
+        artistFolder("p:M/A", popular = List(12) { "Song $it" })
+        assertEquals(List(10) { "Song $it" }, page("A").popular.map { it.title })
+    }
+
+    @Test fun aPopularTrackComesFromTheOwnAlbumFirst() = runTest {
+        add("s/1.mp3", album = "Sampler", title = "Hit", year = 1990)
+        add("s/2.mp3", album = "Sampler", artist = "C")
+        add("A/new.mp3", album = "Best of", title = "Hit", albumArtist = "A", year = 2010)
+        add("A/old.mp3", album = "Debut", title = "Hit", albumArtist = "A", year = 2001)
+        artistFolder("p:M/A", popular = listOf("Hit"))
+        assertEquals(listOf("Debut"), page("A").popular.map { it.albumTitle })
+    }
+
+    @Test fun collaboratorsComeBeforeSimilarArtists() = runTest {
+        add("A/1.mp3", artist = "A feat. Once", albumArtist = "A")
+        add("A/2.mp3", artist = "A feat. Twice", albumArtist = "A")
+        add("A/3.mp3", artist = "A feat. Twice", albumArtist = "A")
+        add("b/1.mp3", artist = "Beyoncé", album = "Y")
+        add("c/1.mp3", artist = "Other", album = "Z")
+        artistFolder("p:M/A", similar = listOf("Beyonce", "Not here", "A", "Once"))
+        assertEquals(listOf("Twice", "Once", "Beyoncé"), page("A").similar.map { it.name })
+    }
+
+    @Test fun playlistsWithTheArtist() = runTest {
+        add("1.mp3", artist = "A")
+        add("2.mp3", artist = "B", album = "Y")
+        add("3.mp3", artist = "A")
+        withContext(Dispatchers.IO) {
+            val lists = db.playlists()
+            lists.createWith("With", listOf("p:M/2.mp3", "p:M/1.mp3"), 1)
+            lists.createWith("Without", listOf("p:M/2.mp3"), 1)
+            lists.createWith("Gone", listOf("p:M/3.mp3"), 1)
+            db.dao().removeTracks(listOf(idOf("3.mp3")))
+        }
+        assertEquals(listOf("With" to 2), page("A").playlists.map { it.name to it.trackCount })
+    }
+
+    @Test fun albumsRunFromNewToOld() = runTest {
+        add("x/1.mp3", album = "Old", year = 1993)
+        add("y/1.mp3", album = "Undated")
+        add("z/1.mp3", album = "New", year = 2010)
+        assertEquals(listOf("New", "Old", "Undated"), page("A").albums.map { it.title })
+    }
+
+    @Test fun otherReleasesAreTheAlbumsOfOthers() = runTest {
+        add("x/1.mp3", artist = "B feat. A", albumArtist = "B", album = "Old", year = 1993)
+        add("x/2.mp3", artist = "B feat. A", albumArtist = "B", album = "Old", year = 1993)
+        add("y/1.mp3", artist = "B feat. A", albumArtist = "B", album = "New", year = 2003)
+        add("z/1.mp3", artist = "A", albumArtist = "A", album = "Own")
+        assertEquals(listOf("New", "Old"), page("A").alsoOnAlbums.map { it.title })
+    }
+
+    @Test fun pictureAndTextMayComeFromTwoFolders() = runTest {
+        val card = db.dao().insertFolder(
+            MusicFolder(treeUri = "content://com.android.externalstorage.documents/tree/s%3AN", documentId = "s:N", name = "N"),
+        )
+        add("A/1.mp3")
+        artistFolder("p:M/A", picture = "artist.jpg", stamp = 7)
+        artistFolder("s:N/A", folder = card, biography = "Text.")
+        val detail = page("A")
+        assertEquals("content://com.android.externalstorage.documents/tree/p%3AM/document/p%3AM%2FA%2Fartist.jpg", detail.artist.picture.uri)
+        assertEquals(7L, detail.artist.picture.version)
+        assertEquals(Biography("Text.", "https://x.org", "X", "CC"), detail.biography)
+        assertEquals(1, views.artists.first().size)
+    }
+
+    @Test fun withoutAPictureTheNewestAlbumStandsIn() = runTest {
+        repeat(7) { add("$it/1.mp3", album = "Album $it", year = 2000 + it) }
+        add("s/1.mp3", artist = "A feat. Guest", album = "Album 9", albumArtist = "A", year = 1990)
+        val titles = views.albums.first().associate { it.cover to it.title }
+        val own = artist("A").picture
+        assertNull(own.uri)
+        assertEquals(listOf("Album 6", "Album 5", "Album 4", "Album 3", "Album 2"), own.albums.map(titles::get))
+        assertEquals(listOf("Album 9"), artist("Guest").picture.albums.map(titles::get))
+        assertEquals(own, page("A").artist.picture)
+        assertEquals(own, views.search("a").first().artists.single { it.name == "A" }.picture)
+    }
+
+    @Test fun aNewPictureChangesTheVersion() = runTest {
+        add("A/1.mp3")
+        artistFolder("p:M/A", picture = "artist.jpg", stamp = 1)
+        val before = artist("A").picture
+        artistFolder("p:M/A", picture = "artist.jpg", stamp = 2)
+        assertEquals(before.copy(version = 2), artist("A").picture)
+    }
+
+    @Test fun heartsOfArtistsSurviveRemovingTheFolder() = runTest {
+        suspend fun music() {
+            add("1.mp3", artist = "A")
+            add("2.mp3", artist = "B", album = "Y")
+        }
+        music()
+        db.dao().addFavoriteArtist(artist("A").id, 1)
+        db.dao().addFavoriteArtist(artist("B").id, 2)
+        assertEquals(listOf("B", "A"), views.favoriteArtists.first().map { it.name })
+        db.dao().removeFolder(folderId)
+        assertEquals(emptyList<ArtistRow>(), views.favoriteArtists.first())
+        folderId = db.dao().insertFolder(MusicFolder(treeUri = "content://x/tree/p%3AM", documentId = "p:M", name = "M"))
+        music()
+        assertEquals(listOf("B", "A"), views.favoriteArtists.first().map { it.name })
+        db.dao().removeFavoriteArtist(artist("B").id)
+        assertEquals(listOf("A"), views.favoriteArtists.first().map { it.name })
+    }
+
+    @Test fun unknownArtistHasNoHeart() = runTest {
+        add("1.mp3", artist = null)
+        db.dao().addFavoriteArtist(UNKNOWN_ARTIST_ID, 1)
+        assertEquals(emptyList<ArtistRow>(), views.favoriteArtists.first())
+        assertEquals(ArtistPicture(), artist(null).picture)
+    }
+
+    /** 200 artists, 500 albums and 5,000 tracks. */
+    @Test fun aLargeLibraryIsListedAtOnce() = runTest(timeout = 2.minutes) {
+        (0 until 5_000).chunked(500).forEach { batch ->
+            db.dao().writeTracks(
+                batch.map {
+                    val album = it / 10
+                    val file = SourceFile("p:M/$album/$it.mp3", "u", "p:M/$album", "$it.mp3", 1, 1)
+                    TrackWrite.of(folderId, file, rawTags("T$it", listOf("Artist ${album % 200}"), album = "Album $album"), 1)
+                },
+            )
+        }
+        val fastest = (1..3).minOf { measureTime { assertEquals(200, views.artists.first().size) } }
+        assertTrue("$fastest", fastest < 1.seconds)
     }
 }
