@@ -116,8 +116,10 @@
     <string name="sleep_off">Выкл.</string>
     <string name="sleep_turn_off">Выключить таймер</string>
     <string name="sleep_end_of_track">Конец трека</string>
+    <string name="sleep_end_of_list">Конец списка</string>
     <string name="sleep_stops_in">Остановка через %1$s</string>
     <string name="sleep_stops_at_end">Остановка в конце трека</string>
+    <string name="sleep_stops_at_end_of_list">Остановка в конце списка</string>
     <string name="music_folders">Папки с музыкой</string>
     <string name="folder_hint">Android не даёт доступ ко всему хранилищу и к самой папке «Download». Вложенные папки подходят, например «Music».</string>
     <string name="folder_not_local">Эта папка находится не на самом устройстве. Выберите её через память устройства или SD-карту.</string>

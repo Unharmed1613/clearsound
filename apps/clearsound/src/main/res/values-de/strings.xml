@@ -116,8 +116,10 @@
     <string name="sleep_off">Aus</string>
     <string name="sleep_turn_off">Timer ausschalten</string>
     <string name="sleep_end_of_track">Ende des Titels</string>
+    <string name="sleep_end_of_list">Ende der Liste</string>
     <string name="sleep_stops_in">Stoppt in %1$s</string>
     <string name="sleep_stops_at_end">Stoppt am Ende des Titels</string>
+    <string name="sleep_stops_at_end_of_list">Stoppt am Ende der Liste</string>
     <string name="music_folders">Musikordner</string>
     <string name="folder_hint">Android gibt den ganzen Speicher und „Download“ selbst nicht frei. Unterordner gehen, zum Beispiel „Music“.</string>
     <string name="folder_not_local">Dieser Ordner liegt nicht direkt auf dem Gerät. Wähle ihn über den Gerätespeicher oder die Speicherkarte.</string>

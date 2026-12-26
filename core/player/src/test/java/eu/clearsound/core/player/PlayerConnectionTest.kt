@@ -337,6 +337,100 @@ class PlayerConnectionTest {
         again.release()
     }
 
+    // Sleep timer: end of the list
+
+    /** Connected, with [ids] playing, the whole list repeated and the timer waiting for its end. */
+    private fun sleepingAtEndOfList(vararg ids: Long, start: Int = 0) {
+        playing(*ids, start = start)
+        connection.cycleRepeat()
+        connection.setSleepTimer(SleepTimer.EndOfList)
+        waitUntil { state.repeat == Repeat.LIST && state.sleepTimer == SleepTimer.EndOfList }
+    }
+
+    /** Lets the current title run out, so that [id] follows. */
+    private fun runsOutInto(id: Long) {
+        connection.seekTo(3_599_000)
+        waitUntil { state.current?.id == id && service.exo.isPlaying }
+        assertEquals(SleepTimer.EndOfList, state.sleepTimer)
+    }
+
+    /** Lets the current title, [id], run out and expects the music to stop there. */
+    private fun stopsAfter(id: Long) {
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertEquals("$id", service.exo.currentMediaItem!!.mediaId)
+        assertFalse(service.exo.pauseAtEndOfMediaItems)
+    }
+
+    @Test fun endOfListStopsDespiteRepeat() {
+        sleepingAtEndOfList(1, 2, 3)
+        runsOutInto(2)
+        runsOutInto(3)
+        stopsAfter(3)
+    }
+
+    @Test fun endOfListWithoutRepeatEndsTheTimerToo() {
+        playing(1)
+        connection.setSleepTimer(SleepTimer.EndOfList)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfList }
+        stopsAfter(1)
+    }
+
+    @Test fun endOfListFollowsShuffle() {
+        sleepingAtEndOfList(1, 2, 3, 4, 5, start = 2)
+        connection.setShuffle(true)
+        waitUntil { state.shuffle }
+        val order = service.exo.playingOrder().map { service.exo.getMediaItemAt(it).mediaId.toLong() }
+        order.drop(1).forEach(::runsOutInto)
+        stopsAfter(order.last())
+    }
+
+    @Test fun titleQueuedAtTheEndStillPlays() {
+        sleepingAtEndOfList(1, 2, 3, start = 2)
+        connection.playNext(listOf(5))
+        waitUntil { service.exo.mediaItemCount == 4 }
+        runsOutInto(5)
+        stopsAfter(5)
+    }
+
+    @Test fun endOfListWithRepeatOne() {
+        sleepingAtEndOfList(1, 2)
+        connection.cycleRepeat()
+        waitUntil { state.repeat == Repeat.ONE }
+        stopsAfter(1)
+    }
+
+    @Test fun removingTheTitlesBehindTheCurrentOneMakesItTheLast() {
+        sleepingAtEndOfList(1, 2, 3)
+        waitUntil { queue.size == 3 }
+        connection.remove(listOf(entry(2), entry(3)))
+        waitUntil { service.exo.mediaItemCount == 1 }
+        stopsAfter(1)
+    }
+
+    @Test fun endOfListFollowsAChangedList() {
+        sleepingAtEndOfList(1, 2, 3)
+        waitUntil { queue.size == 3 }
+        val removed = listOf(entry(2), entry(3))
+        connection.remove(removed)
+        waitUntil { service.exo.mediaItemCount == 1 }
+        connection.undoRemove(removed)
+        waitUntil { ids() == listOf(1, 2, 3) && queue.size == 3 }
+        connection.move(entry(3), after = entry(1))
+        waitUntil { ids() == listOf(1, 3, 2) }
+        runsOutInto(3)
+        runsOutInto(2)
+        stopsAfter(2)
+    }
+
+    /** Skipping it would otherwise begin the list again, night after night. */
+    @Test fun unplayableLastTitleStillEndsTheList() {
+        TestService.tracks.broken += 2
+        sleepingAtEndOfList(1, 2)
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+    }
+
     // Where the list comes from
 
     @Test fun originReachesTheScreens() {
@@ -449,6 +543,19 @@ class PlayerConnectionTest {
         waitUntil { state.current?.id == 5L && service.exo.isPlaying }
         hear(55_000)
         assertEquals(listOf<Pair<Long, String?>>(5L to null), played)
+    }
+
+    @Test fun aPauseAddsNothingToWhatWasHeard() {
+        playingAlbum()
+        hear(30_000)
+        connection.togglePlay()
+        waitUntil { !state.isPlaying }
+        hear(60_000)
+        assertEquals(emptyList<Pair<Long, String?>>(), played)
+        connection.togglePlay()
+        waitUntil { service.exo.isPlaying && state.isPlaying }
+        hear(25_000)
+        assertEquals(listOf(first), played)
     }
 
     // Queued titles

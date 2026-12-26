@@ -116,8 +116,10 @@
     <string name="sleep_off">Kapalı</string>
     <string name="sleep_turn_off">Zamanlayıcıyı kapat</string>
     <string name="sleep_end_of_track">Parçanın sonu</string>
+    <string name="sleep_end_of_list">Listenin sonu</string>
     <string name="sleep_stops_in">Durmasına kalan: %1$s</string>
     <string name="sleep_stops_at_end">Parçanın sonunda durur</string>
+    <string name="sleep_stops_at_end_of_list">Listenin sonunda durur</string>
     <string name="music_folders">Müzik klasörleri</string>
     <string name="folder_hint">Android, depolama alanının tamamını ve “Download” klasörünün kendisini paylaştırmaz. Alt klasörler olur, örneğin “Music”.</string>
     <string name="folder_not_local">Bu klasör doğrudan cihazda değil. Klasörü cihaz depolaması veya SD kart üzerinden seçin.</string>

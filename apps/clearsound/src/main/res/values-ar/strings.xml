@@ -117,8 +117,10 @@
     <string name="sleep_off">متوقف</string>
     <string name="sleep_turn_off">إيقاف المؤقّت</string>
     <string name="sleep_end_of_track">نهاية الأغنية</string>
+    <string name="sleep_end_of_list">نهاية القائمة</string>
     <string name="sleep_stops_in">يتوقف بعد \u2068%1$s\u2069</string>
     <string name="sleep_stops_at_end">يتوقف في نهاية الأغنية</string>
+    <string name="sleep_stops_at_end_of_list">يتوقف في نهاية القائمة</string>
     <string name="music_folders">مجلدات الموسيقى</string>
     <string name="folder_hint">لا يتيح Android مشاركة وحدة التخزين كاملة ولا مجلد «Download» نفسه. أما المجلدات الفرعية فتعمل، مثل «Music».</string>
     <string name="folder_not_local">هذا المجلد ليس موجودًا على الجهاز مباشرة. اختره من خلال وحدة تخزين الجهاز أو بطاقة SD.</string>

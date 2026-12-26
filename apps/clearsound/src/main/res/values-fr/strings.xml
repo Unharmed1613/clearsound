@@ -116,8 +116,10 @@
     <string name="sleep_off">Désactivé</string>
     <string name="sleep_turn_off">Désactiver le minuteur</string>
     <string name="sleep_end_of_track">Fin du titre</string>
+    <string name="sleep_end_of_list">Fin de la liste</string>
     <string name="sleep_stops_in">Arrêt dans %1$s</string>
     <string name="sleep_stops_at_end">Arrêt à la fin du titre</string>
+    <string name="sleep_stops_at_end_of_list">Arrêt à la fin de la liste</string>
     <string name="music_folders">Dossiers de musique</string>
     <string name="folder_hint">Android ne permet pas de partager tout le stockage ni le dossier «\u00A0Download\u00A0» lui-même. Les sous-dossiers fonctionnent, par exemple «\u00A0Music\u00A0».</string>
     <string name="folder_not_local">Ce dossier ne se trouve pas directement sur l’appareil. Choisissez-le via le stockage de l’appareil ou la carte SD.</string>

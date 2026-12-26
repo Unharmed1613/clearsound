@@ -2,7 +2,9 @@ package eu.clearsound.core.player
 
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.SessionCommand
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +19,9 @@ sealed interface SleepTimer {
     /** After whichever title is playing then. */
     data object EndOfTitle : SleepTimer
 
+    /** After the last title of the list, also when it repeats. With "only this title" that is the current one. */
+    data object EndOfList : SleepTimer
+
     /** [elapsedMs] on the clock of SystemClock.elapsedRealtime(), the same in the app and in the service. */
     data class At(val elapsedMs: Long) : SleepTimer
 }
@@ -26,6 +31,7 @@ internal val SLEEP_COMMAND = SessionCommand("eu.clearsound.core.player.SLEEP", B
 private const val SLEEP = "eu.clearsound.core.player.SLEEP_AT"
 private const val OFF = 0L
 private const val END_OF_TITLE = -1L
+private const val END_OF_LIST = -2L
 
 private const val FADE_MS = 10_000L
 private const val FADE_STEP_MS = 100L
@@ -35,6 +41,7 @@ internal fun Bundle.putSleepTimer(timer: SleepTimer) = putLong(
     when (timer) {
         SleepTimer.Off -> OFF
         SleepTimer.EndOfTitle -> END_OF_TITLE
+        SleepTimer.EndOfList -> END_OF_LIST
         is SleepTimer.At -> timer.elapsedMs
     },
 )
@@ -42,6 +49,7 @@ internal fun Bundle.putSleepTimer(timer: SleepTimer) = putLong(
 internal fun Bundle.sleepTimer(): SleepTimer = when (val at = getLong(SLEEP, OFF)) {
     OFF -> SleepTimer.Off
     END_OF_TITLE -> SleepTimer.EndOfTitle
+    END_OF_LIST -> SleepTimer.EndOfList
     else -> SleepTimer.At(at)
 }
 
@@ -68,14 +76,36 @@ internal class SleepControl(
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED && timer == SleepTimer.EndOfTitle) set(SleepTimer.Off)
+                val atAnEnd = timer == SleepTimer.EndOfTitle || timer == SleepTimer.EndOfList
+                if (playbackState == Player.STATE_ENDED && atAnEnd) set(SleepTimer.Off)
             }
+
+            // Which title is the last one changes with these.
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) = aim()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = aim()
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = aim()
+            override fun onRepeatModeChanged(repeatMode: Int) = aim()
         })
+        player.onFailedAtEnd = {
+            if (timer == SleepTimer.EndOfList) {
+                player.pause()
+                set(SleepTimer.Off)
+            }
+        }
+    }
+
+    /** Tells the player whether it has to stop when the current title ends. */
+    private fun aim() {
+        player.stopAtEndOfTitle = when (timer) {
+            SleepTimer.EndOfTitle -> true
+            SleepTimer.EndOfList -> player.repeatMode == Player.REPEAT_MODE_ONE || player.isAtLastTitle
+            else -> false
+        }
     }
 
     fun set(new: SleepTimer) {
         timer = new
-        player.stopAtEndOfTitle = new == SleepTimer.EndOfTitle
+        aim()
         startWaiting()
         onChange()
     }

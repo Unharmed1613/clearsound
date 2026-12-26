@@ -81,7 +81,7 @@ Ein Eintrag einer **Playlist-Datei**, zu dem es in der **Bibliothek** keinen **T
 Wo im **Titel** die Wiedergabe gerade steht. Titel, Stelle und **laufende Liste** bleiben nach einem Neustart erhalten (Weiterhören). Bei Büchern hat jede **Fassung** ihre eigene Stelle.
 
 **Einschlaf-Timer** (`SleepTimer`):
-Hält die Wiedergabe einmal an, nach einer Zeit oder am Ende des **Titels**, der dann gerade läuft.
+Hält die Wiedergabe einmal an: nach einer Zeit, am Ende des **Titels**, der dann gerade läuft, oder nach dem letzten Titel der **laufenden Liste**, auch wenn sie wiederholt wird.
 
 **Player-Dienst** (`PlaybackService`):
 Der Hintergrunddienst, der spielt. Benachrichtigung, Sperrbildschirm, Bluetooth-Tasten und später Android Auto steuern ihn.

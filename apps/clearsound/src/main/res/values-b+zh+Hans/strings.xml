@@ -116,8 +116,10 @@
     <string name="sleep_off">关</string>
     <string name="sleep_turn_off">关闭定时器</string>
     <string name="sleep_end_of_track">歌曲结束时</string>
+    <string name="sleep_end_of_list">列表结束时</string>
     <string name="sleep_stops_in">%1$s 后停止</string>
     <string name="sleep_stops_at_end">歌曲结束时停止</string>
+    <string name="sleep_stops_at_end_of_list">列表结束时停止</string>
     <string name="music_folders">音乐文件夹</string>
     <string name="folder_hint">Android 不允许共享整个存储空间或“Download”文件夹本身。子文件夹可以使用，例如“Music”。</string>
     <string name="folder_not_local">此文件夹不在设备本地。请通过设备存储空间或 SD 卡选择。</string>

@@ -116,8 +116,10 @@
     <string name="sleep_off">Disattivato</string>
     <string name="sleep_turn_off">Disattiva timer</string>
     <string name="sleep_end_of_track">Fine del brano</string>
+    <string name="sleep_end_of_list">Fine della lista</string>
     <string name="sleep_stops_in">Si ferma tra %1$s</string>
     <string name="sleep_stops_at_end">Si ferma alla fine del brano</string>
+    <string name="sleep_stops_at_end_of_list">Si ferma alla fine della lista</string>
     <string name="music_folders">Cartelle musicali</string>
     <string name="folder_hint">Android non consente di condividere l’intera memoria né la cartella “Download” stessa. Le sottocartelle funzionano, ad esempio “Music”.</string>
     <string name="folder_not_local">Questa cartella non si trova direttamente sul dispositivo. Sceglila dalla memoria del dispositivo o dalla scheda SD.</string>

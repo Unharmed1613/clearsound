@@ -116,8 +116,10 @@
     <string name="sleep_off">Uit</string>
     <string name="sleep_turn_off">Timer uitzetten</string>
     <string name="sleep_end_of_track">Einde van het nummer</string>
+    <string name="sleep_end_of_list">Einde van de lijst</string>
     <string name="sleep_stops_in">Stopt over %1$s</string>
     <string name="sleep_stops_at_end">Stopt aan het einde van het nummer</string>
+    <string name="sleep_stops_at_end_of_list">Stopt aan het einde van de lijst</string>
     <string name="music_folders">Muziekmappen</string>
     <string name="folder_hint">Android geeft de hele opslag en de map ‘Download’ zelf niet vrij. Submappen werken wel, bijvoorbeeld ‘Music’.</string>
     <string name="folder_not_local">Deze map staat niet rechtstreeks op het apparaat. Kies de map via de apparaatopslag of de SD-kaart.</string>

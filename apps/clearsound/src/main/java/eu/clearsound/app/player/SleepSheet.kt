@@ -61,6 +61,7 @@ fun SleepSheet(timer: SleepTimer, onClose: () -> Unit) {
                 )
             }
             ListRow(stringResource(R.string.sleep_end_of_track), onClick = { choose(SleepTimer.EndOfTitle) })
+            ListRow(stringResource(R.string.sleep_end_of_list), onClick = { choose(SleepTimer.EndOfList) })
         }
     }
 }
@@ -70,6 +71,7 @@ fun SleepSheet(timer: SleepTimer, onClose: () -> Unit) {
 fun sleepText(timer: SleepTimer): String = when (timer) {
     SleepTimer.Off -> stringResource(R.string.sleep_off)
     SleepTimer.EndOfTitle -> stringResource(R.string.sleep_stops_at_end)
+    SleepTimer.EndOfList -> stringResource(R.string.sleep_stops_at_end_of_list)
     is SleepTimer.At -> {
         val lifecycle = LocalLifecycleOwner.current
         val left by produceState(timer.leftMs(), timer, lifecycle) {

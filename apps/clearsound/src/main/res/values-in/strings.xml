@@ -116,8 +116,10 @@
     <string name="sleep_off">Nonaktif</string>
     <string name="sleep_turn_off">Nonaktifkan timer</string>
     <string name="sleep_end_of_track">Akhir lagu</string>
+    <string name="sleep_end_of_list">Akhir daftar</string>
     <string name="sleep_stops_in">Berhenti dalam %1$s</string>
     <string name="sleep_stops_at_end">Berhenti di akhir lagu</string>
+    <string name="sleep_stops_at_end_of_list">Berhenti di akhir daftar</string>
     <string name="music_folders">Folder musik</string>
     <string name="folder_hint">Android tidak mengizinkan akses ke seluruh penyimpanan atau folder “Download” itu sendiri. Subfolder bisa dipakai, misalnya “Music”.</string>
     <string name="folder_not_local">Folder ini tidak berada langsung di perangkat. Pilih melalui penyimpanan perangkat atau kartu SD.</string>

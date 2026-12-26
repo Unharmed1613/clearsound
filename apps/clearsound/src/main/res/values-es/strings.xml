@@ -116,8 +116,10 @@
     <string name="sleep_off">Desactivado</string>
     <string name="sleep_turn_off">Desactivar temporizador</string>
     <string name="sleep_end_of_track">Final de la canción</string>
+    <string name="sleep_end_of_list">Final de la lista</string>
     <string name="sleep_stops_in">Se detiene en %1$s</string>
     <string name="sleep_stops_at_end">Se detiene al final de la canción</string>
+    <string name="sleep_stops_at_end_of_list">Se detiene al final de la lista</string>
     <string name="music_folders">Carpetas de música</string>
     <string name="folder_hint">Android no permite compartir todo el almacenamiento ni la propia carpeta «Download». Las subcarpetas sí funcionan, por ejemplo «Music».</string>
     <string name="folder_not_local">Esta carpeta no está directamente en el dispositivo. Elígela desde el almacenamiento del dispositivo o la tarjeta SD.</string>

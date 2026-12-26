@@ -116,8 +116,10 @@
     <string name="sleep_off">Izklopljeno</string>
     <string name="sleep_turn_off">Izklopi časovnik</string>
     <string name="sleep_end_of_track">Konec skladbe</string>
+    <string name="sleep_end_of_list">Konec seznama</string>
     <string name="sleep_stops_in">Ustavi se čez %1$s</string>
     <string name="sleep_stops_at_end">Ustavi se na koncu skladbe</string>
+    <string name="sleep_stops_at_end_of_list">Ustavi se na koncu seznama</string>
     <string name="music_folders">Glasbene mape</string>
     <string name="folder_hint">Android ne omogoča dostopa do celotne shrambe in do same mape »Download«. Podmape delujejo, na primer »Music«.</string>
     <string name="folder_not_local">Ta mapa ni neposredno v napravi. Izberite jo prek shrambe naprave ali kartice SD.</string>

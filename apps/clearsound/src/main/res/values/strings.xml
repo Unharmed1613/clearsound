@@ -117,8 +117,10 @@
     <string name="sleep_off">Off</string>
     <string name="sleep_turn_off">Turn off timer</string>
     <string name="sleep_end_of_track">End of track</string>
+    <string name="sleep_end_of_list">End of list</string>
     <string name="sleep_stops_in">Stops in %1$s</string>
     <string name="sleep_stops_at_end">Stops at the end of the track</string>
+    <string name="sleep_stops_at_end_of_list">Stops at the end of the list</string>
     <string name="music_folders">Music folders</string>
     <string name="folder_hint">Android does not share the whole storage or “Download” itself. Subfolders work, for example “Music”.</string>
     <string name="folder_not_local">This folder is not directly on the device. Choose it through the device storage or SD card.</string>

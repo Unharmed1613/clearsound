@@ -676,6 +676,24 @@ class PlayerUiTest {
         assertEquals(listOf("album#7/Debut", "folder#p%3AM/M", "favorites", null, null), player.requests.map { it.origin })
     }
 
+    @Test fun endOfTheListCanBeChosen() {
+        openSleepSheet()
+        rule.onNodeWithText("End of list").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(SleepTimer.EndOfList, player.state.value.sleepTimer)
+        button("Sleep timer").assert(hasStateDescription("Stops at the end of the list"))
+    }
+
+    @Config(qualifiers = "de-w400dp-h800dp")
+    @Test fun endOfTheListIsSaidInGerman() {
+        player.nowPlaying(2)
+        player.state.value = player.state.value.copy(sleepTimer = SleepTimer.EndOfList)
+        open()
+        rule.onNodeWithTag("miniPlayer").performClick()
+        rule.waitForIdle()
+        button("Einschlaf-Timer").assert(hasStateDescription("Stoppt am Ende der Liste"))
+    }
+
     // Editing the current list
 
     private fun queueOf(vararg ids: Long, queued: Set<Long> = emptySet()) =

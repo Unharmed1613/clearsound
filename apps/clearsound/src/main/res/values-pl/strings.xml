@@ -116,8 +116,10 @@
     <string name="sleep_off">Wyłączony</string>
     <string name="sleep_turn_off">Wyłącz odliczanie</string>
     <string name="sleep_end_of_track">Koniec utworu</string>
+    <string name="sleep_end_of_list">Koniec listy</string>
     <string name="sleep_stops_in">Zatrzyma się za %1$s</string>
     <string name="sleep_stops_at_end">Zatrzyma się na końcu utworu</string>
+    <string name="sleep_stops_at_end_of_list">Zatrzyma się na końcu listy</string>
     <string name="music_folders">Foldery z muzyką</string>
     <string name="folder_hint">Android nie udostępnia całej pamięci ani samego folderu „Download”. Podfoldery działają, na przykład „Music”.</string>
     <string name="folder_not_local">Ten folder nie znajduje się bezpośrednio na urządzeniu. Wybierz go przez pamięć urządzenia lub kartę SD.</string>

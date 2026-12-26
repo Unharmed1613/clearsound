@@ -116,8 +116,10 @@
     <string name="sleep_off">Desativado</string>
     <string name="sleep_turn_off">Desativar timer</string>
     <string name="sleep_end_of_track">Fim da faixa</string>
+    <string name="sleep_end_of_list">Fim da lista</string>
     <string name="sleep_stops_in">Para em %1$s</string>
     <string name="sleep_stops_at_end">Para no fim da faixa</string>
+    <string name="sleep_stops_at_end_of_list">Para no fim da lista</string>
     <string name="music_folders">Pastas de música</string>
     <string name="folder_hint">O Android não permite compartilhar todo o armazenamento nem a própria pasta “Download”. Subpastas funcionam, por exemplo “Music”.</string>
     <string name="folder_not_local">Esta pasta não está diretamente no dispositivo. Escolha-a pelo armazenamento do dispositivo ou pelo cartão SD.</string>

@@ -116,8 +116,10 @@
     <string name="sleep_off">बंद</string>
     <string name="sleep_turn_off">टाइमर बंद करें</string>
     <string name="sleep_end_of_track">गाने के अंत में</string>
+    <string name="sleep_end_of_list">सूची के अंत में</string>
     <string name="sleep_stops_in">%1$s में रुकेगा</string>
     <string name="sleep_stops_at_end">गाने के अंत में रुकेगा</string>
+    <string name="sleep_stops_at_end_of_list">सूची के अंत में रुकेगा</string>
     <string name="music_folders">संगीत फ़ोल्डर</string>
     <string name="folder_hint">Android पूरे स्टोरेज या “Download” फ़ोल्डर का ऐक्सेस नहीं देता। सबफ़ोल्डर चुने जा सकते हैं, जैसे “Music”।</string>
     <string name="folder_not_local">यह फ़ोल्डर सीधे डिवाइस पर नहीं है। इसे डिवाइस स्टोरेज या SD कार्ड से चुनें।</string>

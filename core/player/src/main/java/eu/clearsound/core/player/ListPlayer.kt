@@ -66,6 +66,14 @@ class ListPlayer(
             exo.pauseAtEndOfMediaItems = value
         }
 
+    /** Whether nothing follows the current title unless the list repeats. */
+    val isAtLastTitle: Boolean
+        get() = exo.mediaItemCount > 0 &&
+            exo.currentTimeline.getNextWindowIndex(exo.currentMediaItemIndex, REPEAT_MODE_OFF, exo.shuffleModeEnabled) == C.INDEX_UNSET
+
+    /** Told when the last title failed and was skipped, so the list has begun again. */
+    var onFailedAtEnd: () -> Unit = {}
+
     /** The next list, if it is this one, is the old one put back: it gets this order and brings its own queued titles. */
     private var expected: Pair<List<String>, List<Int>?>? = null
 
@@ -353,9 +361,11 @@ class ListPlayer(
         }
         when (val reaction = streak.onError(entry, exo.currentPosition, next)) {
             is Reaction.Skip -> {
+                val wraps = isAtLastTitle
                 exo.seekTo(reaction.to, 0)
                 settle()
                 exo.prepare()
+                if (wraps) onFailedAtEnd()
             }
             is Reaction.Stop -> {
                 exo.playWhenReady = false
