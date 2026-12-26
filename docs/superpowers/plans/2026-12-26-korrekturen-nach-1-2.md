@@ -1,6 +1,6 @@
 # Korrekturen nach 1.2: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 1 von [Version 1.3](2026-12-26-version-1-3.md).
+Am 26.12.2026 von Timo freigegeben und gebaut. Teil 1 von [Version 1.3](2026-12-26-version-1-3.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
