@@ -5,6 +5,7 @@ import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.CoverRef
+import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
@@ -14,11 +15,18 @@ import eu.clearsound.core.player.PlayRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -26,7 +34,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -48,12 +58,31 @@ class HomeViewModelTest {
         var before = 0L
         var broken = false
         var hangs = false
+
+        /** How long a run takes. */
+        var slowness = 0L
+        var runs = 0
         override suspend fun trackFacts(before: Long): List<TrackFacts> {
+            runs++
+            delay(slowness)
             if (hangs) awaitCancellation()
             check(!broken) { "database" }
             this.before = before
             return super.trackFacts(before)
         }
+    }
+
+    /** The database fails when its lists are asked for while it is [down], and once for everybody who listens at [failNow]. */
+    private class Unreliable(private val music: Music) : LibraryRepository by music {
+        var down = false
+        private val failures = MutableSharedFlow<Unit>()
+        suspend fun failNow() = failures.emit(Unit)
+        private fun <T> Flow<T>.unreliable() =
+            merge(this, failures.map<Unit, T> { error("database") }).onStart { check(!down) { "database" } }
+
+        override val albums = music.albums.unreliable()
+        override val artists = music.artists.unreliable()
+        override val playlists = music.playlists.unreliable()
     }
 
     private val dispatcher = StandardTestDispatcher()
@@ -64,8 +93,8 @@ class HomeViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun test(block: suspend TestScope.(HomeViewModel) -> Unit) = runTest(dispatcher) {
-        val model = HomeViewModel(library, { now }, { zone }, dispatcher)
+    private fun test(from: LibraryRepository = library, block: suspend TestScope.(HomeViewModel) -> Unit) = runTest(dispatcher) {
+        val model = HomeViewModel(from, { now }, { zone }, dispatcher)
         backgroundScope.launch { model.home.collect {} }
         block(model)
     }
@@ -278,5 +307,95 @@ class HomeViewModelTest {
         library.broken = false
         library.recent = (1L..3).map { play(it * 100, now, it) }
         assertEquals(3, open(model).recent.size)
+    }
+
+    private val unreliable = Unreliable(library)
+
+    @Test fun anErrorBeforeTheFirstListOnlyDelaysThePage() {
+        unreliable.down = true
+        test(unreliable) { model ->
+            albums(3)
+            model.onOpen()
+            advanceTimeBy(500)
+            assertNull(model.home.value)
+            unreliable.down = false
+            advanceUntilIdle()
+            assertEquals(listOf(3L, 2, 1), model.home.value!!.newest.map { it.id })
+        }
+    }
+
+    @Test fun afterAnErrorThePageStillFollowsTheLibrary() = test(unreliable) { model ->
+        albums(5)
+        playlists(3)
+        library.artists.value = (1L..3).map { ArtistRow(it, "Artist $it", 1, 0) }
+        library.recent = (1L..3).map { RecentPlay(it, it, now - HOUR, null) }
+        assertEquals(5, open(model).newest.size)
+        unreliable.failNow()
+        advanceUntilIdle()
+        library.artists.value = library.artists.value.map { it.copy(name = "New ${it.id}") }
+        library.lists.value = library.lists.value.map { it.copy(playlist = it.playlist.copy(name = "New")) }
+        // Nothing new can be worked out, so only what is there already can change.
+        library.hangs = true
+        library.albums.value = library.albums.value.filter { it.id != 2L }
+        advanceUntilIdle()
+        assertEquals(listOf(5L, 4, 3, 1), model.home.value!!.newest.map { it.id })
+        assertEquals(setOf("New 1", "New 2", "New 3"), model.home.value!!.artists.map { it.name }.toSet())
+    }
+
+    @Test fun aScanAfterAnErrorMakesThemAgain() = test(unreliable) { model ->
+        albums(3)
+        open(model)
+        unreliable.failNow()
+        albums(4)
+        advanceUntilIdle()
+        assertEquals(listOf(4L, 3, 2, 1), model.home.value!!.newest.map { it.id })
+    }
+
+    @Test fun openedBeforeTheFirstAlbumsArrive() {
+        val arriving = MutableSharedFlow<List<AlbumRow>>(replay = 1)
+        val late = object : LibraryRepository by library { override val albums = arriving }
+        test(late) { model ->
+            model.onOpen()
+            advanceUntilIdle()
+            assertNull(model.home.value)
+            albums(3)
+            arriving.emit(library.albums.value)
+            advanceUntilIdle()
+            assertEquals(listOf(3L, 2, 1), model.home.value!!.newest.map { it.id })
+            assertEquals(1, library.runs)
+        }
+    }
+
+    @Test fun aScanThatWritesFasterThanARunTakesDoesNotHoldThemUp() = test { model ->
+        library.slowness = 1_000
+        albums(3)
+        model.onOpen()
+        for (count in 4..23) {
+            advanceTimeBy(300)
+            albums(count)
+            // The scan has been writing for two seconds and goes on.
+            if (count == 10) assertNotNull(model.home.value)
+        }
+        val soFar = library.runs
+        assertTrue("$soFar runs in six seconds", soFar in 2..7)
+        advanceUntilIdle()
+        assertEquals((23L downTo 12).toList(), model.home.value!!.newest.map { it.id })
+        // What changed meanwhile is made up for at once, not one by one.
+        assertTrue(library.runs <= soFar + 1)
+    }
+
+    @Test fun aNewDayDoesNotWaitForTheRunOfTheOldOne() = test { model ->
+        now = Instant.parse("2027-01-15T23:59:00Z").toEpochMilli()
+        albums(3)
+        library.slowness = 1_000
+        model.onOpen()
+        advanceTimeBy(500)
+        now += 2 * MINUTE
+        model.onOpen()
+        advanceTimeBy(600)
+        assertNull(model.home.value)
+        advanceTimeBy(500)
+        assertEquals(3, model.home.value!!.newest.size)
+        assertEquals(Instant.parse("2027-01-16T00:00:00Z").toEpochMilli(), library.before)
     }
 }

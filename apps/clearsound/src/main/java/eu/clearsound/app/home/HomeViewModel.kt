@@ -15,15 +15,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,6 +33,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 private const val STALE_AFTER = 30 * 60_000L
+private const val RETRY_AFTER = 1_000L
 private const val RECENT_SPAN = 90 * DAY_MS
 private const val RESUME_SPAN = 30 * DAY_MS
 private const val ARTIST_SPAN = 28 * DAY_MS
@@ -68,13 +70,15 @@ class HomeViewModel(
     private val zone: () -> ZoneId,
     private val work: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val albums = library.albums.catch { }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+    private val artists = library.artists.lasting()
+    private val playlists = library.playlists.lasting()
+    private val albums = library.albums.lasting().map { Albums(it) }.flowOn(work).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
     private val picks = MutableStateFlow<Picks?>(null)
 
     /** Null while the first one is being made. */
-    val home: StateFlow<Home?> = combine(picks, library.artists, albums, library.playlists) { picks, artists, albums, playlists ->
-        picks?.let { Shelf(artists, albums, playlists).show(it) }
-    }.flowOn(work).catch { }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val home: StateFlow<Home?> = combine(picks, artists, albums, playlists) { picks, artists, albums, playlists ->
+        picks?.let { Shelf(artists, albums.rows, playlists).show(it) }
+    }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var run: Job? = null
 
@@ -83,9 +87,10 @@ class HomeViewModel(
     private var madeOf: Set<Pair<Long, Long>>? = null
 
     init {
-        // A scan that brought or took music makes them anew.
+        // A scan that brought or took music makes them anew. A run in progress sees to that itself when it is done:
+        // a long scan writes again and again and would otherwise never let one finish.
         viewModelScope.launch {
-            albums.map { it.contents() }.flowOn(work).distinctUntilChanged().collect { if (madeOf != null && it != madeOf) make() }
+            albums.collect { if (madeOf != null && it.contents != madeOf && run?.isActive != true) make() }
         }
     }
 
@@ -100,26 +105,31 @@ class HomeViewModel(
 
     private fun make() {
         run?.cancel()
+        madeAt = now()
+        run = viewModelScope.launch {
+            // Once more if the albums have changed meanwhile, however often.
+            do makeOnce(albums.first()) while (albums.first().contents != madeOf)
+        }
+    }
+
+    private suspend fun makeOnce(found: Albums) {
         val time = now()
         madeAt = time
-        run = viewModelScope.launch {
-            try {
-                val found = albums.first()
-                madeOf = found.contents()
-                picks.value = withContext(work) { pick(time, found) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // The last result stays, and the next opening tries again.
-                madeAt = null
-            }
+        madeOf = found.contents
+        try {
+            picks.value = withContext(work) { pick(time, found.rows) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The last result stays, and the next opening tries again.
+            madeAt = null
         }
     }
 
     private suspend fun pick(time: Long, albums: List<AlbumRow>): Picks {
         val today = day(time)
         val midnight = today.atStartOfDay(zone()).toInstant().toEpochMilli()
-        val shelf = Shelf(library.artists.first(), albums, library.playlists.first())
+        val shelf = Shelf(artists.first(), albums, playlists.first())
         val facts = library.trackFacts(midnight)
         // A play ahead of now, from a clock that was wrong, counts as one of now.
         val plays = library.recentPlays(time - RECENT_SPAN).map { if (it.playedAt > time) it.copy(playedAt = time) else it }
@@ -159,7 +169,15 @@ class HomeViewModel(
         return found
     }
 
-    private fun List<AlbumRow>.contents() = mapTo(HashSet()) { it.id to it.newestTrack }
+    /** Goes on after an error of the database, which would end the flow for good. */
+    private fun <T> Flow<T>.lasting(): Flow<T> = retryWhen { cause, _ ->
+        (cause !is CancellationException).also { if (it) delay(RETRY_AFTER) }
+    }
+
+    /** [contents] tells whether music came or went; names and covers do not matter there. */
+    private class Albums(val rows: List<AlbumRow>) {
+        val contents: Set<Pair<Long, Long>> = rows.mapTo(HashSet()) { it.id to it.newestTrack }
+    }
 
     /** What one run chose. */
     private class Picks(
