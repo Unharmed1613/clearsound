@@ -494,6 +494,33 @@ class PlayerUiTest {
         assertEquals(listOf("next", "next", "next"), player.skips)
     }
 
+    /** Swipes to the next title and pulls again, slowly by [x] of the width, while the cover still moves. */
+    private fun catchAfterASwipe(x: Float, afterMs: Long) {
+        player.skips.clear()
+        rule.mainClock.autoAdvance = false
+        cover().performTouchInput { swipe(center, center - Offset(width * 0.45f, 0f), 100) }
+        rule.mainClock.advanceTimeBy(afterMs)
+        cover().performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(width * x / 10, 0f), 100) }
+            advanceEventTime(200)
+            up()
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+    }
+
+    @Test fun aCaughtCoverForgetsTheSwipeBefore() {
+        player.nowPlaying(2)
+        openPlayer()
+        for (afterMs in listOf(64L, 224L, 320L)) {
+            catchAfterASwipe(-0.15f, afterMs)
+            assertEquals("a little further, after $afterMs", listOf("next"), player.skips)
+            catchAfterASwipe(0.45f, afterMs)
+            assertEquals("and back, after $afterMs", listOf("next", "previousTitle"), player.skips)
+        }
+    }
+
     @Test fun pullingTheCoverDownStillCloses() {
         player.nowPlaying(2)
         openPlayer()

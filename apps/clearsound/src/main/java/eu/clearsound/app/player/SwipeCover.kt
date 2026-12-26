@@ -64,9 +64,10 @@ fun SwipeCover(
                 },
                 Orientation.Horizontal,
                 onDragStarted = {
-                    offset.stop()
+                    // Before the stop: the first movement may cancel that, and everything after it.
                     caughtAt = offset.value
                     pulled = 0f
+                    offset.stop()
                 },
                 onDragStopped = { velocity ->
                     val direction = pulled.sign

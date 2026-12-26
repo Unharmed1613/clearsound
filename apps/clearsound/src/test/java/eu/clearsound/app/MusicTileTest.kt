@@ -2,6 +2,7 @@ package eu.clearsound.app
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.service.quicksettings.Tile
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.app.player.ClearSoundPlaybackService
@@ -82,5 +83,7 @@ class MusicTileTest {
         val preferences = Intent("android.service.quicksettings.action.QS_TILE_PREFERENCES").setPackage(app.packageName)
         val found = app.packageManager.resolveActivity(preferences, 0)
         assertEquals(MainActivity::class.java.name, found!!.activityInfo.name)
+        // Else the system would replace the open activity, whose end takes the player from the new one.
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, found.activityInfo.launchMode)
     }
 }

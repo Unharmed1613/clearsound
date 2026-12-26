@@ -67,8 +67,9 @@ internal suspend fun togglePlayback(context: Context, token: (Context) -> Sessio
                 }
             }
             if (c == null || c.mediaItemCount == 0) return@withContext false
-            val play = Util.shouldShowPlayButton(c)
-            Util.handlePlayPauseButtonAction(c)
+            // The service knows first; this controller may still show what was before the last tap.
+            val play = !PlaybackService.playing.value
+            if (play) Util.handlePlayButtonAction(c) else Util.handlePauseButtonAction(c)
             withTimeoutOrNull(REACTS_WITHIN_MS) { PlaybackService.playing.first { it == play } }
             play
         }

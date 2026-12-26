@@ -1,6 +1,6 @@
 # Player-Ergänzungen: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 2 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen.
+Am 26.12.2026 von Timo freigegeben und gebaut. Offen ist die Prüfung im Emulator (Task 5, Step 2 und 3). Teil 2 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -186,6 +186,7 @@ suspend fun togglePlayback(context: Context, service: Class<out PlaybackService>
 
 - [ ] **Step 1: Vorab prüfen, ob Android das erlaubt.** Die Doku nennt Kacheln nicht unter den Ausnahmen für Vordergrunddienste aus dem Hintergrund. Kachel und `togglePlayback` roh bauen, installieren, Kachel mit `adb -s emulator-5582 shell cmd statusbar add-tile eu.clearsound.app.debug/eu.clearsound.app.player.MusicTileService` hinzufügen, App mit `am kill` beenden, 2 Minuten warten, `cmd statusbar click-tile` mit demselben Namen. Erwartet: Musik läuft länger als eine Minute, `adb logcat` zeigt keine `ForegroundServiceStartNotAllowedException`. Weil `click-tile` anders zählen kann als ein Finger, einmal auch in der heruntergezogenen Leiste tippen.
   - **Klappt es nicht:** Bei beendetem Dienst öffnet die Kachel stattdessen über `startActivityAndCollapse` eine unsichtbare Activity (Muster `OpenPlaylistActivity`), die `togglePlayback` startet und sich schließt. Bei laufendem Dienst bleibt es beim direkten Weg. Ergebnis hier im Plan notieren.
+  - **Ergebnis (26.12.2026, Android 16):** Der direkte Weg klappt, der Ausweichweg ist nicht nötig. App beendet, Kachel über `click-tile` angetippt: Die Musik lief im Vordergrunddienst, ohne Ausnahme. `click-tile` wirkt nur kurz nach `add-tile`, solange die Kachel gebunden ist. Das Tippen in der offenen Leiste ist noch zu prüfen.
 - [ ] **Step 2: Tests schreiben**
   - `PlayPauseTest.playsTheSavedListOn`: gespeicherter Stand, kein Dienst → `true`, spielt an der gespeicherten Stelle.
   - `pausesWhatPlays`; `nothingSavedIsFalse`; `twoQuickCallsEndInAPause`.
