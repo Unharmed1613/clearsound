@@ -479,6 +479,9 @@ class PlayerUiTest {
     @Config(qualifiers = "en-w320dp-h480dp")
     @Test fun controlsStayReachableOnASmallScreen() = controlsAreReachable()
 
+    @Config(qualifiers = "en-w360dp-h640dp")
+    @Test fun controlsStayReachableOnASmallPhone() = controlsAreReachable()
+
     @Config(qualifiers = "en-w640dp-h320dp-land")
     @Test fun controlsStayReachableInLandscape() = controlsAreReachable()
 

@@ -1,14 +1,17 @@
 package eu.clearsound.app
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
@@ -38,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -61,11 +66,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import eu.clearsound.app.albums.AlbumScreen
@@ -114,11 +121,14 @@ import eu.clearsound.core.player.PlayerControl
 
 private const val ARTIST_ROUTE = "artist/{id}"
 
-private enum class Tab(val route: String, val start: String, val label: Int, val icon: ImageVector) {
-    ARTISTS("artists", "artists", R.string.tab_artists, Icons.Outlined.Person),
-    ALBUMS("albums", "albums", R.string.tab_albums, Icons.Outlined.Album),
-    FOLDERS("folders?path={path}", "folders", R.string.tab_folders, Icons.Outlined.Folder),
-    LISTS("lists", "lists", R.string.tab_lists, Icons.AutoMirrored.Outlined.QueueMusic),
+private enum class Tab(val route: String, val label: Int, val icon: ImageVector) {
+    ARTISTS("artists", R.string.tab_artists, Icons.Outlined.Person),
+    ALBUMS("albums", R.string.tab_albums, Icons.Outlined.Album),
+    FOLDERS("folders?path={path}", R.string.tab_folders, Icons.Outlined.Folder),
+    LISTS("lists", R.string.tab_lists, Icons.AutoMirrored.Outlined.QueueMusic);
+
+    /** The tab with everything that was opened in it. */
+    val graph = "tab/$name"
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -154,24 +164,34 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
         LocalEditLibrary provides rememberEditLibrary(), LocalViewSettings provides settings,
         LocalAddToPlaylist provides { ids, name -> adding = ids.distinct().toLongArray() to name },
     ) {
-        Box {
-            // While the player covers the screens, TalkBack must not wander behind it.
-            Column(if (playerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
-                // The keyboard needs the room more.
-                Screens(nav, miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
+        val entry by nav.currentBackStackEntryAsState()
+        var barHeight by remember { mutableIntStateOf(0) }
+        Column {
+            // The bar already keeps clear of the system's, and the keyboard covers it.
+            val below = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = barHeight))
+            Box(Modifier.weight(1f).consumeWindowInsets(below)) {
+                // While the player covers the screens, TalkBack must not wander behind it.
+                Column(if (playerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
+                    // The keyboard needs the room more.
+                    Screens(nav, miniPlayer = hasList && !WindowInsets.isImeVisible) { playerOpen = true }
+                }
+                val openArtist = { artist: Long ->
+                    playerOpen = false
+                    nav.openArtist(artist)
+                }
+                PlayerSheet(open = playerOpen && hasList, openArtist) { playerOpen = false }
+                // Clear of the buttons: above the mini player, below those of the full player.
+                val above = if (playerOpen && hasList) 16.dp else if (hasList) 88.dp else 8.dp
+                SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = above))
             }
-            val openArtist = { artist: Long ->
+            TabBar(nav.currentTab(entry), Modifier.onSizeChanged { barHeight = it.height }) {
                 playerOpen = false
-                nav.openArtist(artist)
+                nav.openTab(it)
             }
-            PlayerSheet(open = playerOpen && hasList, openArtist) { playerOpen = false }
-            // Clear of the buttons: above mini player and tabs, below those of the full player.
-            val above = if (playerOpen && hasList) 16.dp else if (hasList) 168.dp else 88.dp
-            SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(cornerInsets())).padding(bottom = above))
-            if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
-            adding?.let { (ids, name) ->
-                AddToPlaylistSheet(remember(ids) { ids.toList() }, name) { adding = null }
-            }
+        }
+        if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
+        adding?.let { (ids, name) ->
+            AddToPlaylistSheet(remember(ids) { ids.toList() }, name) { adding = null }
         }
     }
 }
@@ -179,54 +199,74 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
 @Composable
 private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onOpenPlayer: () -> Unit) {
     val entry by nav.currentBackStackEntryAsState()
-    val tab = Tab.entries.firstOrNull { it.route == entry?.destination?.route }
-    NavHost(
-        nav,
-        startDestination = Tab.ARTISTS.route,
-        // The bar below already keeps clear of the system's.
-        modifier = Modifier.weight(1f).then(if (tab != null || miniPlayer) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
-    ) {
-        val id = listOf(navArgument("id") { type = NavType.LongType })
-        fun NavBackStackEntry.id() = requireNotNull(arguments).getLong("id")
-        // Only the current screen navigates: a second quick tap still reaches the one that is leaving.
-        fun NavBackStackEntry.ifCurrent(navigate: () -> Unit) {
-            if (nav.currentBackStackEntry?.id == this.id) navigate()
-        }
-        fun NavBackStackEntry.onArtist() = { artist: Long -> ifCurrent { nav.navigate("artist/$artist") } }
-        fun NavBackStackEntry.onAlbum() = { album: Long -> ifCurrent { nav.navigate("album/$album") } }
-        fun NavBackStackEntry.onPlaylist() = { list: Long -> ifCurrent { nav.navigate("playlist/$list") } }
-        fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
-
-        composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
-        composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
-        composable(Tab.FOLDERS.route, listOf(navArgument("path") { nullable = true; defaultValue = null })) {
-            val path = it.arguments?.getString("path")
-            TabScreen(nav, path?.let(::folderName), if (path != null) it.onBack() else null) {
-                FolderContent(path) { inner -> it.ifCurrent { nav.navigate("folders?path=${Uri.encode(inner)}") } }
+    // The other tabs are not below this one, so Back has to lead to the first.
+    BackHandler(entry != null && nav.previousBackStackEntry == null && nav.currentTab(entry) != Tab.ARTISTS) { nav.openTab(Tab.ARTISTS) }
+    val links = remember(nav) { Links(nav) }
+    NavHost(nav, startDestination = Tab.ARTISTS.graph, modifier = Modifier.weight(1f)) {
+        with(links) {
+            navigation(Tab.ARTISTS.route, Tab.ARTISTS.graph) {
+                composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
+                pages(links)
+            }
+            navigation(Tab.ALBUMS.route, Tab.ALBUMS.graph) {
+                composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
+                pages(links)
+            }
+            navigation(Tab.FOLDERS.route, Tab.FOLDERS.graph) {
+                composable(Tab.FOLDERS.route, listOf(navArgument("path") { nullable = true; defaultValue = null })) {
+                    val path = it.arguments?.getString("path")
+                    TabScreen(nav, path?.let(::folderName), if (path != null) it.onBack() else null) {
+                        FolderContent(path) { inner -> it.to("folders?path=${Uri.encode(inner)}")() }
+                    }
+                }
+                pages(links)
+            }
+            navigation(Tab.LISTS.route, Tab.LISTS.graph) {
+                composable(Tab.LISTS.route) {
+                    TabScreen(nav) {
+                        ListsTab(it.to("favorites"), it.to("favorite-artists"), it.onPlaylist())
+                    }
+                }
+                pages(links)
             }
         }
-        composable(Tab.LISTS.route) {
-            TabScreen(nav) {
-                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }, { it.ifCurrent { nav.navigate("favorite-artists") } }, it.onPlaylist())
-            }
-        }
-        composable("favorites") { FavoritesScreen(it.onBack()) }
-        composable("favorite-artists") { FavoriteArtistsScreen(it.onArtist(), it.onBack()) }
-        composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
-        composable(ARTIST_ROUTE, id) {
-            ArtistScreen(
-                it.id(), it.onAlbum(), { it.ifCurrent { nav.navigate("artist/${it.id()}/albums") } }, it.onArtist(), it.onPlaylist(), it.onBack(),
-            )
-        }
-        composable("artist/{id}/albums", id) { ArtistAlbumsScreen(it.id(), it.onAlbum(), it.onBack()) }
-        composable("album/{id}", id) { AlbumScreen(it.id(), it.onArtist(), it.onBack()) }
-        composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
-        composable("settings") { SettingsScreen({ it.ifCurrent { nav.navigate("info") } }, it.onBack()) }
-        composable("info") { InfoScreen({ file -> it.ifCurrent { nav.navigate("license/$file") } }, it.onBack()) }
-        composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
     }
-    if (miniPlayer) MiniPlayer(onOpenPlayer, if (tab == null) Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(cornerInsets())) else Modifier)
-    if (tab != null) TabBar(tab) { nav.openTab(it) }
+    // In landscape the system's bar may stand at the side.
+    if (miniPlayer) MiniPlayer(onOpenPlayer, Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)))
+}
+
+/** Where the pages lead to. */
+private class Links(private val nav: NavController) {
+    fun NavBackStackEntry.id() = requireNotNull(arguments).getLong("id")
+
+    // Only the current screen navigates: a second quick tap still reaches the one that is leaving.
+    fun NavBackStackEntry.ifCurrent(navigate: () -> Unit) {
+        if (nav.currentBackStackEntry?.id == this.id) navigate()
+    }
+    fun NavBackStackEntry.to(route: String): () -> Unit = { ifCurrent { nav.navigate(route) } }
+    fun NavBackStackEntry.onArtist() = { artist: Long -> to("artist/$artist")() }
+    fun NavBackStackEntry.onAlbum() = { album: Long -> to("album/$album")() }
+    fun NavBackStackEntry.onPlaylist() = { list: Long -> to("playlist/$list")() }
+    fun NavBackStackEntry.onBack(): () -> Unit = { ifCurrent { nav.popBackStack() } }
+}
+
+/** The pages that every tab can open. Each tab has them for itself, so that it keeps its place and stays marked. */
+private fun NavGraphBuilder.pages(links: Links) = with(links) {
+    val id = listOf(navArgument("id") { type = NavType.LongType })
+    composable("favorites") { FavoritesScreen(it.onBack()) }
+    composable("favorite-artists") { FavoriteArtistsScreen(it.onArtist(), it.onBack()) }
+    composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
+    composable(ARTIST_ROUTE, id) {
+        ArtistScreen(
+            it.id(), it.onAlbum(), it.to("artist/${it.id()}/albums"), it.onArtist(), it.onPlaylist(), it.onBack(),
+        )
+    }
+    composable("artist/{id}/albums", id) { ArtistAlbumsScreen(it.id(), it.onAlbum(), it.onBack()) }
+    composable("album/{id}", id) { AlbumScreen(it.id(), it.onArtist(), it.onBack()) }
+    composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
+    composable("settings") { SettingsScreen(it.to("info"), it.onBack()) }
+    composable("info") { InfoScreen({ file -> it.to("license/$file")() }, it.onBack()) }
+    composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
 }
 
 /** From the player, which may lie above that very page. */
@@ -236,21 +276,37 @@ private fun NavController.openArtist(id: Long) {
     navigate("artist/$id")
 }
 
-/** Each tab keeps its place, also deep in the folders. */
-private fun NavController.openTab(tab: Tab) = navigate(tab.start) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
+private fun NavController.currentTab(entry: NavBackStackEntry?): Tab =
+    Tab.entries.firstOrNull { tab -> entry?.destination?.hierarchy?.any { it.route == tab.graph } == true } ?: Tab.ARTISTS
+
+/**
+ * Each tab keeps its place, also deep in the folders. Only the pages of the current one are on the back stack.
+ * The current tab goes back to its first page.
+ */
+private fun NavController.openTab(tab: Tab) {
+    val current = currentTab(currentBackStackEntry)
+    if (tab == current) {
+        while (previousBackStackEntry != null) popBackStack()
+        return
+    }
+    navigate(tab.graph) {
+        popUpTo(current.graph) {
+            inclusive = true
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 @Composable
-private fun TabBar(current: Tab, onTab: (Tab) -> Unit) {
+private fun TabBar(current: Tab, modifier: Modifier, onTab: (Tab) -> Unit) {
     val c = LocalClearColors.current
-    NavigationBar(containerColor = c.page, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
+    NavigationBar(modifier, containerColor = c.page, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
         for (tab in Tab.entries) {
             NavigationBarItem(
                 selected = tab == current,
-                onClick = { if (tab != current) onTab(tab) },
+                onClick = { onTab(tab) },
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = {
                     // Four tabs: with a large font the longest names shrink instead of being cut off.
