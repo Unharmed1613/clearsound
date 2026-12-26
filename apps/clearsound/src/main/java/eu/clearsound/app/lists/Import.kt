@@ -74,6 +74,10 @@ val LocalImportFile = staticCompositionLocalOf<(Uri) -> Unit> { error("No import
 fun ImportResults(model: ImportViewModel, onImported: (Long?) -> Unit) {
     val showMessage = LocalMessages.current
     val resources = LocalResources.current
+    val sayHowMany = { result: ImportResult.Imported ->
+        val count = result.playlists.size
+        showMessage(Message(resources.getQuantityString(R.plurals.imported_several, count, count)))
+    }
     val imported by model.imported.collectAsStateWithLifecycle()
     LaunchedEffect(imported) {
         val result = imported ?: return@LaunchedEffect
@@ -82,11 +86,16 @@ fun ImportResults(model: ImportViewModel, onImported: (Long?) -> Unit) {
         onImported(single?.id)
         val incomplete = result.skipped > 0 || result.playlists.any { it.missing.isNotEmpty() }
         if (incomplete) model.incomplete.value = result
-        val several = result.playlists.size
-        if (single == null) showMessage(Message(resources.getQuantityString(R.plurals.imported_several, several, several)))
-        else if (!incomplete) showMessage(Message(resources.getString(R.string.imported_message, single.name, single.found, single.found)))
+        else if (single == null) sayHowMany(result)
+        else showMessage(Message(resources.getString(R.string.imported_message, single.name, single.found, single.found)))
     }
     val incomplete by model.incomplete.collectAsStateWithLifecycle()
-    incomplete?.let { MissingTracksSheet(it.playlists, it.skipped) { model.incomplete.value = null } }
+    incomplete?.let {
+        MissingTracksSheet(it.playlists, it.skipped) {
+            model.incomplete.value = null
+            // Only now: the sheet would cover the message.
+            if (it.playlists.size > 1) sayHowMany(it)
+        }
+    }
     ProblemDialog(model.problem)
 }

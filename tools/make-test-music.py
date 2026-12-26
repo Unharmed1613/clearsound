@@ -1,9 +1,10 @@
 """Creates tagged test music from generated sine tones. No foreign recordings.
 
-Usage: python make-test-music.py <target folder> [--many 5000 | --artists]
+Usage: python make-test-music.py <target folder> [--many 5000 | --artists | --playlists]
 --many creates a large collection instead: 200 artists, 10 tracks per album, with guests,
 samplers, CD folders and folder pictures.
 --artists creates folders of artists with artist.jpg and artist.nfo, as other programs write them.
+--playlists creates two albums with M3U files and lists as streaming services export them.
 Needs ffmpeg on the PATH and mutagen (install it in a venv outside the repository).
 """
 import argparse
@@ -199,17 +200,59 @@ def artists(target: Path) -> None:
     drawing(without / "artist.jpg", "300x300", 90)
 
 
+def playlists(target: Path) -> None:
+    """Two albums, each with an M3U of its tracks, one list with gaps, a hidden one, and in "Import" files for the import."""
+    lists = target / "Import"
+    lists.mkdir(parents=True, exist_ok=True)
+    sound = target / "tone.mp3"
+    tone(sound)
+    data = sound.read_bytes()
+    sound.unlink()
+    band = "Die Generatoren"
+    songs = []
+    for album, count, ending in (("Erstes Summen", 13, "m3u"), ("Zweites Summen", 16, "m3u8")):
+        folder = target / band / album
+        folder.mkdir(parents=True, exist_ok=True)
+        lines = ["#EXTM3U"]
+        for number in range(1, count + 1):
+            title = f"{album.split()[0][:-2]}lied {number:02d}"
+            path = folder / f"{number:02d} - {title}.mp3"
+            path.write_bytes(data)
+            tag(path, title, [band], album, album_artist=band, track=str(number), date="2017", cover=red_png())
+            lines += [f"#EXTINF:1,{band} - {title}", path.name]
+            songs.append((title, album))
+        (folder / f"{album}.{ending}").write_text("\n".join(lines) + "\n", "utf-8")
+    first = f"{band}/Erstes Summen/01 - {songs[0][0]}.mp3"
+    (target / "Mit Lücken.m3u").write_text(f"#EXTM3U\n#EXTINF:1,{band} - {songs[0][0]}\n{first}\n#EXTINF:200,Niemand - Fehlt\nD:\\Musik\\Fehlt.mp3\n", "utf-8")
+    (target / "._Mit Lücken.m3u").write_bytes(b"\0\5\x16\7 not a playlist")
+    gaps = [("Not In The Library", "Nowhere"), ("Erstlied 01 - Live", "Erstes Summen")]
+    chosen = songs[2:6] + gaps
+    rows = ["Track name,Artist name,Album,Playlist name,Type,ISRC,Spotify - id"]
+    rows += [f'"{title}","{band}","{album}","Sommer","Playlist","",""' for title, album in chosen]
+    (lists / "one list.csv").write_text("\ufeff" + "\r\n".join(rows) + "\r\n", "utf-8")
+    rows += [f'"{title}","{band}","{album}","Herbst","Playlist","",""' for title, album in songs[20:23]]
+    rows += ['"Nothing","Nobody","","Winter","Playlist","",""']
+    (lists / "three lists.csv").write_text("\ufeff" + "\r\n".join(rows) + "\r\n", "utf-8")
+    rows = ['"Track URI","Track Name","Album Name","Artist Name(s)","Track Duration (ms)"']
+    rows += [f'"x:track:{i}","{title}","{album}","{band}","1000"' for i, (title, album) in enumerate(songs[6:9])]
+    (lists / "exportify.csv").write_text("\n".join(rows) + "\n", "utf-8")
+    (lists / "lines.txt").write_text("\n".join(f"{band} - {title}" for title, _ in chosen) + "\n", "utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
     parser.add_argument("--many", type=int, default=0)
     parser.add_argument("--artists", action="store_true")
+    parser.add_argument("--playlists", action="store_true")
     args = parser.parse_args()
     args.target.mkdir(parents=True, exist_ok=True)
     if args.many:
         many(args.target, args.many)
     elif args.artists:
         artists(args.target)
+    elif args.playlists:
+        playlists(args.target)
     else:
         base_set(args.target)
 

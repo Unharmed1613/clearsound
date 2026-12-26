@@ -478,6 +478,8 @@ class ListsUiTest {
         import()
         listOf("2 playlists left out: none of their tracks found", "9 of 10 tracks found", "Dido – Hunter", "Herbst", "1 of 2 tracks found", "Intro").forEach(::shows)
         rule.onNodeWithText("2 of 2 tracks found").assertDoesNotExist()
+        // Behind the sheet nobody would see it.
+        rule.onNodeWithText("3 playlists imported").assertDoesNotExist()
         tap("OK")
         shows("3 playlists imported")
         shows("Autofahrt")

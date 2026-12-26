@@ -67,8 +67,15 @@ Das Album, der Ordner, die Playlist oder die Favoriten, aus denen die **laufende
 _Avoid_: Quelle (das ist `TrackSource`)
 
 **Playlist** (`Playlist`):
-Eine gespeicherte, benannte Liste von **Titeln** in eigener Reihenfolge, derselbe auch mehrmals. Sie hängt an den Dateien: Fehlt eine, ist ihr Titel ausgeblendet und behält seinen Platz, bis sie wieder da ist. Lässt sich als M3U einlesen und exportieren; die eingelesene Datei ändert die App nie.
+Eine gespeicherte, benannte Liste von **Titeln** in eigener Reihenfolge, derselbe auch mehrmals. Sie hängt an den Dateien: Fehlt eine, ist ihr Titel ausgeblendet und behält seinen Platz, bis sie wieder da ist. Lässt sich aus einer **Playlist-Datei** einlesen und als M3U exportieren; die eingelesene Datei ändert die App nie.
 _Avoid_: Wiedergabeliste, laufende Liste
+
+**Playlist-Datei** (`PlaylistFile`):
+Eine M3U-, CSV- oder Textdatei, die **Titel** nennt, mit Pfad oder mit Interpret und Titel. Eine M3U in einem **Musikordner** erscheint beim Einlesen von selbst als **Playlist** und führt sie, bis der Nutzer die Playlist in der App ändert. Löscht er sie, bleibt sie weg, auch wenn die Datei noch da ist.
+_Avoid_: Import (das ist der Vorgang)
+
+**Fehlender Titel** (`MissingTrack`):
+Ein Eintrag einer **Playlist-Datei**, zu dem es in der **Bibliothek** keinen **Titel** gibt. Eine andere Aufnahme wie „Live“ zählt nicht als gefunden.
 
 **Stelle** (`position`):
 Wo im **Titel** die Wiedergabe gerade steht. Titel, Stelle und **laufende Liste** bleiben nach einem Neustart erhalten (Weiterhören). Bei Büchern hat jede **Fassung** ihre eigene Stelle.
