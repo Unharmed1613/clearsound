@@ -1,6 +1,6 @@
 # Player-Ergänzungen: Bauplan
 
-Am 26.12.2026 von Timo freigegeben und gebaut. Offen ist die Prüfung im Emulator (Task 5, Step 2 und 3). Teil 2 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen.
+Am 26.12.2026 von Timo freigegeben, gebaut und im Emulator geprüft. Offen ist nur Timos Handy (Kachel, Wischen und Spulen mit dem Finger). Bei der Prüfung gefunden und behoben: Direkt nach einem Neustart blieb die Kachel ohne Wirkung, weil Android den Ton erst erlaubt, wenn der Dienst seine Benachrichtigung zeigt. Teil 2 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
