@@ -9,7 +9,7 @@ Ein Ordner, den der Nutzer über Androids Ordnerauswahl freigegeben hat. Nur was
 _Avoid_: Quelle, Speicherort, Mediathek
 
 **Bibliothek** (`Library`):
-Alles, was die App aus den **Musikordnern** gelesen und in ihrer Datenbank abgelegt hat. Die Dateien sind die Wahrheit; die Bibliothek lässt sich jederzeit neu aufbauen, außer **Favoriten** und **Playlists**, die es nur in der App gibt.
+Alles, was die App aus den **Musikordnern** gelesen und in ihrer Datenbank abgelegt hat. Die Dateien sind die Wahrheit; die Bibliothek lässt sich jederzeit neu aufbauen, außer **Favoriten**, **Playlists** und **Hörverlauf**, die es nur in der App gibt.
 _Avoid_: Sammlung, Mediathek
 
 **Scan** (`scan`):
@@ -63,8 +63,16 @@ Ein **Titel**, den der Nutzer mit „Als Nächstes“ von Hand in die **laufende
 _Avoid_: Warteschlange als zweite Liste (es gibt nur die laufende Liste)
 
 **Herkunft** (`origin`):
-Das Album, der Ordner, die Playlist oder die Favoriten, aus denen die **laufende Liste** stammt.
+Das Album, der Ordner, die Playlist, die Favoriten oder die Liste des **Hörverlaufs**, woraus die **laufende Liste** stammt. Ein Tipp darauf öffnet die Seite, solange es sie gibt. **Eingereihte Titel** haben keine.
 _Avoid_: Quelle (das ist `TrackSource`)
+
+**Gehört** (`played`):
+Ein **Titel** zählt als gehört, wenn in einem Durchlauf die Hälfte oder 4 Minuten wirklich gelaufen sind, je nachdem, was zuerst kommt. Vorspulen und Pausen zählen nicht. Ein neuer Durchlauf beginnt mit jedem Titelwechsel, jeder Wiederholung und beim Zurückgehen an den Anfang.
+_Avoid_: Abgespielt (das ist auch ein nur angefangener Titel)
+
+**Hörverlauf** (`Play`):
+Jede einzelne Wiedergabe eines **gehörten** Titels mit Zeitpunkt und **Herkunft**. Daraus entstehen „Zuletzt gehört“ und „Oft gehört“. Er hängt an der Datei wie ein **Favorit**, bleibt auf dem Handy und lässt sich in den Einstellungen ausschalten und löschen.
+_Avoid_: Statistik, Protokoll
 
 **Playlist** (`Playlist`):
 Eine gespeicherte, benannte Liste von **Titeln** in eigener Reihenfolge, derselbe auch mehrmals. Sie hängt an den Dateien: Fehlt eine, ist ihr Titel ausgeblendet und behält seinen Platz, bis sie wieder da ist. Lässt sich aus einer **Playlist-Datei** einlesen und als M3U exportieren; die eingelesene Datei ändert die App nie.

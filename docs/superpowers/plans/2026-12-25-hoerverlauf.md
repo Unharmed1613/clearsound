@@ -1,6 +1,6 @@
 # Zuletzt und oft gehört: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 1 von [Version 1.2](2026-12-26-version-1-2.md); am 26.12.2026 an den Code von Version 1.1 angepasst (Datenbank 6, 17 Sprachen, Schalter für den Verlauf).
+Am 26.12.2026 von Timo freigegeben und gebaut (Zweig `feature/play-history`). Teil 1 von [Version 1.2](2026-12-26-version-1-2.md); am 26.12.2026 an den Code von Version 1.1 angepasst (Datenbank 6, 17 Sprachen, Schalter für den Verlauf).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
