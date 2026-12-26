@@ -8,6 +8,7 @@ import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -42,6 +43,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -308,6 +310,116 @@ class PlayerUiTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("player").assertIsDisplayed()
+    }
+
+    // Swiping the cover
+
+    private fun cover() = rule.onNodeWithTag("cover")
+    private fun picture() = rule.onNodeWithTag("coverPicture").fetchSemanticsNode()
+
+    /** By parts of the width of the cover, from its middle. */
+    private fun swipeCover(x: Float, y: Float = 0f, millis: Long = 200) {
+        cover().performTouchInput { swipe(center, center + Offset(width * x, height * y), millis) }
+        rule.waitForIdle()
+    }
+
+    private fun assertCoverAtRest(place: Rect) = assertEquals(place, picture().boundsInRoot)
+
+    @Test fun swipeLeftIsNextAndRightIsPrevious() {
+        player.nowPlaying(2, positionMs = 60_000)
+        openPlayer()
+        val place = picture().boundsInRoot
+        swipeCover(-0.45f)
+        assertEquals(listOf("next"), player.skips)
+        assertCoverAtRest(place)
+        swipeCover(0.45f)
+        assertEquals(listOf("next", "previousTitle"), player.skips)
+        assertCoverAtRest(place)
+    }
+
+    @Test fun aQuickFlickIsEnough() {
+        player.nowPlaying(2)
+        openPlayer()
+        swipeCover(-0.25f, millis = 60)
+        assertEquals(listOf("next"), player.skips)
+    }
+
+    @Test fun aShortSwipeSpringsBack() {
+        player.nowPlaying(2)
+        openPlayer()
+        val place = picture().boundsInRoot
+        swipeCover(-0.15f, millis = 2_000)
+        assertEquals(emptyList<String>(), player.skips)
+        assertCoverAtRest(place)
+    }
+
+    @Test fun nothingToSwipeToSpringsBack() {
+        player.nowPlaying(2, hasNext = false, hasPrevious = false)
+        openPlayer()
+        val place = picture().boundsInRoot
+        swipeCover(-0.45f)
+        swipeCover(0.45f)
+        assertEquals(emptyList<String>(), player.skips)
+        assertCoverAtRest(place)
+    }
+
+    @Test fun theCoverFollowsTheFinger() {
+        player.nowPlaying(2, hasNext = false)
+        openPlayer()
+        val place = picture().boundsInRoot
+        /** Slowly, so that letting go is no flick. */
+        fun pulled(x: Float): Float {
+            cover().performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(width * x / 10, 0f), 200) }
+            }
+            rule.waitForIdle()
+            val moved = picture().positionInRoot.x - place.left
+            cover().performTouchInput { up() }
+            rule.waitForIdle()
+            return moved / place.width
+        }
+        assertEquals("1:1, less what tells a swipe from a tap", 0.25f, pulled(0.25f), 0.06f)
+        assertEquals("a quarter without a title there", -0.1f, pulled(-0.4f), 0.02f)
+        assertEquals(emptyList<String>(), player.skips)
+    }
+
+    @Test fun quickSwipesAllCount() {
+        player.nowPlaying(2)
+        openPlayer()
+        rule.mainClock.autoAdvance = false
+        repeat(3) {
+            cover().performTouchInput { swipe(center, center - Offset(width * 0.45f, 0f), 100) }
+            // The next one begins while the cover still glides.
+            rule.mainClock.advanceTimeBy(48)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(listOf("next", "next", "next"), player.skips)
+    }
+
+    @Test fun pullingTheCoverDownStillCloses() {
+        player.nowPlaying(2)
+        openPlayer()
+        cover().performTouchInput { swipe(center, center + Offset(0f, height * 1.2f), 200) }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        assertEquals(emptyList<String>(), player.skips)
+    }
+
+    @Test fun aDiagonalPullDoesOnlyOne() {
+        player.nowPlaying(2)
+        openPlayer()
+        for ((x, y) in listOf(-0.45f to 0.45f, -0.45f to 0.6f, -0.45f to 0.3f, 0.45f to 0.47f)) {
+            player.skips.clear()
+            if (rule.onAllNodesWithTag("player").fetchSemanticsNodes().isEmpty()) {
+                rule.onNodeWithTag("miniPlayer").performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+                rule.waitForIdle()
+            }
+            swipeCover(x, y, millis = 100)
+            val closed = rule.onAllNodesWithTag("player").fetchSemanticsNodes().isEmpty()
+            assertEquals("$x $y", 1, player.skips.size + if (closed) 1 else 0)
+        }
     }
 
     @Test fun staysOpenAcrossRotation() {

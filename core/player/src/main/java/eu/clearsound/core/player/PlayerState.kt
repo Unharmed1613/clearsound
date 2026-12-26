@@ -28,6 +28,8 @@ data class PlayerState(
     val shuffle: Boolean = false,
     val repeat: Repeat = Repeat.OFF,
     val hasNext: Boolean = false,
+    /** False at the first title, unless the list repeats. */
+    val hasPrevious: Boolean = false,
     val sleepTimer: SleepTimer = SleepTimer.Off,
     /** See [PlayRequest.origin]. */
     val origin: String? = null,
@@ -48,6 +50,9 @@ interface PlayerControl {
     fun togglePlay()
     fun next()
     fun previous()
+
+    /** The title before, from its beginning, however far this one has played. [previous] goes to the beginning of this one first. */
+    fun previousTitle()
     fun seekTo(positionMs: Long)
 
     /** Queues titles behind the current one and those already waiting. Never starts the music. */

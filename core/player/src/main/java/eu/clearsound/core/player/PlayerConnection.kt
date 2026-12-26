@@ -116,6 +116,7 @@ class PlayerConnection(
     override fun togglePlay() = command { Util.handlePlayPauseButtonAction(it) }
     override fun next() = command { it.seekToNext() }
     override fun previous() = command { it.seekToPrevious() }
+    override fun previousTitle() = command { it.seekToPreviousMediaItem() }
     override fun seekTo(positionMs: Long) = command { it.seekTo(positionMs) }
     override fun playNext(ids: List<Long>) = command(queues = true) { it.sendCustomCommand(PLAY_NEXT, numbers(ids)) }
     override fun jumpTo(entry: Long) = toList(JUMP, listOf(entry))
@@ -172,6 +173,7 @@ class PlayerConnection(
                 else -> Repeat.OFF
             },
             hasNext = c.hasNextMediaItem(),
+            hasPrevious = c.hasPreviousMediaItem(),
             sleepTimer = c.sessionExtras.sleepTimer(),
             origin = c.sessionExtras.getString(ORIGIN),
         )

@@ -96,18 +96,26 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onClose: () -> Un
             val scrolling = Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0)
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                    NowPlayingCover(current, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
+                    SwipeableCover(current, state, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
                     Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist, onSleep) }
                 }
             } else {
                 val room = constraints.maxHeight
-                CoverAbove(room, scrolling.padding(horizontal = 24.dp), { NowPlayingCover(current, Modifier.fillMaxSize()) }) {
+                CoverAbove(room, scrolling.padding(horizontal = 24.dp), { SwipeableCover(current, state, Modifier.fillMaxSize()) }) {
                     Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist, onSleep) }
                 }
             }
         }
     }
     if (showSleep) SleepSheet(state.sleepTimer) { showSleep = false }
+}
+
+@Composable
+private fun SwipeableCover(current: NowPlaying, state: PlayerState, modifier: Modifier) {
+    val player = LocalPlayer.current
+    SwipeCover(state.hasPrevious, state.hasNext, player::previousTitle, player::next, modifier) {
+        NowPlayingCover(current, Modifier.fillMaxSize())
+    }
 }
 
 /** The cover takes what the controls leave of [room]; when that is too little, everything scrolls. */

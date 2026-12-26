@@ -24,9 +24,9 @@ class FakePlayer : PlayerControl {
     val removed = mutableListOf<List<Long>>()
     val undone = mutableListOf<List<Long>>()
 
-    fun nowPlaying(id: Long, durationMs: Long? = 240_000, positionMs: Long = 0, hasNext: Boolean = true) {
+    fun nowPlaying(id: Long, durationMs: Long? = 240_000, positionMs: Long = 0, hasNext: Boolean = true, hasPrevious: Boolean = true) {
         state.value = PlayerState(
-            NowPlaying(id, "Now $id", "Artist", "Debut", null, durationMs), 0, false, false, Repeat.OFF, hasNext,
+            NowPlaying(id, "Now $id", "Artist", "Debut", null, durationMs), 0, false, false, Repeat.OFF, hasNext, hasPrevious,
         )
         position = positionMs
     }
@@ -34,8 +34,11 @@ class FakePlayer : PlayerControl {
     override fun positionMs() = position
     override fun play(request: PlayRequest) { requests += request }
     override fun togglePlay() = state.update { it.copy(isPlaying = !it.isPlaying) }
-    override fun next() = Unit
-    override fun previous() = Unit
+    /** The calls that change the title, by name. */
+    val skips = mutableListOf<String>()
+    override fun next() { skips += "next" }
+    override fun previous() { skips += "previous" }
+    override fun previousTitle() { skips += "previousTitle" }
     override fun seekTo(positionMs: Long) { seeks += positionMs }
     override fun jumpTo(entry: Long) { jumps += entry }
     override fun playNext(ids: List<Long>) { queued += ids }

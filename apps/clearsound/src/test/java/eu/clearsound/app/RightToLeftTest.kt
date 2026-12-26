@@ -3,12 +3,15 @@ package eu.clearsound.app
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.LayoutDirection
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.core.design.ClearTheme
@@ -50,6 +53,15 @@ class RightToLeftTest {
         rule.onNodeWithTag("miniPlayer").performClick()
         rule.waitForIdle()
         assertTrue(left("Previous track") < left("Next track"))
+    }
+
+    @Test fun swipingTheCoverGoesTheSameWay() {
+        open()
+        rule.onNodeWithTag("miniPlayer").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cover").performTouchInput { swipe(center, center - Offset(width * 0.45f, 0f), 200) }
+        rule.waitForIdle()
+        assertEquals(listOf("next"), player.skips)
     }
 
     @Test fun nextStaysRightOfPlayInTheMiniPlayer() {

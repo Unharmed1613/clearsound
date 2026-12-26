@@ -79,6 +79,16 @@ class PlayerConnectionTest {
         waitUntil { state.current?.id == 1L && state.hasNext }
     }
 
+    @Test fun previousTitleSkipsTheBeginning() {
+        playing(1, 2, start = 1)
+        assertTrue(state.hasPrevious)
+        connection.seekTo(30_000)
+        waitUntil { service.exo.currentPosition >= 30_000 }
+        connection.previousTitle()
+        waitUntil { state.current?.id == 1L && !state.hasPrevious }
+        assertEquals(0.0, service.exo.currentPosition.toDouble(), 5_000.0)
+    }
+
     @Test fun queueFollowsTheShuffledOrder() {
         playing(1, 2, 3, 4, 5, start = 2)
         waitUntil { connection.queue.value.map { it.id } == listOf(1L, 2L, 3L, 4L, 5L) }
