@@ -1,8 +1,6 @@
 package eu.clearsound.app.player
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -31,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +61,9 @@ import eu.clearsound.app.lists.PlaylistButton
 import eu.clearsound.app.ui.ArtistLinks
 import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.MenuEntry
+import eu.clearsound.app.ui.RoundThumb
 import eu.clearsound.app.ui.TrackMenu
+import eu.clearsound.app.ui.clearSliderColors
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.app.ui.library
 import eu.clearsound.core.design.LocalClearColors
@@ -79,7 +77,7 @@ import kotlinx.coroutines.delay
 private val SMALLEST_COVER = 96.dp
 
 @Composable
-fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onClose: () -> Unit) {
+fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit) {
     val current = state.current ?: return
     var showSleep by rememberSaveable { mutableStateOf(false) }
     // The artists of the last title must not stay with this one.
@@ -88,7 +86,7 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onClose: () -> Un
         remember { library.artistsOfTrack(current.id) }.collectAsStateWithLifecycle(emptyList()).value
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(current, artists, onArtist, onClose)
+        Header(current, artists, onArtist, onEqualizer, onClose)
         val onSleep = { showSleep = true }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val scroll = rememberScrollState()
@@ -136,7 +134,9 @@ private fun CoverAbove(room: Int, modifier: Modifier, cover: @Composable () -> U
 }
 
 @Composable
-private fun Header(current: NowPlaying, artists: List<ArtistLink>, onArtist: (Long) -> Unit, onClose: () -> Unit) {
+private fun Header(
+    current: NowPlaying, artists: List<ArtistLink>, onArtist: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit,
+) {
     val c = LocalClearColors.current
     var menuOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +149,8 @@ private fun Header(current: NowPlaying, artists: List<ArtistLink>, onArtist: (Lo
         )
         TrackMenu(
             stringResource(R.string.more_actions_for, current.title), listOf(current.id), current.title, menuOpen, { menuOpen = it },
-            extra = artists.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } },
+            extra = artists.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } } +
+                MenuEntry(stringResource(R.string.equalizer), onEqualizer),
         )
     }
 }
@@ -273,16 +274,8 @@ private fun SeekBar(current: NowPlaying, target: SeekTarget) {
             contentDescription = label
             stateDescription = spoken
         },
-        colors = SliderDefaults.colors(
-            thumbColor = c.mark, activeTrackColor = c.mark, inactiveTrackColor = c.tint,
-            disabledThumbColor = c.tint, disabledInactiveTrackColor = c.tint, disabledActiveTrackColor = c.tint,
-        ),
-        // Hardly higher than the bar, unlike the tall line of Material, but as easy to hit.
-        thumb = {
-            Box(Modifier.size(20.dp, 44.dp), Alignment.Center) {
-                Box(Modifier.size(20.dp).background(if (duration != null) c.mark else c.tint, CircleShape))
-            }
-        },
+        colors = clearSliderColors(),
+        thumb = { RoundThumb(duration != null) },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         Text(formatTime(shown), style = MaterialTheme.typography.bodyMedium, color = c.body)

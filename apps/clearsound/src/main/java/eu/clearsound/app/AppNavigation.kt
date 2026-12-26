@@ -108,6 +108,7 @@ import eu.clearsound.app.player.PlayerSheet
 import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.search.SearchScreen
+import eu.clearsound.app.settings.EqualizerScreen
 import eu.clearsound.app.settings.InfoScreen
 import eu.clearsound.app.settings.LicenseScreen
 import eu.clearsound.app.settings.SettingsScreen
@@ -193,7 +194,11 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
                     playerOpen = false
                     nav.openPage("artist/$artist")
                 }
-                PlayerSheet(open = playerOpen && hasList, openArtist) { playerOpen = false }
+                val openEqualizer = {
+                    playerOpen = false
+                    nav.openPage("equalizer")
+                }
+                PlayerSheet(open = playerOpen && hasList, openArtist, openEqualizer) { playerOpen = false }
                 // Clear of the buttons: above the mini player, below those of the full player.
                 val above = if (playerOpen && hasList) 16.dp else if (hasList) 88.dp else 8.dp
                 SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = above))
@@ -323,7 +328,8 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
         }
     }
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
-    composable("settings") { SettingsScreen(it.to("info"), it.onBack()) }
+    composable("settings") { SettingsScreen(it.to("equalizer"), it.to("info"), it.onBack()) }
+    composable("equalizer") { EqualizerScreen(it.onBack()) }
     composable("info") { InfoScreen({ file -> it.to("license/$file")() }, it.onBack()) }
     composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
 }
