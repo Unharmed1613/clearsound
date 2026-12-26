@@ -7,6 +7,8 @@ import androidx.room.RawQuery
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import eu.clearsound.core.library.ArtistLink
+import eu.clearsound.core.library.RecentPlay
+import eu.clearsound.core.library.TrackFacts
 
 data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
@@ -103,6 +105,20 @@ abstract class QueryDao {
     abstract suspend fun recentlyPlayed(limit: Int): List<TrackInAlbum>
     @Query("$HEARD WHERE h.plays >= 2 ORDER BY h.plays DESC, h.lastAt DESC, h.lastId DESC LIMIT :limit")
     abstract suspend fun oftenPlayed(limit: Int): List<TrackInAlbum>
+
+    @Query(
+        """SELECT t.id, t.albumId, t.firstArtistId AS artistId, COALESCE(h.plays, 0) AS plays, h.lastAt AS lastPlayedAt,
+           f.documentId IS NOT NULL AS isFavorite FROM track t
+           LEFT JOIN (SELECT documentId, COUNT(*) AS plays, MAX(playedAt) AS lastAt FROM play WHERE playedAt < :before
+               GROUP BY documentId) h ON h.documentId = t.documentId
+           LEFT JOIN favorite f ON f.documentId = t.documentId""",
+    )
+    abstract suspend fun trackFacts(before: Long): List<TrackFacts>
+    @Query(
+        """SELECT t.id AS trackId, t.firstArtistId AS artistId, p.playedAt, p.origin FROM play p
+           JOIN track t ON t.documentId = p.documentId WHERE p.playedAt >= :since ORDER BY p.playedAt DESC, p.id DESC LIMIT :limit""",
+    )
+    abstract suspend fun recentPlays(since: Long, limit: Int): List<RecentPlay>
 
     @Query("SELECT ta.trackId, ta.artistId, a.name FROM track_artist ta JOIN artist a ON a.id = ta.artistId WHERE ta.trackId IN (:trackIds) ORDER BY ta.position")
     abstract suspend fun artistNames(trackIds: List<Long>): List<TrackArtistName>

@@ -14,8 +14,10 @@ import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlayableTrack
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistRow
+import eu.clearsound.core.library.RecentPlay
 import eu.clearsound.core.library.RemovedEntry
 import eu.clearsound.core.library.SearchResult
+import eu.clearsound.core.library.TrackFacts
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.library.TrackRow
@@ -57,6 +59,11 @@ open class FakeLibrary : LibraryRepository {
         recentlyPlayed.value = emptyList()
         oftenPlayed.value = emptyList()
     }
+
+    var facts = emptyList<TrackFacts>()
+    var recent = emptyList<RecentPlay>()
+    override suspend fun trackFacts(before: Long) = facts
+    override suspend fun recentPlays(since: Long) = recent
 
     override val favoriteArtists = MutableStateFlow(emptyList<ArtistRow>())
     override suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean) =

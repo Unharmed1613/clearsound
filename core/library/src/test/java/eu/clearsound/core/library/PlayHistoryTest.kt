@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -152,6 +153,66 @@ class PlayHistoryTest {
         library.clearPlayHistory()
         assertEquals(0, count("play"))
         assertEquals(0, count("lost_file"))
+    }
+
+    @Test fun factsCountOnlyWhatWasBefore() = runTest {
+        val (a, b) = add("1", "2")
+        listOf(10L, 20L, 30L).forEach { db.dao().addPlay(a, it, null) }
+        db.dao().addFavorite(b, 1)
+        val facts = views.trackFacts(before = 30).associateBy { it.id }
+        assertEquals(setOf(a, b), facts.keys)
+        with(facts.getValue(a)) {
+            assertEquals(Triple(2, 20L, false), Triple(plays, lastPlayedAt, isFavorite))
+            assertEquals(db.dao().trackByDocument("p:M/1.mp3")!!.albumId, albumId)
+        }
+        with(facts.getValue(b)) { assertEquals(Triple(0, null, true), Triple(plays, lastPlayedAt, isFavorite)) }
+    }
+
+    @Test fun factsNameTheFirstArtist() = runTest {
+        val file = { name: String -> SourceFile("p:M/$name.mp3", "u", "p:M", "$name.mp3", 1, 1) }
+        db.dao().writeTracks(
+            listOf(
+                TrackWrite.of(folder, file("1"), rawTags("1", listOf("A feat. B"), album = "X"), 1),
+                TrackWrite.of(folder, file("2"), rawTags("2", emptyList(), album = "X"), 1),
+            ),
+        )
+        val facts = views.trackFacts(before = 1).associateBy { it.id }
+        val a = db.query("SELECT id FROM artist WHERE name = 'A'", null).use { it.moveToFirst(); it.getLong(0) }
+        assertEquals(a, facts.getValue(id("1")).artistId)
+        assertNull(facts.getValue(id("2")).artistId)
+        db.dao().addPlay(id("1"), 5, null)
+        assertEquals(a, views.recentPlays(0).single().artistId)
+    }
+
+    @Test fun recentPlaysLatestFirst() = runTest {
+        val (a) = add("1")
+        db.dao().addPlay(a, 10, "album#1/X")
+        db.dao().addPlay(a, 20, null)
+        db.dao().addPlay(a, 30, "favorites")
+        val plays = views.recentPlays(20)
+        assertEquals(listOf(30L, 20L), plays.map { it.playedAt })
+        assertEquals(listOf("favorites", null), plays.map { it.origin })
+        assertEquals(listOf(a, a), plays.map { it.trackId })
+    }
+
+    @Test fun recentPlaysStopAt5000() = runTest {
+        add("1")
+        val sql = db.openHelper.writableDatabase
+        sql.beginTransaction()
+        repeat(5_001) { sql.execSQL("INSERT INTO play (documentId, playedAt) VALUES ('p:M/1.mp3', $it)") }
+        sql.setTransactionSuccessful()
+        sql.endTransaction()
+        val plays = views.recentPlays(0)
+        assertEquals(5_000, plays.size)
+        assertEquals(5_000L to 1L, plays.first().playedAt to plays.last().playedAt)
+    }
+
+    @Test fun playsOfGoneFilesAreLeftOut() = runTest {
+        val (a, b) = add("1", "2")
+        hear(a, b)
+        db.dao().removeTracks(listOf(b))
+        assertEquals(listOf(a), views.trackFacts(before = clock).map { it.id })
+        assertEquals(listOf(a), views.recentPlays(0).map { it.trackId })
     }
 
     @Test fun playOfAGoneTrackIsIgnored() = runTest {

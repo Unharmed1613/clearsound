@@ -118,6 +118,12 @@ data class PlaylistDetail(val playlist: PlaylistRow, val entries: List<PlaylistE
 /** Where the picture of an album may be: in one of the files, else in [imageUri]. */
 data class CoverSource(val trackUris: List<String>, val imageUri: String?)
 
+/** A track with what is known of it before a moment. [artistId]: its first artist. */
+data class TrackFacts(val id: Long, val albumId: Long, val artistId: Long?, val plays: Int, val lastPlayedAt: Long?, val isFavorite: Boolean)
+
+/** One time a track was heard that is still there. [origin] as given to [LibraryRepository.addPlay]. */
+data class RecentPlay(val trackId: Long, val artistId: Long?, val playedAt: Long, val origin: String?)
+
 /** The library as lists, sorted by the rules of the current language. */
 interface LibraryViews {
     val artists: Flow<List<ArtistRow>>
@@ -132,6 +138,12 @@ interface LibraryViews {
 
     /** The 100 tracks heard most, at least twice. Equal counts: the one heard last comes first. */
     val oftenPlayed: Flow<List<TrackRow>>
+
+    /** Every track of the library. Plays at or after [before] do not count. */
+    suspend fun trackFacts(before: Long): List<TrackFacts>
+
+    /** The plays from [since] on, the latest first, at most 5,000. */
+    suspend fun recentPlays(since: Long): List<RecentPlay>
 
     /** Artists with a heart, the latest first. Only those with music in the library. */
     val favoriteArtists: Flow<List<ArtistRow>>

@@ -30,6 +30,7 @@ import java.util.Locale
 
 private const val MAX_FOUND = 100
 private const val MAX_HEARD = 100
+private const val MAX_RECENT_PLAYS = 5_000
 private const val MAX_COVER_TRACKS = 5
 private const val MAX_IDS = 900
 private const val MAX_PICTURE_ALBUMS = 5
@@ -65,6 +66,10 @@ internal class RoomLibraryViews(
     override val recentlyPlayed: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "play") { dao.recentlyPlayed(MAX_HEARD).toRows() }
 
     override val oftenPlayed: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "play") { dao.oftenPlayed(MAX_HEARD).toRows() }
+
+    override suspend fun trackFacts(before: Long): List<TrackFacts> = dao.trackFacts(before)
+
+    override suspend fun recentPlays(since: Long): List<RecentPlay> = dao.recentPlays(since, MAX_RECENT_PLAYS)
 
     override val favoriteArtists: Flow<List<ArtistRow>> = live(*ARTIST_TABLES, "favorite_artist") { dao.favoriteArtists().toArtistRows() }
 
