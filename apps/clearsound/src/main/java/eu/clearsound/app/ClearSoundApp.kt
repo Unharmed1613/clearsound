@@ -21,7 +21,10 @@ import kotlinx.coroutines.MainScope
 class ClearSoundApp : Application(), SingletonImageLoader.Factory {
     val musicCheck by lazy { MusicCheck(Library.repository(this), SystemClock::elapsedRealtime) }
 
-    val player by lazy { PlayerConnection(this, ClearSoundPlaybackService::class.java, MainScope()) }
+    /** Ends with the process. */
+    val scope = MainScope()
+
+    val player by lazy { PlayerConnection(this, ClearSoundPlaybackService::class.java, scope) }
 
     /** For the screens and for the notification. */
     val covers by lazy {

@@ -20,6 +20,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -41,6 +42,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -190,6 +194,7 @@ open class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         savePlace()
+        mutablePlaying.value = false
         scope.cancel()
         session.release()
         player.release()
@@ -253,6 +258,7 @@ open class PlaybackService : MediaLibraryService() {
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            mutablePlaying.value = !Util.shouldShowPlayButton(player)
             // While titles are being skipped, the list is saved together with the place where that ends.
             if (listChanged && !this@PlaybackService.player.inErrorStreak) {
                 listChanged = false
@@ -362,5 +368,12 @@ open class PlaybackService : MediaLibraryService() {
         override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = embedded.decodeBitmap(data)
         override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
             scope.future { source.artwork(uri) ?: throw java.io.FileNotFoundException("No cover") }
+    }
+
+    companion object {
+        private val mutablePlaying = MutableStateFlow(false)
+
+        /** Whether the service of this process plays right now, false without one. What a button for play and pause would show. */
+        val playing: StateFlow<Boolean> = mutablePlaying.asStateFlow()
     }
 }
