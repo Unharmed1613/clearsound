@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,15 +36,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.NoMusic
@@ -65,8 +71,13 @@ import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.player.PlayRequest
 import kotlinx.coroutines.flow.map
 
-private val TILE = Modifier.width(132.dp)
-private val ARTIST_TILE = Modifier.width(108.dp)
+private const val LARGE_TEXT = 1.4f
+private val COVER_TILE = 132.dp
+private val ARTIST_TILE = 108.dp
+
+/** Tiles grow with the font, up to a size of which two still fit on a phone. */
+@Composable
+private fun grown(width: Dp): Dp = width * LocalDensity.current.fontScale.coerceIn(1f, LARGE_TEXT)
 
 /** Where the start page leads to. */
 class HomeLinks(
@@ -99,9 +110,9 @@ fun HomeContent(home: Home?, links: HomeLinks, noMusic: Boolean = false) {
         row(R.string.home_resume, home.resume, { it.tile.key() }) { ResumeTile(it) }
         row(R.string.recently_played, home.recent, { it.key() }) { tile ->
             when (tile) {
-                is HomeTile.OfAlbum -> AlbumTile(tile.row, TILE) { links.album(tile.row.id) }
+                is HomeTile.OfAlbum -> AlbumTile(tile.row, Modifier.width(grown(COVER_TILE))) { links.album(tile.row.id) }
                 is HomeTile.OfPlaylist -> PlaylistTile(tile.row, links.playlist)
-                is HomeTile.OfArtist -> ArtistTile(tile.row, ARTIST_TILE) { links.artist(tile.row.id) }
+                is HomeTile.OfArtist -> ArtistTile(tile.row, Modifier.width(grown(ARTIST_TILE))) { links.artist(tile.row.id) }
             }
         }
         if (home.mix.isNotEmpty()) {
@@ -110,10 +121,10 @@ fun HomeContent(home: Home?, links: HomeLinks, noMusic: Boolean = false) {
                 MixTile(home.mix, home.mixCovers)
             }
         }
-        row(R.string.home_artists, home.artists, { it.id }) { ArtistTile(it, ARTIST_TILE) { links.artist(it.id) } }
-        row(R.string.home_long_ago, home.longAgo, { it.id }) { AlbumTile(it, TILE) { links.album(it.id) } }
-        row(R.string.home_newest, home.newest, { it.id }) { AlbumTile(it, TILE) { links.album(it.id) } }
-        row(R.string.home_never, home.neverHeard, { it.id }) { AlbumTile(it, TILE) { links.album(it.id) } }
+        row(R.string.home_artists, home.artists, { it.id }) { ArtistTile(it, Modifier.width(grown(ARTIST_TILE))) { links.artist(it.id) } }
+        row(R.string.home_long_ago, home.longAgo, { it.id }) { AlbumTile(it, Modifier.width(grown(COVER_TILE))) { links.album(it.id) } }
+        row(R.string.home_newest, home.newest, { it.id }) { AlbumTile(it, Modifier.width(grown(COVER_TILE))) { links.album(it.id) } }
+        row(R.string.home_never, home.neverHeard, { it.id }) { AlbumTile(it, Modifier.width(grown(COVER_TILE))) { links.album(it.id) } }
         row(R.string.playlists, home.playlists, { it.id }) { PlaylistTile(it, links.playlist) }
     }
 }
@@ -129,9 +140,23 @@ private fun <T> LazyListScope.row(title: Int, entries: List<T>, key: (T) -> Any,
     if (entries.isEmpty()) return
     item(key = title) {
         SectionTitle(stringResource(title))
-        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyRow(state = rememberRowState(entries), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items(entries, key = key) { tile(it) }
         }
+    }
+}
+
+/**
+ * A list keeps the tile in place that stood first. When newer ones come in before it, a row that nobody
+ * has scrolled would move on to its end and hide them, so such a row goes back to its start.
+ */
+@Composable
+private fun rememberRowState(entries: List<*>): LazyListState {
+    val state = rememberLazyListState()
+    return remember(state, entries) {
+        // Before the new entries are laid out, this is still the place among the old ones.
+        val untouched = Snapshot.withoutReadObservation { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }
+        state.also { if (untouched) it.requestScrollToItem(0) }
     }
 }
 
@@ -192,8 +217,9 @@ private fun ResumeTile(resume: Resume) {
         is HomeTile.OfArtist -> return
     }
     CoverTile(
-        title, stringResource(R.string.home_resume_next, resume.nextTitle), { player.play(resume.request) }, TILE,
-        subtitleLines = 2, onClickLabel = stringResource(R.string.play),
+        title, stringResource(R.string.home_resume_next, resume.nextTitle), { player.play(resume.request) }, Modifier.width(grown(COVER_TILE)),
+        // With a large font the words before the title take up to two lines alone.
+        subtitleLines = if (LocalDensity.current.fontScale > LARGE_TEXT) 4 else 2, onClickLabel = stringResource(R.string.play),
     ) {
         if (resume.tile is HomeTile.OfAlbum) Cover(resume.tile.row.cover, it)
         if (resume.tile is HomeTile.OfPlaylist) PlaylistCover(resume.tile.row.covers, it)
@@ -202,7 +228,7 @@ private fun ResumeTile(resume: Resume) {
 
 @Composable
 private fun PlaylistTile(list: PlaylistRow, onPlaylist: (Long) -> Unit) =
-    CoverTile(list.name, list.trackSummary(), { onPlaylist(list.id) }, TILE) { PlaylistCover(list.covers, it) }
+    CoverTile(list.name, list.trackSummary(), { onPlaylist(list.id) }, Modifier.width(grown(COVER_TILE))) { PlaylistCover(list.covers, it) }
 
 /** The whole tile is the button; the symbol only shows what it does. */
 @Composable

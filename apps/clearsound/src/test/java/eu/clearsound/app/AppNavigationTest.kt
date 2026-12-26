@@ -436,6 +436,20 @@ class AppNavigationTest {
         assertEquals(before, rule.onNodeWithText("Album 9").getUnclippedBoundsInRoot())
     }
 
+    @Test @Config(qualifiers = "en-w400dp-h800dp") fun rowsBeginWithTheNewestAfterComingBack() {
+        fun albums(count: Long) = (1L..count).map { albumRow(it).copy(newestTrack = it) }
+        fun left(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot().left
+        fake.albums.value = albums(12)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Album 12").fetchSemanticsNodes().isNotEmpty() }
+        val start = left("Album 12")
+        rule.onNodeWithText("Album 12").performClick()
+        rule.waitForIdle()
+        fake.albums.value = albums(21)
+        button("Back")
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Album 21").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(start, left("Album 21"))
+    }
+
     @Test fun anEmptyLibraryKeepsSearchAndButtons() {
         fake.albums.value = emptyList()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("There are no audio files in your music folders.").fetchSemanticsNodes().isNotEmpty() }

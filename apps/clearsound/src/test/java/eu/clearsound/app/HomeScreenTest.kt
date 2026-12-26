@@ -3,6 +3,9 @@ package eu.clearsound.app
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -29,6 +32,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -101,6 +106,22 @@ class HomeScreenTest {
                 ClearTheme { HomeContent(home, links, noMusic) }
             }
         }
+        rule.waitForIdle()
+    }
+
+    /** What the page shows now; for tests in which it changes. */
+    private var shown by mutableStateOf<Home?>(null)
+    private fun showChanging(home: Home, direction: LayoutDirection = LayoutDirection.Ltr) {
+        shown = home
+        rule.setContent {
+            CompositionLocalProvider(LocalPlayer provides player, LocalLayoutDirection provides direction) {
+                ClearTheme { HomeContent(shown, links) }
+            }
+        }
+        rule.waitForIdle()
+    }
+    private fun change(home: Home) {
+        shown = home
         rule.waitForIdle()
     }
 
@@ -189,6 +210,89 @@ class HomeScreenTest {
         val first = rule.onNodeWithText("New 30").getUnclippedBoundsInRoot()
         assertTrue(first.right > screen.right - 24.dp)
         assertTrue(rule.onNodeWithText("New 31").getUnclippedBoundsInRoot().right <= first.left)
+    }
+
+    // Rows whose content changes
+
+    private fun newest(ids: LongProgression) = ids.map { album(it, "New $it") }
+    private fun row() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).onFirst()
+    private fun left(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot().left
+
+    /** As in a first scan, which finds newer albums again and again. */
+    @Test fun aRowNobodyScrolledStaysAtItsStart() {
+        showChanging(Home(newest = newest(112L downTo 101L)))
+        val start = left("New 112")
+        change(Home(newest = newest(115L downTo 104L)))
+        assertEquals(start, left("New 115"))
+        change(Home(newest = newest(121L downTo 110L)))
+        assertEquals(start, left("New 121"))
+        change(Home(newest = newest(221L downTo 210L)))
+        assertEquals(start, left("New 221"))
+    }
+
+    @Test fun aRowNobodyScrolledStaysAtItsStartInArabic() {
+        showChanging(Home(newest = newest(112L downTo 101L)), LayoutDirection.Rtl)
+        val start = left("New 112")
+        change(Home(newest = newest(121L downTo 110L)))
+        assertEquals(start, left("New 121"))
+    }
+
+    @Test fun everyRowStaysAtItsStart() {
+        fun home(first: Long): Home {
+            fun ids(row: Int) = (first + row * 1_000).let { it downTo it - 11 }
+            fun albums(row: Int) = ids(row).map { album(it, "Tile $it") }
+            fun playlists(row: Int) = ids(row).map { PlaylistRow(it, "Tile $it", 1, emptyList()) }
+            return Home(
+                resume = albums(0).map { Resume(HomeTile.OfAlbum(it), "Next", PlayRequest(listOf(1), 0)) },
+                recent = playlists(1).map { HomeTile.OfPlaylist(it) }, artists = ids(2).map { ArtistRow(it, "Tile $it", 1, 0) },
+                longAgo = albums(3), newest = albums(4), neverHeard = albums(5), playlists = playlists(6),
+            )
+        }
+        showChanging(home(112))
+        val starts = (0..6).map { left("Tile ${112 + it * 1_000}") }
+        change(home(121))
+        assertEquals(starts, (0..6).map { left("Tile ${121 + it * 1_000}") })
+    }
+
+    @Test fun aScrolledRowKeepsItsPlace() {
+        showChanging(Home(newest = newest(112L downTo 101L)))
+        row().performScrollToNode(hasText("New 107"))
+        row().performTouchInput { swipeLeft(startX = centerX, endX = centerX - 50f, durationMillis = 1_000) }
+        rule.waitForIdle()
+        val before = left("New 107")
+        change(Home(newest = newest(115L downTo 104L)))
+        assertEquals(before, left("New 107"))
+    }
+
+    // Large text
+
+    /** What can be read of a text that may end in an ellipsis. */
+    private fun readable(text: String): String {
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(text, substring = true, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.single()
+        return layout.layoutInput.text.text.take(layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+    }
+
+    private fun theNextTitleCanBeRead() {
+        show(Home(resume = listOf(debut.copy(nextTitle = "Unfinished Sympathy and a lot more that has no room"))))
+        val shown = readable("Unfinished")
+        assertTrue(shown, "Unfinished" in shown)
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test @Config(qualifiers = "de-w360dp-h800dp", fontScale = 2f) fun theNextTitleCanBeReadWithLargeText() = theNextTitleCanBeRead()
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test @Config(qualifiers = "ar-w360dp-h800dp", fontScale = 2f) fun theNextTitleCanBeReadWithLargeTextInArabic() = theNextTitleCanBeRead()
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test @Config(qualifiers = "de-w360dp-h800dp", fontScale = 1.3f) fun theNextTitleCanBeReadWithSomewhatLargerText() = theNextTitleCanBeRead()
+
+    @Test @Config(fontScale = 2f) fun tilesGrowWithTheTextButNotAsMuch() {
+        show(full)
+        rule.onNodeWithText("Homogenic").assertWidthIsEqualTo(132.dp * 1.4f)
+        rule.onNodeWithText("Travis").assertWidthIsEqualTo(108.dp * 1.4f)
     }
 
     /** Needs real letter widths. */
