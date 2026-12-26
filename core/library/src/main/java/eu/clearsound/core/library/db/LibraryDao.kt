@@ -183,10 +183,9 @@ abstract class LibraryDao {
     @Transaction
     open suspend fun removeTracks(ids: List<Long>) {
         val touched = ids.chunked(MAX_IDS).flatMap { albumsOfTracks(it) }.toSet()
-        ids.chunked(MAX_IDS).forEach {
-            describeLostFiles(it)
-            deleteTracks(it)
-        }
+        ids.chunked(MAX_IDS).forEach { describeLostFiles(it) }
+        ids.chunked(MAX_IDS).forEach { describeFilesLikeLostOnes(it) }
+        ids.chunked(MAX_IDS).forEach { deleteTracks(it) }
         touched.forEach { refreshAlbum(it) }
         touched.toList().chunked(MAX_IDS).forEach { raiseCoverVersions(it) }
         deleteUnusedArtists()
@@ -226,12 +225,23 @@ abstract class LibraryDao {
         if (deleteLostFile(track.documentId) > 0) return
         // Without a length the file could not be read, which says too little.
         if (track.durationMs <= 0) return
-        val lost = lostFile(track.title, track.size, track.durationMs) ?: return
+        val lost = lostFile(track.title, track.size, track.durationMs) ?: renamedFile(track) ?: return
         moveFavorite(lost, track.documentId)
         deleteFavorite(lost)
         moveInPlaylists(lost, track.documentId)
         movePlays(lost, track.documentId)
         deleteLostFile(lost)
+    }
+
+    /**
+     * A file without a title tag is called like its file, so its title went with the old name. Only one
+     * lost file of the same size and length may be like that: rather no heart than one at the wrong title.
+     */
+    private suspend fun renamedFile(track: Track): String? {
+        if (track.title != titleFromFileName(track.fileName)) return null
+        return lostFilesLike(track.size, track.durationMs)
+            .filter { it.title == titleFromFileName(folderName(it.documentId)) }
+            .singleOrNull()?.documentId
     }
 
     private suspend fun artistId(name: String): Long {
@@ -312,11 +322,21 @@ abstract class LibraryDao {
            SELECT documentId, title, size, durationMs FROM track f WHERE id IN (:trackIds) AND $KEPT""",
     )
     protected abstract suspend fun describeLostFiles(trackIds: List<Long>)
+
+    /** Also those that could be mistaken for one of them, so that [renamedFile] knows there is more than one. */
+    @Query(
+        """INSERT OR IGNORE INTO lost_file (documentId, title, size, durationMs)
+           SELECT documentId, title, size, durationMs FROM track f WHERE id IN (:trackIds)
+           AND EXISTS (SELECT 1 FROM lost_file l WHERE l.size = f.size AND l.durationMs = f.durationMs)""",
+    )
+    protected abstract suspend fun describeFilesLikeLostOnes(trackIds: List<Long>)
     @Query(
         """SELECT documentId FROM lost_file f WHERE title = :title AND size = :size AND durationMs = :durationMs
            AND $KEPT AND documentId NOT IN (SELECT documentId FROM track) LIMIT 1""",
     )
     protected abstract suspend fun lostFile(title: String, size: Long, durationMs: Long): String?
+    @Query("SELECT * FROM lost_file WHERE size = :size AND durationMs = :durationMs AND documentId NOT IN (SELECT documentId FROM track)")
+    protected abstract suspend fun lostFilesLike(size: Long, durationMs: Long): List<LostFile>
     /** Does nothing if the new file has a heart of its own. */
     @Query("UPDATE OR IGNORE favorite SET documentId = :to WHERE documentId = :from")
     protected abstract suspend fun moveFavorite(from: String, to: String)

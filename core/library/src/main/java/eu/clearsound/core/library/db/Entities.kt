@@ -146,7 +146,8 @@ data class PlaylistFile(
 
 /**
  * What a file with a heart, a place in a playlist or a play was like when it vanished, to know it
- * again under another name or in another folder.
+ * again under another name or in another folder. Files of the same size and length that vanished with
+ * it are here, too: they could be mistaken for it.
  */
 // The index is for the search for a new file. Size first: it alone nearly always tells files apart.
 @Entity(tableName = "lost_file", indices = [Index("size", "title")])

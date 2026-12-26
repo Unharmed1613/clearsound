@@ -7,6 +7,9 @@ import eu.clearsound.core.library.rules.isVarious
 import eu.clearsound.core.library.scan.SourceFile
 import eu.clearsound.core.library.tags.RawTags
 
+/** The title of a file without a title tag. */
+internal fun titleFromFileName(name: String): String = name.substringBeforeLast('.')
+
 /** One read file with all rules applied, ready to be stored. */
 data class TrackWrite(
     val folderId: Long,
@@ -30,7 +33,7 @@ data class TrackWrite(
         fun of(folderId: Long, file: SourceFile, tags: RawTags?, readAt: Long) = TrackWrite(
             folderId = folderId,
             file = file,
-            title = tags?.title ?: file.name.substringBeforeLast('.'),
+            title = tags?.title ?: titleFromFileName(file.name),
             artists = tags?.let(ArtistSplitter::trackArtists).orEmpty(),
             albumArtists = tags?.let(ArtistSplitter::albumArtists).orEmpty(),
             isVarious = tags?.albumArtists.orEmpty().any(::isVarious),

@@ -393,6 +393,72 @@ class ScannerTest {
         assertEquals(listOf("p:M/keep.mp3"), favorites())
     }
 
+    /** A file whose title comes from its name. */
+    private fun untitled(path: String, durationMs: Long = 1000) {
+        source.put(path, size = 7)
+        reader.tags["uri:$path"] = rawTags(null, listOf("A")).copy(durationMs = durationMs)
+    }
+
+    @Test fun aRenamedFileWithoutTitleKeepsEverything() = runTest {
+        addFolder()
+        untitled("p:M/01.mp3")
+        scan()
+        favor("p:M/01.mp3")
+        hear("p:M/01.mp3", "p:M/01.mp3")
+        playlist("A", "p:M/01.mp3")
+        source.files.clear()
+        untitled("p:M/new/Track.one.mp3")
+        scan()
+        assertEquals(listOf("p:M/new/Track.one.mp3"), favorites())
+        assertEquals(listOf("p:M/new/Track.one.mp3"), places().map { it.third })
+        assertEquals(listOf("Track.one"), often())
+    }
+
+    @Test fun twoLostFilesAlikeGiveNothing() = runTest {
+        addFolder()
+        listOf("p:M/1.mp3", "p:M/2.mp3").forEach { untitled(it) }
+        scan()
+        favor("p:M/1.mp3")
+        favor("p:M/2.mp3")
+        source.files.clear()
+        listOf("p:M/a.mp3", "p:M/b.mp3").forEach { untitled(it) }
+        scan()
+        assertEquals(emptyList<String>(), favorites())
+    }
+
+    /** The one without a heart counts as well: nobody knows which of the new ones is which. */
+    @Test fun twoLostFilesAlikeWithOneHeartGiveNothing() = runTest {
+        for (loved in listOf("1", "2")) {
+            val f = addFolder()
+            listOf("p:M/1.mp3", "p:M/2.mp3").forEach { untitled(it) }
+            scan()
+            favor("p:M/$loved.mp3")
+            source.files.clear()
+            listOf("p:M/a.mp3", "p:M/b.mp3").forEach { untitled(it) }
+            scan()
+            assertEquals("heart at $loved", emptyList<String>(), favorites())
+            source.files.clear()
+            dao.removeFolder(f)
+        }
+    }
+
+    @Test fun aTitleTagIsNotGuessed() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3", size = 7)
+        tagged("p:M/1.mp3", "Song")
+        untitled("p:M/2.mp3", durationMs = 2000)
+        scan()
+        favor("p:M/1.mp3")
+        favor("p:M/2.mp3")
+        source.files.clear()
+        // One has no title but may be the song, the other has a title of its own.
+        untitled("p:M/a.mp3")
+        source.put("p:M/b.mp3", size = 7)
+        tagged("p:M/b.mp3", "Other", durationMs = 2000)
+        scan()
+        assertEquals(emptyList<String>(), favorites())
+    }
+
     // Playlists
 
     /** A playlist with a place for each of [paths]. */
