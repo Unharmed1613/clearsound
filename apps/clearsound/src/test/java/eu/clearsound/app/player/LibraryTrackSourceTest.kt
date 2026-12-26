@@ -148,7 +148,7 @@ class LibraryTrackSourceTest {
 
     @Test fun tapInAPlaylistPlaysItFromThere() = runTest {
         playlist()
-        assertEquals(PlayRequest(listOf(3, 2, 3), 1, origin = "playlist/Sommer"), source.listFor("track/2@playlist/3"))
+        assertEquals(PlayRequest(listOf(3, 2, 3), 1, origin = "playlist#3/Sommer"), source.listFor("track/2@playlist/3"))
         assertEquals(PlayRequest(listOf(9, 2), 1, origin = "favorites"), source.listFor("track/2@favorites"))
         assertEquals("the playlist is gone", PlayRequest(listOf(2), 0), source.listFor("track/2@playlist/4"))
     }
@@ -172,9 +172,9 @@ class LibraryTrackSourceTest {
 
     @Test fun tapInTheTreeFollowsTheRulesOfTheApp() = runTest {
         val inAlbum = idOf(idOf(TrackSource.ROOT, "Albums"), "Album")
-        assertEquals(PlayRequest(listOf(1, 2, 3), 1, origin = ListOrigin.Album("Album").encode()), source.listFor(idOf(inAlbum, "Title 2")))
+        assertEquals(PlayRequest(listOf(1, 2, 3), 1, origin = ListOrigin.Album("Album", 7).encode()), source.listFor(idOf(inAlbum, "Title 2")))
         val inFolder = idOf(idOf(TrackSource.ROOT, "Folders"), "M")
-        assertEquals("without the folders below", PlayRequest(listOf(1, 2), 1, origin = ListOrigin.Folder("M").encode()), source.listFor(idOf(inFolder, "Title 2")))
+        assertEquals("without the folders below", PlayRequest(listOf(1, 2), 1, origin = ListOrigin.Folder("M", "p:M").encode()), source.listFor(idOf(inFolder, "Title 2")))
         val onOtherAlbum = idOf(idOf(idOf(TrackSource.ROOT, "Artists"), "A"), "Title 9")
         assertNull("plays on its own", source.listFor(onOtherAlbum))
         assertEquals("9", onOtherAlbum)

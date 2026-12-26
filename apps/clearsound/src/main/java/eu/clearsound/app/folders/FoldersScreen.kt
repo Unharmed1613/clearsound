@@ -63,7 +63,7 @@ fun FolderContent(path: String?, onFolder: (String) -> Unit) {
             }
             items(listing.tracks, key = { it.id }) { 
                 TrackListRow(it, it.artists.joinToString(", "), it.id == current) {
-                    player.play(playRequest(PlayFrom.LIST, listing.tracks, it.id, path?.let { p -> ListOrigin.Folder(folderName(p)) }))
+                    player.play(playRequest(PlayFrom.LIST, listing.tracks, it.id, path?.let { p -> ListOrigin.Folder(folderName(p), p) }))
                 }
             }
         }

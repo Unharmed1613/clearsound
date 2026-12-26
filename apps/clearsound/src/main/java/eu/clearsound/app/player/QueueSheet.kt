@@ -1,12 +1,15 @@
 package eu.clearsound.app.player
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -22,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +38,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +53,7 @@ import eu.clearsound.app.ui.Reorder
 import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.durationBelow
 import eu.clearsound.app.ui.formatTime
+import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.rememberReorder
 import eu.clearsound.app.ui.rememberShowMessage
 import eu.clearsound.core.design.LocalClearColors
@@ -55,7 +62,7 @@ import eu.clearsound.core.player.QueueEntry
 /** The current list as it is really played, beginning with the current title. Upcoming titles can be moved and removed. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
+fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onOpen: (route: String) -> Unit, onClose: () -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     val resources = LocalContext.current.resources
@@ -76,12 +83,7 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
         containerColor = c.raised,
     ) {
         SectionTitle(stringResource(R.string.current_list))
-        if (origin != null) {
-            Text(
-                stringResource(R.string.playing_from, origin.displayName()), Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium, color = c.body, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (origin != null) Origin(origin, onOpen)
         val list = rememberLazyListState()
         var jumped by remember { mutableStateOf(false) }
         LaunchedEffect(currentIndex) {
@@ -129,6 +131,24 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
             SnackbarHost(messages)
         }
     }
+}
+
+/** Where the list comes from, a link as long as that page is there. */
+@Composable
+private fun Origin(origin: ListOrigin, onOpen: (route: String) -> Unit) {
+    val c = LocalClearColors.current
+    val library = library()
+    val route = key(origin) { produceState<String?>(null) { value = origin.route(library) }.value }
+    val link = if (route == null) {
+        Modifier
+    } else {
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(route) }.heightIn(min = 48.dp).wrapContentHeight()
+    }
+    Text(
+        stringResource(R.string.playing_from, origin.displayName()), link.padding(horizontal = 20.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.bodyMedium, color = if (route == null) c.body else c.mark,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable

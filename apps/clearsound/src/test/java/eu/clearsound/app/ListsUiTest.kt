@@ -315,7 +315,7 @@ class ListsUiTest {
         tap("Play")
         val ids = listOf(1L, 2L, 1L, 3L)
         assertEquals(
-            listOf(PlayRequest(ids, 2, origin = "playlist/Sommer"), PlayRequest(ids, 0, shuffle = false, origin = "playlist/Sommer")),
+            listOf(PlayRequest(ids, 2, origin = "playlist#3/Sommer"), PlayRequest(ids, 0, shuffle = false, origin = "playlist#3/Sommer")),
             player.requests,
         )
     }

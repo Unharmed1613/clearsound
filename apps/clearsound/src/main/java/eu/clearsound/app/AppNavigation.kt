@@ -124,8 +124,6 @@ import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.player.PlayerControl
 
-private const val ARTIST_ROUTE = "artist/{id}"
-
 private enum class Tab(val route: String, val label: Int, val icon: ImageVector) {
     ARTISTS("artists", R.string.tab_artists, Icons.Outlined.Person),
     ALBUMS("albums", R.string.tab_albums, Icons.Outlined.Album),
@@ -184,7 +182,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
                 }
                 val openArtist = { artist: Long ->
                     playerOpen = false
-                    nav.openArtist(artist)
+                    nav.openPage("artist/$artist")
                 }
                 PlayerSheet(open = playerOpen && hasList, openArtist) { playerOpen = false }
                 // Clear of the buttons: above the mini player, below those of the full player.
@@ -196,7 +194,14 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
                 nav.openTab(it)
             }
         }
-        if (listOpen && hasList) QueueSheet(state.currentIndex, decodeOrigin(state.origin)) { listOpen = false }
+        if (listOpen && hasList) {
+            val openOrigin = { route: String ->
+                listOpen = false
+                playerOpen = false
+                nav.openOrigin(route)
+            }
+            QueueSheet(state.currentIndex, decodeOrigin(state.origin), openOrigin) { listOpen = false }
+        }
         adding?.let { (ids, name) ->
             AddToPlaylistSheet(remember(ids) { ids.toList() }, name) { adding = null }
         }
@@ -274,7 +279,7 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     composable("recent") { HistoryScreen(HistoryKind.RECENT, it.onBack()) }
     composable("often") { HistoryScreen(HistoryKind.OFTEN, it.onBack()) }
     composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
-    composable(ARTIST_ROUTE, id) {
+    composable("artist/{id}", id) {
         ArtistScreen(
             it.id(), it.onAlbum(), it.to("artist/${it.id()}/albums"), it.onArtist(), it.onPlaylist(), it.onBack(),
         )
@@ -287,11 +292,19 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
 }
 
-/** From the player, which may lie above that very page. */
-private fun NavController.openArtist(id: Long) {
+/** From the player or the current list, which may lie above that very page. */
+private fun NavController.openPage(route: String) {
     val entry = currentBackStackEntry
-    if (entry?.destination?.route == ARTIST_ROUTE && entry.arguments?.getLong("id") == id) return
-    navigate("artist/$id")
+    val top = entry?.destination?.route
+        ?.replace("{id}", entry.arguments?.getLong("id").toString())
+        ?.replace("{path}", Uri.encode(entry.arguments?.getString("path")).orEmpty())
+    if (top != route) navigate(route)
+}
+
+/** The page the current list comes from. That of a folder exists only in the folder tab. */
+private fun NavController.openOrigin(route: String) {
+    if (route.startsWith("folders?") && currentTab(currentBackStackEntry) != Tab.FOLDERS) openTab(Tab.FOLDERS)
+    openPage(route)
 }
 
 /** The page of one playlist, or without [id] the list of all. */

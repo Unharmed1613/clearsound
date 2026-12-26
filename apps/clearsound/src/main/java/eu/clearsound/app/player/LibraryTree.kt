@@ -75,12 +75,12 @@ internal class LibraryTree(
     }
 
     private suspend fun origin(list: String): ListOrigin? = when {
-        list.startsWith(ALBUM) -> album(list)?.let { ListOrigin.Album(it.album.title) }
+        list.startsWith(ALBUM) -> album(list)?.let { ListOrigin.Album(it.album.title, it.album.id) }
         list == FAVORITES -> ListOrigin.Favorites
         list == RECENT -> ListOrigin.RecentlyPlayed
         list == OFTEN -> ListOrigin.OftenPlayed
-        list.startsWith(PLAYLIST) -> playlist(list)?.let { ListOrigin.Playlist(it.playlist.name) }
-        list.startsWith(FOLDER) -> ListOrigin.Folder(folderName(list.removePrefix(FOLDER)))
+        list.startsWith(PLAYLIST) -> playlist(list)?.let { ListOrigin.Playlist(it.playlist.name, it.playlist.id) }
+        list.startsWith(FOLDER) -> list.removePrefix(FOLDER).let { ListOrigin.Folder(folderName(it), it) }
         else -> null
     }
 

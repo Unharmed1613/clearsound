@@ -58,7 +58,7 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
         },
     ) { padding ->
         if (detail == null) return@Scaffold
-        val origin = ListOrigin.Album(detail.album.title)
+        val origin = ListOrigin.Album(detail.album.title, detail.album.id)
         val severalDiscs = detail.tracks.map { it.discNumber ?: 1 }.distinct().size > 1
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {

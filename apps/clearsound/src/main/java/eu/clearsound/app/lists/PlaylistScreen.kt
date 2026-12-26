@@ -115,7 +115,7 @@ private fun Tracks(detail: PlaylistDetail, padding: PaddingValues, onRemove: (Pl
     val current by currentTrack()
     val entries = detail.entries
     val ids = remember(entries) { entries.map { it.track.id } }
-    val origin = ListOrigin.Playlist(detail.playlist.name)
+    val origin = ListOrigin.Playlist(detail.playlist.name, detail.playlist.id)
     val removeLabel = stringResource(R.string.remove_from_playlist)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         item(key = "header") {

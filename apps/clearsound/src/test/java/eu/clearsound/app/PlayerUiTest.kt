@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.click
@@ -46,6 +48,8 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import eu.clearsound.app.player.ListOrigin
+import eu.clearsound.app.player.encode
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.app.lists.ImportViewModel
 import eu.clearsound.core.design.ClearTheme
@@ -148,7 +152,7 @@ class PlayerUiTest {
     @Test fun tapInAlbumPlaysTheAlbumFromThere() {
         openAlbum()
         rule.onNodeWithText("Track 2").performScrollTo().performClick()
-        assertEquals(listOf(PlayRequest(listOf(1, 2, 3), 1, origin = "album/Debut")), player.requests)
+        assertEquals(listOf(PlayRequest(listOf(1, 2, 3), 1, origin = "album#7/Debut")), player.requests)
     }
 
     @Test fun tapInFolderPlaysItsTracks() {
@@ -156,7 +160,7 @@ class PlayerUiTest {
         tap("Folders")
         tap("M")
         tap("Track 5")
-        assertEquals(listOf(PlayRequest(listOf(4, 5), 1, origin = "folder/M")), player.requests)
+        assertEquals(listOf(PlayRequest(listOf(4, 5), 1, origin = "folder#p%3AM/M")), player.requests)
     }
 
     @Test fun tapInSearchPlaysOneTrack() {
@@ -169,7 +173,7 @@ class PlayerUiTest {
     @Test fun playButtonStartsInOrder() {
         openAlbum()
         tap("Play")
-        assertEquals(listOf(PlayRequest(listOf(1, 2, 3), 0, shuffle = false, origin = "album/Debut")), player.requests)
+        assertEquals(listOf(PlayRequest(listOf(1, 2, 3), 0, shuffle = false, origin = "album#7/Debut")), player.requests)
     }
 
     @Test fun shuffleButtonStartsAnywhere() {
@@ -177,7 +181,7 @@ class PlayerUiTest {
         tap("Shuffle")
         val request = player.requests.single()
         assertEquals(listOf(1L, 2L, 3L) to true, request.ids to request.shuffle)
-        assertEquals("album/Debut", request.origin)
+        assertEquals("album#7/Debut", request.origin)
         assertTrue(request.startIndex in 0..2)
     }
 
@@ -669,7 +673,7 @@ class PlayerUiTest {
 
     @Test fun listsTellWhereTheyComeFrom() {
         inEveryTrackList { tap("Track $it") }
-        assertEquals(listOf("album/Debut", "folder/M", "favorites", null, null), player.requests.map { it.origin })
+        assertEquals(listOf("album#7/Debut", "folder#p%3AM/M", "favorites", null, null), player.requests.map { it.origin })
     }
 
     // Editing the current list
@@ -730,6 +734,72 @@ class PlayerUiTest {
         button("Laufende Liste").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Wiedergabe von: Favoriten").assertIsDisplayed()
+    }
+
+    private fun originRow(name: String) = rule.onNodeWithText("Playing from: $name")
+
+    private fun assertPlayerClosed() {
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        missing("Current list")
+    }
+
+    @Test fun originOpensItsAlbum() {
+        openQueue(origin = "album#7/Debut")
+        originRow("Debut").assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
+        rule.waitForIdle()
+        assertPlayerClosed()
+        rule.onNodeWithText("Shuffle").assertIsDisplayed()
+    }
+
+    @Test fun originOfThePageOnTopDoesNotOpenItAgain() {
+        player.nowPlaying(2)
+        player.state.value = player.state.value.copy(origin = "album#7/Debut")
+        openAlbum()
+        openPlayerList()
+        originRow("Debut").performClick()
+        rule.waitForIdle()
+        assertPlayerClosed()
+        button("Back").performClick()
+        rule.waitForIdle()
+        missing("Shuffle")
+    }
+
+    @Test fun originOpensItsFolderInTheFolderTab() {
+        openQueue(origin = ListOrigin.Folder("100% Rock#1 für", "p:M/100% Rock#1 für").encode())
+        originRow("100% Rock#1 für").performClick()
+        rule.waitForIdle()
+        assertPlayerClosed()
+        rule.onNodeWithText("M › 100% Rock#1 für").assertIsDisplayed()
+        rule.onNodeWithText("Folders").assertIsSelected()
+    }
+
+    @Test fun originOpensItsPlaylistAndTheListsOfTheApp() {
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        openQueue(origin = "playlist#3/Sommer")
+        originRow("Sommer").performClick()
+        rule.waitForIdle()
+        assertPlayerClosed()
+        rule.onNodeWithText("No tracks yet").assertIsDisplayed()
+        listOf("favorites" to "Favorites", "recent" to "Recently played", "often" to "Often played").forEach { (origin, name) ->
+            player.state.value = player.state.value.copy(origin = origin)
+            openPlayerList()
+            originRow(name).performClick()
+            rule.waitForIdle()
+            assertPlayerClosed()
+            rule.onNodeWithText(name).assertIsDisplayed()
+        }
+    }
+
+    @Test fun goneOriginIsPlainText() {
+        openQueue(origin = "playlist#3/Sommer")
+        fun plain(name: String) = originRow(name).assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        plain("Sommer")
+        listOf("album/Debut" to "Debut", "folder/M" to "M", "playlist/Sommer" to "Sommer").forEach { (origin, name) ->
+            player.state.value = player.state.value.copy(origin = origin)
+            rule.waitForIdle()
+            plain(name)
+        }
     }
 
     @Test fun clearRemovesAllQueuedAndUndoBringsThemBack() {
