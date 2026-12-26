@@ -19,8 +19,6 @@ private const val ALBUMS = "albums"
 private const val FOLDERS = "folders"
 private const val LISTS = "lists"
 private const val FAVORITES = "favorites"
-private const val RECENT = "recent"
-private const val OFTEN = "often"
 private const val ARTIST = "artist/"
 private const val ALBUM = "album/"
 private const val FOLDER = "folder/"
@@ -30,6 +28,7 @@ private const val PLAYLIST = "playlist/"
  * The library as a tree for Android Auto and other controllers. A track in an album, folder or list
  * has the id "track/12@album/3", so that a tap knows which list to play; a bare id plays on its own.
  * If a playlist holds the track twice, a tap begins at the first.
+ * Every installed app can read it, so what was played recently or often is not in it.
  */
 internal class LibraryTree(
     private val context: Context,
@@ -41,7 +40,7 @@ internal class LibraryTree(
         parent == ARTISTS -> library.artists.first().map { it.toItem() }
         parent == ALBUMS -> library.albums.first().map { it.toItem() }
         parent == FOLDERS -> library.folder(null).first().folders.map { folder(it.path, it.name) }
-        parent == LISTS -> listOf(FAVORITES, RECENT, OFTEN).mapNotNull { item(it) } + library.playlists.first().map { it.toItem() }
+        parent == LISTS -> listOfNotNull(item(FAVORITES)) + library.playlists.first().map { it.toItem() }
         parent.startsWith(ARTIST) -> artist(parent)
             ?.let { detail -> detail.albums.map { it.toItem() } + items(detail.alsoOn.map { it.id }) }.orEmpty()
         parent.startsWith(FOLDER) -> library.folder(parent.removePrefix(FOLDER)).first().folders
@@ -56,8 +55,6 @@ internal class LibraryTree(
             mediaId == FOLDERS -> branch(FOLDERS, context.getString(R.string.tab_folders), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
             mediaId == LISTS -> branch(LISTS, context.getString(R.string.tab_lists), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
             mediaId == FAVORITES -> branch(FAVORITES, context.getString(R.string.tab_favorites), MediaMetadata.MEDIA_TYPE_PLAYLIST)
-            mediaId == RECENT -> branch(RECENT, context.getString(R.string.recently_played), MediaMetadata.MEDIA_TYPE_PLAYLIST)
-            mediaId == OFTEN -> branch(OFTEN, context.getString(R.string.often_played), MediaMetadata.MEDIA_TYPE_PLAYLIST)
             mediaId.startsWith(PLAYLIST) -> playlist(mediaId)?.playlist?.toItem()
             mediaId.startsWith(ARTIST) -> artist(mediaId)?.artist?.toItem()
             mediaId.startsWith(ALBUM) -> album(mediaId)?.album?.toItem()
@@ -77,8 +74,6 @@ internal class LibraryTree(
     private suspend fun origin(list: String): ListOrigin? = when {
         list.startsWith(ALBUM) -> album(list)?.let { ListOrigin.Album(it.album.title, it.album.id) }
         list == FAVORITES -> ListOrigin.Favorites
-        list == RECENT -> ListOrigin.RecentlyPlayed
-        list == OFTEN -> ListOrigin.OftenPlayed
         list.startsWith(PLAYLIST) -> playlist(list)?.let { ListOrigin.Playlist(it.playlist.name, it.playlist.id) }
         list.startsWith(FOLDER) -> list.removePrefix(FOLDER).let { ListOrigin.Folder(folderName(it), it) }
         else -> null
@@ -92,8 +87,6 @@ internal class LibraryTree(
     private suspend fun rows(list: String): List<TrackRow> = when {
         list.startsWith(ALBUM) -> album(list)?.tracks.orEmpty()
         list == FAVORITES -> library.favorites.first()
-        list == RECENT -> library.recentlyPlayed.first()
-        list == OFTEN -> library.oftenPlayed.first()
         list.startsWith(PLAYLIST) -> playlist(list)?.entries.orEmpty().map { it.track }
         list.startsWith(FOLDER) -> library.folder(list.removePrefix(FOLDER)).first().tracks
         else -> emptyList()

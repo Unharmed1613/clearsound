@@ -3,6 +3,7 @@ package eu.clearsound.app.player
 import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.app.FakeLibrary
 import eu.clearsound.app.settings.keepsHistory
@@ -143,7 +144,7 @@ class LibraryTrackSourceTest {
     @Test fun listsHoldFavoritesAndPlaylists() = runTest {
         playlist()
         val lists = idOf(TrackSource.ROOT, "Lists")
-        assertEquals(listOf("Favorites", "Recently played", "Often played", "Sommer"), titles(lists))
+        assertEquals(listOf("Favorites", "Sommer"), titles(lists))
         assertEquals(listOf("Title 9", "Title 2"), titles(idOf(lists, "Favorites")))
         assertEquals(listOf("Title 3", "Title 2", "Title 3"), titles(idOf(lists, "Sommer")))
         assertEquals("Sommer", source.item("playlist/3")!!.mediaMetadata.title)
@@ -170,24 +171,27 @@ class LibraryTrackSourceTest {
         assertEquals(emptyList<Pair<Long, String?>>(), library.plays)
     }
 
-    @Test fun historyIsKeptIfTheSettingsCannotBeRead() = runTest {
+    @Test fun nothingIsKeptIfTheSettingsCannotBeRead() = runTest {
         val broken = object : DataStore<Preferences> {
             override val data = flow<Preferences> { throw IOException("broken") }
             override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = throw IOException("broken")
         }
-        assertEquals(true, keepsHistory(broken).first())
+        assertEquals(false, keepsHistory(broken).first())
+        val empty = object : DataStore<Preferences> by broken { override val data = flowOf(emptyPreferences()) }
+        assertEquals("never set", true, keepsHistory(empty).first())
     }
 
-    @Test fun listsHoldTheHistory() = runTest {
+    /** Every installed app may browse the tree. */
+    @Test fun theHistoryCannotBeReachedInTheTree() = runTest {
         library.recentlyPlayed.value = listOf(row(9), row(2))
         library.oftenPlayed.value = listOf(row(3))
-        assertEquals(listOf("favorites", "recent", "often"), source.children("lists").map { it.mediaId })
-        assertEquals(listOf("Title 9", "Title 2"), titles("recent"))
-        assertEquals(listOf("Title 3"), titles("often"))
-        assertEquals("Recently played", source.item("recent")!!.mediaMetadata.title)
-        assertEquals("Often played", source.item("often")!!.mediaMetadata.title)
-        assertEquals(PlayRequest(listOf(9, 2), 1, origin = "recent"), source.listFor("track/2@recent"))
-        assertEquals(PlayRequest(listOf(3), 0, origin = "often"), source.listFor("track/3@often"))
+        assertEquals(listOf("favorites"), source.children("lists").map { it.mediaId })
+        for (list in listOf("recent", "often")) {
+            assertEquals(emptyList<String>(), titles(list))
+            assertNull(source.item(list))
+            // Whether a title is in the list does not show either.
+            for (id in listOf(2L, 3L, 9L)) assertEquals(PlayRequest(listOf(id), 0), source.listFor("track/$id@$list"))
+        }
     }
 
     @Test fun tapInTheTreeFollowsTheRulesOfTheApp() = runTest {
