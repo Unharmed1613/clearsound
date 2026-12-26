@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
@@ -79,6 +80,7 @@ class HomeViewModel(
     private val artists = library.artists.lasting()
     private val playlists = library.playlists.lasting()
     private val albums = library.albums.lasting().map { Albums(it) }.flowOn(work).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+    private val scanning = library.scan.lasting().map { it.running }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private val picks = MutableStateFlow<Picks?>(null)
 
     /** Null while the first one is being made. */
@@ -93,10 +95,10 @@ class HomeViewModel(
     private var madeOf: Set<Pair<Long, Long>>? = null
 
     init {
-        // A scan that brought or took music makes them anew. A run in progress sees to that itself when it is done:
+        // Music that came or went makes them anew. A run in progress sees to that itself when it is done:
         // a long scan writes again and again and would otherwise never let one finish.
         viewModelScope.launch {
-            albums.collect { if (madeOf != null && it.contents != madeOf && run?.isActive != true) make() }
+            merge(albums, scanning).collect { if (madeOf != null && run?.isActive != true && outdated()) make() }
         }
     }
 
@@ -118,9 +120,15 @@ class HomeViewModel(
                 val done = makeOnce(albums.first())
                 if (done) errors = 0 else delay(retryDelay(errors++))
                 // Once more if the albums have changed meanwhile, however often.
-            } while (!done || albums.first().contents != madeOf)
+            } while (!done || outdated())
         }
     }
+
+    /**
+     * Whether the albums call for another run. Once "new" and "never heard" are full, they wait for the
+     * end of the scan: otherwise it would exchange the tiles under the finger again and again.
+     */
+    private suspend fun outdated() = albums.first().contents != madeOf && !(scanning.value && picks.value?.full == true)
 
     /** False after an error: the last result stays. */
     private suspend fun makeOnce(found: Albums): Boolean {
@@ -210,7 +218,9 @@ class HomeViewModel(
         /** Each title with its album. */
         val mix: List<Pair<Long, Long>>,
         val artists: List<Long>, val longAgo: List<Long>, val newest: List<Long>, val neverHeard: List<Long>,
-    )
+    ) {
+        val full get() = newest.size == ROW_MAX && neverHeard.size == ROW_MAX
+    }
 
     private class ResumePick(val ref: HomeRef, val ids: List<Long>, val index: Int, val nextTitle: String)
 

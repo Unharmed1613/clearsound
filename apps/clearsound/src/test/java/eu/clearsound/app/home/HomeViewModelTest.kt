@@ -12,6 +12,7 @@ import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.library.RecentPlay
 import eu.clearsound.core.library.TrackFacts
+import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.player.PlayRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +53,7 @@ class HomeViewModelTest {
     private class Music : FakeLibrary() {
         override val albums = MutableStateFlow(emptyList<AlbumRow>())
         override val artists = MutableStateFlow(emptyList<ArtistRow>())
+        override val scan = MutableStateFlow(ScanProgress(false, 0, 0))
         var details = emptyMap<Long, AlbumDetail>()
         override fun album(id: Long) = flowOf(details[id])
 
@@ -410,7 +412,12 @@ class HomeViewModelTest {
         }
     }
 
+    private fun scanning(running: Boolean) {
+        library.scan.value = ScanProgress(running, 0, 5_000)
+    }
+
     @Test fun aScanThatWritesFasterThanARunTakesDoesNotHoldThemUp() = test { model ->
+        scanning(true)
         library.slowness = 1_000
         albums(3)
         model.onOpen()
@@ -420,12 +427,81 @@ class HomeViewModelTest {
             // The scan has been writing for two seconds and goes on.
             if (count == 10) assertNotNull(model.home.value)
         }
+        // Not enough yet for both rows, so they still grow.
         val soFar = library.runs
         assertTrue("$soFar runs in six seconds", soFar in 2..7)
         advanceUntilIdle()
         assertEquals((23L downTo 12).toList(), model.home.value!!.newest.map { it.id })
         // What changed meanwhile is made up for at once, not one by one.
         assertTrue(library.runs <= soFar + 1)
+    }
+
+    @Test fun fullRowsHoldStillUntilTheScanIsOver() = test { model ->
+        scanning(true)
+        albums(24)
+        val full = open(model)
+        assertEquals(12 to 12, full.newest.size to full.neverHeard.size)
+        for (count in 25..200) {
+            advanceTimeBy(100)
+            albums(count)
+        }
+        advanceUntilIdle()
+        assertEquals(full, model.home.value)
+        assertEquals(1, library.runs)
+        // What is gone still leaves at once.
+        library.albums.value = library.albums.value.filter { it.id != 24L }
+        advanceUntilIdle()
+        assertEquals((23L downTo 13).toList(), model.home.value!!.newest.map { it.id })
+        assertEquals(1, library.runs)
+        scanning(false)
+        advanceUntilIdle()
+        assertEquals((200L downTo 189).toList(), model.home.value!!.newest.map { it.id })
+        assertEquals(2, library.runs)
+        assertLikeAFreshStart(model)
+    }
+
+    /** The end of the scan may be told before its last albums, or during a run. */
+    @Test fun theLastAlbumsOfAScanAreNotLost() = test { model ->
+        scanning(true)
+        albums(30)
+        open(model)
+        albums(40)
+        library.slowness = 1_000
+        scanning(false)
+        advanceTimeBy(500)
+        albums(50)
+        advanceUntilIdle()
+        assertLikeAFreshStart(model)
+        scanning(true)
+        advanceUntilIdle()
+        scanning(false)
+        advanceUntilIdle()
+        val settled = library.runs
+        albums(51)
+        advanceUntilIdle()
+        assertEquals(settled + 1, library.runs)
+        assertLikeAFreshStart(model)
+    }
+
+    @Test fun aScanThatFindsNothingChangesNothing() = test { model ->
+        albums(30)
+        val first = open(model)
+        library.recent = (1L..3).map { play(it * 100, now, it) }
+        scanning(true)
+        advanceUntilIdle()
+        scanning(false)
+        advanceUntilIdle()
+        assertEquals(first, model.home.value)
+        assertEquals(1, library.runs)
+    }
+
+    private fun TestScope.assertLikeAFreshStart(model: HomeViewModel) {
+        val fresh = HomeViewModel(library, { now }, { zone }, dispatcher)
+        backgroundScope.launch { fresh.home.collect {} }
+        val runs = library.runs
+        assertEquals(open(fresh), model.home.value)
+        library.runs = runs
+        ViewModelStore().apply { put("fresh", fresh) }.clear()
     }
 
     @Test fun aNewDayDoesNotWaitForTheRunOfTheOldOne() = test { model ->
