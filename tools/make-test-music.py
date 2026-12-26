@@ -1,8 +1,9 @@
 """Creates tagged test music from generated sine tones. No foreign recordings.
 
-Usage: python make-test-music.py <target folder> [--many 5000]
+Usage: python make-test-music.py <target folder> [--many 5000 | --artists]
 --many creates a large collection instead: 200 artists, 10 tracks per album, with guests,
 samplers, CD folders and folder pictures.
+--artists creates folders of artists with artist.jpg and artist.nfo, as other programs write them.
 Needs ffmpeg on the PATH and mutagen (install it in a venv outside the repository).
 """
 import argparse
@@ -12,6 +13,7 @@ import struct
 import subprocess
 import zlib
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from mutagen.flac import FLAC, Picture
 from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK
@@ -144,14 +146,70 @@ def many(target: Path, count: int) -> None:
             track=str(track), date=str(1970 + album % 50), genre="Test", cover=None if in_folder else cover)
 
 
+def drawing(path: Path, size: str, hue: int) -> None:
+    """A colorful test pattern, so that crop and turn can be seen."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc2=size={size}:duration=1,hue=h={hue}", "-frames:v", "1", str(path)], check=True)
+
+
+def info(name: str, biography: str = "", similar=(), popular=()) -> str:
+    source = '<biographysource provider="Wikipedia" license="CC BY-SA 4.0">https://en.wikipedia.org/wiki/Sine_wave</biographysource>'
+    return "\n".join([
+        '<?xml version="1.0" encoding="UTF-8"?>', "<artist>", f"  <name>{escape(name)}</name>",
+        *([f"  <biography>{escape(biography)}</biography>", f"  {source}"] if biography else []),
+        *(f"  <similarartist>{escape(other)}</similarartist>" for other in similar),
+        *(f"  <topsong><title>{escape(title)}</title></topsong>" for title in popular), "</artist>"])
+
+
+def artists(target: Path) -> None:
+    """Six artists: pictures as jpg, png and webp, one of them wide, an empty one, none. One folder has no music."""
+    target.mkdir(parents=True, exist_ok=True)
+    sound = target / "tone.mp3"
+    tone(sound)
+    data = sound.read_bytes()
+    sound.unlink()
+    cover = red_png()
+    names = ("Anna Jäger", "Bernd & Söhne", "Clara Wide", "Das sehr lange Orchester der Stadt am großen Fluss", "Empty Picture", "فرقة النهر")
+    pictures = (("artist.jpg", "600x600"), ("Artist.PNG", "500x700"), ("artist.webp", "1200x500"), ("artist.jpg", "800x800"), None, None)
+    text = " ".join(["A generated text about a generated voice that sings one single tone."] * 12) + "\n\nSecond paragraph."
+
+    def track(folder: Path, number: int, title: str, by, album: str, album_artist: str, year: int):
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{number:02d}.mp3"
+        path.write_bytes(data)
+        tag(path, title, by, album, album_artist=album_artist, track=str(number), date=str(year), cover=cover)
+
+    for index, name in enumerate(names):
+        folder = target / name
+        albums = 5 if index == 0 else 1
+        for album in range(albums):
+            for number in range(1, 7):
+                guests = [names[1]] if index == 0 and number == 6 else []
+                track(folder / f"Album {index}{album}", number, f"Tone {index}{album}{number}", [name, *guests], f"Album {index}{album}", name, 2000 + album)
+        if pictures[index]:
+            drawing(folder / pictures[index][0], pictures[index][1], index * 60)
+    (target / names[4] / "artist.jpg").write_bytes(b"")
+    (target / names[0] / "artist.nfo").write_text(
+        info(names[0], text, [names[2], "Not In The Library", names[1], names[5]], [f"Tone 0{n % 5}{n % 6 + 1} (Remastered)" for n in range(12)] + ["Missing"]), "utf-8")
+    (target / names[1] / "artist.nfo").write_text(info(names[1], "Short text."), "utf-8")
+    (target / names[2] / "artist.nfo").write_text("<artist><name>Cut off", "utf-8")
+    for number, name in enumerate(names[:3], 1):
+        track(target / "Together", number, f"Shared {number}", [name], "Together", "Various Artists", 2010)
+    without = target / "No Music"
+    without.mkdir(exist_ok=True)
+    drawing(without / "artist.jpg", "300x300", 90)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
     parser.add_argument("--many", type=int, default=0)
+    parser.add_argument("--artists", action="store_true")
     args = parser.parse_args()
     args.target.mkdir(parents=True, exist_ok=True)
     if args.many:
         many(args.target, args.many)
+    elif args.artists:
+        artists(args.target)
     else:
         base_set(args.target)
 

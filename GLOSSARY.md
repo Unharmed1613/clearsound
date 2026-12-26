@@ -29,7 +29,14 @@ Wer an einem **Titel** beteiligt ist, auch als Gast („feat.“) oder auf einem
 _Avoid_: Künstler, Band
 
 **Album-Interpret** (`albumArtist`):
-Der **Interpret**, unter dem ein **Album** einsortiert ist. Auf Alben anderer erscheint ein Interpret unter „Titel auf anderen Alben“.
+Der **Interpret**, unter dem ein **Album** einsortiert ist. Auf Alben anderer erscheint ein Interpret unter „Andere Veröffentlichungen“.
+
+**Interpretenbild** (`ArtistPicture`):
+Das runde Bild zu einem **Interpreten**, aus `artist.jpg` (oder png, webp) in seinem Ordner. Fehlt es oder ist es kaputt, steht das erste **Cover** seiner **Alben** dafür.
+_Avoid_: Foto, Avatar
+
+**Infodatei** (`ArtistInfo`):
+`artist.nfo` im Ordner eines **Interpreten**, wie Kodi und Jellyfin sie schreiben: Biografie mit Quelle, beliebteste Titel, ähnliche Interpreten. Die App liest sie nur.
 
 **Sampler** (`isVarious`):
 Ein **Album** mit Titeln verschiedener Interpreten ohne gemeinsamen **Album-Interpreten**; angezeigt als „Verschiedene Interpreten“.
@@ -40,6 +47,10 @@ _Avoid_: Artwork, Albumbild
 
 **Favorit** (`Favorite`):
 Ein **Titel** mit Herz. Alle Favoriten bilden eine automatische Liste, zuletzt gemerkte zuerst. Das Herz gehört zur Datei und übersteht das Entfernen und erneute Hinzufügen ihres **Musikordners**.
+
+**Lieblingsinterpret** (`FavoriteArtist`):
+Ein **Interpret** mit Herz, in einer eigenen Liste neben den **Favoriten**. Das Herz hängt am Namen.
+_Avoid_: Favorit (das ist ein Titel)
 
 ## Wiedergabe
 
