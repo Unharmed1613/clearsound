@@ -157,6 +157,7 @@ open class PlaybackService : MediaLibraryService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == Intent.ACTION_MEDIA_BUTTON) comeToForeground()
         val result = super.onStartCommand(intent, flags, startId)
         if (intent?.action == Intent.ACTION_MEDIA_BUTTON) {
             scope.launch { if (resumable() == null && player.mediaItemCount == 0) endWithNothingToPlay(startId) }
@@ -165,10 +166,29 @@ open class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * Since Android 15 an app in the background gets no sound before its service shows a notification.
+     * Media3 only shows one once the player plays, so this one goes ahead and Media3 replaces it.
+     */
+    private fun comeToForeground() {
+        if (Build.VERSION.SDK_INT < 29 || foregroundServiceType != 0) return
+        try {
+            showPlain(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
+        } catch (_: IllegalStateException) {
+            // Not allowed right now; then Android decides about the sound.
+        }
+    }
+
+    /**
      * A headphone key starts this service in the foreground. Without a title Media3 shows no
      * notification, and Android would end the process for the broken promise. So one comes and goes.
      */
     private fun endWithNothingToPlay(startId: Int) {
+        showPlain(NOTHING_TO_PLAY_ID)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
+    }
+
+    private fun showPlain(id: Int) {
         val channel = DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID
         NotificationManagerCompat.from(this).createNotificationChannel(
             NotificationChannelCompat.Builder(channel, NotificationManagerCompat.IMPORTANCE_LOW)
@@ -177,9 +197,7 @@ open class PlaybackService : MediaLibraryService() {
         val notification = NotificationCompat.Builder(this, channel)
             .setSmallIcon(androidx.media3.session.R.drawable.media3_notification_small_icon).setSilent(true).build()
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
-        ServiceCompat.startForeground(this, NOTHING_TO_PLAY_ID, notification, type)
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf(startId)
+        ServiceCompat.startForeground(this, id, notification, type)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session

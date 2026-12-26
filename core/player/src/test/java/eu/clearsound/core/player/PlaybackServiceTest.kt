@@ -260,6 +260,15 @@ class PlaybackServiceTest {
         assertEquals(0, service.exo.mediaItemCount)
     }
 
+    /** Android 16 refuses the sound to an app in the background until its service shows a notification. */
+    @Test fun aPlayKeyPutsTheServiceInTheForegroundBeforeItPlays() {
+        val service = start()
+        val key = Intent(Intent.ACTION_MEDIA_BUTTON)
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
+        service.onStartCommand(key, 0, 1)
+        assertTrue("at once", shadowOf(service).lastForegroundNotificationId != 0)
+    }
+
     /** Otherwise Android ends the whole process, see MediaButtonTest. */
     @Test fun headphoneKeyWithNothingToContinueEndsTheService() {
         val service = start()

@@ -2,8 +2,11 @@ package eu.clearsound.core.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -41,10 +44,12 @@ private val toggling = Mutex()
  * nothing to play. Safe with the app closed, because it starts [service] itself.
  */
 suspend fun togglePlayback(context: Context, service: Class<out PlaybackService>): Boolean =
-    togglePlayback(context.applicationContext) { SessionToken(it, ComponentName(it, service)) }
+    togglePlayback(context.applicationContext, service) { SessionToken(it, ComponentName(it, service)) }
 
 @OptIn(UnstableApi::class)
-internal suspend fun togglePlayback(context: Context, token: (Context) -> SessionToken): Boolean = withContext(Dispatchers.Main) {
+internal suspend fun togglePlayback(
+    context: Context, service: Class<out PlaybackService>, token: (Context) -> SessionToken,
+): Boolean = withContext(Dispatchers.Main) {
     val changed = MutableStateFlow(0)
     val listener = object : MediaController.Listener {
         override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
@@ -69,7 +74,10 @@ internal suspend fun togglePlayback(context: Context, token: (Context) -> Sessio
             if (c == null || c.mediaItemCount == 0) return@withContext false
             // The service knows first; this controller may still show what was before the last tap.
             val play = !PlaybackService.playing.value
-            if (play) Util.handlePlayButtonAction(c) else Util.handlePauseButtonAction(c)
+            when {
+                !play -> Util.handlePauseButtonAction(c)
+                !startPlaying(context, service) -> Util.handlePlayButtonAction(c)
+            }
             withTimeoutOrNull(REACTS_WITHIN_MS) { PlaybackService.playing.first { it == play } }
             play
         }
@@ -78,6 +86,21 @@ internal suspend fun togglePlayback(context: Context, token: (Context) -> Sessio
     } finally {
         MediaController.releaseFuture(connecting)
     }
+}
+
+/**
+ * Starts [service] the way a headphone key does. Told to play over the connection alone, it would ask
+ * for the sound before it is in the foreground, and Android refuses that to an app in the background.
+ * False if Android does not allow the start.
+ */
+private fun startPlaying(context: Context, service: Class<out PlaybackService>): Boolean = try {
+    val key = Intent(Intent.ACTION_MEDIA_BUTTON, null, context, service)
+        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
+    ContextCompat.startForegroundService(context, key)
+    true
+} catch (_: IllegalStateException) {
+    // ForegroundServiceStartNotAllowedException is one, but only exists since Android 12.
+    false
 }
 
 /** Without a connection and not yet with a notification, Android would end the service right away. */

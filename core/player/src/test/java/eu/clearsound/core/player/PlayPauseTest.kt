@@ -1,6 +1,8 @@
 package eu.clearsound.core.player
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.os.Looper
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeClock
@@ -35,6 +37,7 @@ class PlayPauseTest {
     private val store = PlaybackStore(context.noBackupFilesDir)
     private var running: ServiceController<TestService>? = null
     private val service get() = running!!.get()
+    private var started = 0
 
     @Before fun reset() {
         TestService.source = FakeSource()
@@ -52,13 +55,25 @@ class PlayPauseTest {
     private fun save() = store.saveList(SavedPlayback(listOf(4, 5, 6), null, 1, 20_000, false, Player.REPEAT_MODE_OFF))
 
     private fun tap(): Deferred<Boolean> = scope.async {
-        togglePlayback(context) {
+        togglePlayback(context, TestService::class.java) {
             if (running == null) running = Robolectric.buildService(TestService::class.java).create()
             service.sessions.single().token
         }
     }
 
-    private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+    /** Robolectric only writes down what is started, so it is handed over here. Media3 also starts the service itself. */
+    private fun deliverStarts(): Int {
+        val starts = generateSequence { shadowOf(context as Application).nextStartedService }.toList()
+            .filter { it.action == Intent.ACTION_MEDIA_BUTTON }
+        starts.forEach { service.onStartCommand(it, 0, 1) }
+        return starts.size
+    }
+
+    private fun pass(ms: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+        started += deliverStarts()
+    }
+
     private fun Deferred<Boolean>.result(): Boolean {
         // The timeouts run on the clock of the looper, which stands still by itself.
         waitUntil { pass(10); isCompleted }
@@ -72,6 +87,15 @@ class PlayPauseTest {
         assertEquals("5", service.exo.currentMediaItem!!.mediaId)
         assertEquals(20_000.0, service.exo.currentPosition.toDouble(), 10_000.0)
         assertTrue(PlaybackService.playing.value)
+    }
+
+    /** Else Android 16 refuses the sound to an app that it has started itself, for example after a reboot. */
+    @Test fun playingStartsTheServiceLikeAHeadphoneKey() {
+        save()
+        tap().result()
+        assertEquals(1, started)
+        tap().result()
+        assertEquals("Pausing needs no start", 1, started)
     }
 
     @Test fun waitsForASlowLibrary() {
