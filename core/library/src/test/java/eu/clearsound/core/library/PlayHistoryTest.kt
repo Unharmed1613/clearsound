@@ -25,18 +25,22 @@ class PlayHistoryTest {
     private lateinit var views: LibraryViews
     private var folder = 0L
     private var clock = 100L
+    /** The SQL of lostFile as Room ran it. */
+    private var lostFileSql: String? = null
 
     @Before fun open() = runTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, _ -> if (sql.startsWith("SELECT documentId FROM lost_file")) lostFileSql = sql }, { it.run() })
+            .build()
         views = RoomLibraryViews(db) { Locale.GERMAN }
         folder = db.dao().insertFolder(MusicFolder(treeUri = "tree:p:M", documentId = "p:M", name = "M"))
     }
 
     @After fun close() = db.close()
 
-    private fun write(name: String, title: String = name): TrackWrite {
-        val file = SourceFile("p:M/$name.mp3", "u", "p:M", "$name.mp3", 1, 1)
+    private fun write(name: String, title: String = name, size: Long = 1): TrackWrite {
+        val file = SourceFile("p:M/$name.mp3", "u", "p:M", "$name.mp3", size, 1)
         return TrackWrite.of(folder, file, rawTags(title, listOf("A"), album = "X"), 1)
     }
 
@@ -137,5 +141,19 @@ class PlayHistoryTest {
         assertEquals(0, count("lost_file"))
         assertTrue("oftenPlayed took $listing ms", listing < 5_000)
         assertTrue("writeTracks took $writing ms", writing < 5_000)
+    }
+
+    @Test fun manyLostFilesDoNotSlowDownNewOnes() = runTest {
+        val ids = add(*Array(3000) { "$it" })
+        hear(*ids.toLongArray())
+        db.dao().removeTracks(ids)
+        assertEquals(3000, count("lost_file"))
+        val writing = measureTimeMillis { db.dao().writeTracks((0 until 3000).map { write("other$it", size = 10L + it) }) }
+        assertTrue("writeTracks took $writing ms", writing < 5_000)
+        val plan = db.query("EXPLAIN QUERY PLAN ${lostFileSql!!}", arrayOf<Any?>("a", 1, 1)).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("detail"))) }
+        }
+        // "f" is lost_file: it has to be searched by an index, not read row by row.
+        assertTrue("$plan", plan.any { it.startsWith("SEARCH") && "index_lost_file_size_title" in it })
     }
 }

@@ -137,6 +137,7 @@ class LibraryMigrationTest {
             it.execSQL("INSERT INTO playlist_track VALUES (1, 3, 0, 'p:M/1.mp3')")
             it.execSQL("INSERT INTO playlist_track VALUES (2, 3, 1, 'p:M/2.mp3')")
             it.execSQL("INSERT INTO playlist_file VALUES ('p:M/Summer.m3u', 9, 3, 1, 0)")
+            it.execSQL("INSERT INTO lost_file VALUES ('p:M/2.mp3', 'Song', 7, 1000)")
         }
         val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old6.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
         try {
@@ -146,6 +147,7 @@ class LibraryMigrationTest {
             assertEquals(listOf("p:M/1.mp3", "p:M/2.mp3"), db.playlists().places(3).map { it.documentId })
             assertEquals(listOf(PlaylistFile("p:M/Summer.m3u", 9, 3, isComplete = true)), db.playlists().files())
             assertEquals(0, count("play"))
+            assertEquals(1, count("lost_file"))
         } finally {
             db.close()
         }

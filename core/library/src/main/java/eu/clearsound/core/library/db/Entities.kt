@@ -148,7 +148,8 @@ data class PlaylistFile(
  * What a file with a heart, a place in a playlist or a play was like when it vanished, to know it
  * again under another name or in another folder.
  */
-@Entity(tableName = "lost_file")
+// The index is for the search for a new file. Size first: it alone nearly always tells files apart.
+@Entity(tableName = "lost_file", indices = [Index("size", "title")])
 data class LostFile(@PrimaryKey val documentId: String, val title: String, val size: Long, val durationMs: Long)
 
 /** A folder with a picture or an info file of an artist. */

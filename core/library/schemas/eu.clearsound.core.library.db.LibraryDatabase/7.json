@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "9cf5ac5705f8a5033a748811d73dfa43",
+    "identityHash": "33d291461a61eaee9f646db41494e5eb",
     "entities": [
       {
         "tableName": "music_folder",
@@ -623,7 +623,19 @@
           "columnNames": [
             "documentId"
           ]
-        }
+        },
+        "indices": [
+          {
+            "name": "index_lost_file_size_title",
+            "unique": false,
+            "columnNames": [
+              "size",
+              "title"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_lost_file_size_title` ON `${TABLE_NAME}` (`size`, `title`)"
+          }
+        ]
       },
       {
         "tableName": "artist_folder",
@@ -897,7 +909,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9cf5ac5705f8a5033a748811d73dfa43')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '33d291461a61eaee9f646db41494e5eb')"
     ]
   }
 }
