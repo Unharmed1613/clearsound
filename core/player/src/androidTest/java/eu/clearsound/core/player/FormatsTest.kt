@@ -2,8 +2,12 @@ package eu.clearsound.core.player
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -11,14 +15,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.nio.ByteBuffer
 import java.util.Collections
+import kotlin.math.abs
 
 private val FILES = listOf(
     "two-artists.mp3", "two-artists.flac", "two-artists.ogg", "two-artists.opus", "two-artists.m4a",
@@ -26,6 +34,7 @@ private val FILES = listOf(
 )
 
 /** Generated tones of one second. Their addresses must be resolved, like those of the library. */
+@OptIn(UnstableApi::class)
 class AssetPlaybackService : PlaybackService() {
     override fun trackSource() = object : TrackSource {
         override suspend fun items(ids: List<Long>) = ids.filter { it in FILES.indices }.map { id ->
@@ -40,6 +49,24 @@ class AssetPlaybackService : PlaybackService() {
         override suspend fun item(mediaId: String): MediaItem? = null
         override suspend fun artwork(uri: Uri): Bitmap? = null
         override fun removed(ids: List<Long>): Flow<Set<Long>> = emptyFlow()
+    }
+
+    override fun equalizer() = equalizer
+    override fun extraProcessors() = listOf(TeeAudioProcessor(Loudness))
+
+    companion object {
+        val equalizer = MutableStateFlow<EqualizerGains?>(null)
+    }
+}
+
+/** Listens behind the equalizer. */
+@OptIn(UnstableApi::class)
+object Loudness : TeeAudioProcessor.AudioBufferSink {
+    @Volatile var highest = 0
+
+    override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) = check(encoding == C.ENCODING_PCM_16BIT)
+    override fun handleBuffer(buffer: ByteBuffer) {
+        while (buffer.remaining() >= 2) highest = maxOf(highest, abs(buffer.getShort().toInt()))
     }
 }
 
@@ -96,6 +123,25 @@ class FormatsTest {
         waitUntil("$id is at 700") { connection.positionMs() >= 700 }
         waitUntil("$id ends") { !connection.state.value.isPlaying }
         assertEquals(emptyList<String>(), unplayable)
+    }
+
+    @Test fun theEqualizerWorksOnTheSound() {
+        fun loudness(gains: EqualizerGains?): Int {
+            AssetPlaybackService.equalizer.value = gains
+            play(6)
+            waitUntil("the tone plays") { connection.state.value.let { it.isPlaying && it.current?.id == 6L } }
+            Loudness.highest = 0
+            main { connection.seekTo(300) }
+            waitUntil("the tone ends") { !connection.state.value.isPlaying }
+            return Loudness.highest
+        }
+        val before = loudness(null)
+        val after = try {
+            loudness(EqualizerGains(List(5) { -12 }))
+        } finally {
+            AssetPlaybackService.equalizer.value = null
+        }
+        assertTrue("$before became $after", after > 0 && after < before / 3)
     }
 
     @Test fun brokenFilesAreSkipped() {

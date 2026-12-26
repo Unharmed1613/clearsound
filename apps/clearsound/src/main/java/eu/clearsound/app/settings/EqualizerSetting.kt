@@ -1,0 +1,55 @@
+package eu.clearsound.app.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import eu.clearsound.core.player.EQUALIZER_BANDS
+import eu.clearsound.core.player.EQUALIZER_RANGE_DB
+import kotlinx.coroutines.flow.Flow
+
+private val ON = booleanPreferencesKey("eq_on")
+private val PRESET = stringPreferencesKey("eq_preset")
+private val CUSTOM_DB = stringPreferencesKey("eq_custom")
+private val NO_CHANGE = List(EQUALIZER_BANDS.size) { 0 }
+
+/** In dB for each of [EQUALIZER_BANDS]. The names are stored, so they must stay. */
+enum class EqualizerPreset(val db: List<Int>) {
+    FLAT(NO_CHANGE),
+    BASS(listOf(6, 4, 0, 0, 0)),
+    TREBLE(listOf(0, 0, 0, 4, 6)),
+    VOICE(listOf(-3, 0, 4, 3, 0)),
+    ROCK(listOf(5, 2, -1, 2, 4)),
+    POP(listOf(-1, 2, 4, 2, -1)),
+    CLASSICAL(listOf(3, 1, 0, 1, 3)),
+    ELECTRONIC(listOf(5, 3, 0, 2, 4)),
+
+    /** Its values are in [EqualizerSetting.custom]. */
+    CUSTOM(NO_CHANGE),
+}
+
+/** [custom] is kept while a preset is chosen. */
+data class EqualizerSetting(
+    val on: Boolean = false, val preset: EqualizerPreset = EqualizerPreset.FLAT, val custom: List<Int> = NO_CHANGE,
+) {
+    val gains: List<Int> get() = if (preset == EqualizerPreset.CUSTOM) custom else preset.db
+}
+
+/** Off as long as the settings cannot be read. */
+fun equalizerSetting(settings: DataStore<Preferences>): Flow<EqualizerSetting> = reading(settings, EqualizerSetting()) { stored ->
+    EqualizerSetting(
+        stored[ON] ?: false,
+        EqualizerPreset.entries.firstOrNull { it.name == stored[PRESET] } ?: EqualizerPreset.FLAT,
+        stored[CUSTOM_DB]?.split(',')?.mapNotNull { it.toIntOrNull()?.coerceIn(-EQUALIZER_RANGE_DB, EQUALIZER_RANGE_DB) }
+            ?.takeIf { it.size == EQUALIZER_BANDS.size } ?: NO_CHANGE,
+    )
+}
+
+suspend fun setEqualizer(settings: DataStore<Preferences>, setting: EqualizerSetting) {
+    settings.edit {
+        it[ON] = setting.on
+        it[PRESET] = setting.preset.name
+        it[CUSTOM_DB] = setting.custom.joinToString(",")
+    }
+}

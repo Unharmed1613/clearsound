@@ -1,6 +1,7 @@
 package eu.clearsound.core.player
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
@@ -18,13 +19,17 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.CacheBitmapLoader
@@ -42,9 +47,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -92,7 +99,25 @@ open class PlaybackService : MediaLibraryService() {
     /** Where titles, pictures and the browsing tree come from. */
     protected open fun trackSource(): TrackSource = TrackSource.Empty
 
-    protected open fun buildPlayer(): ExoPlayer = ExoPlayer.Builder(this)
+    /** What the equalizer does; null while it is off. */
+    protected open fun equalizer(): Flow<EqualizerGains?> = flowOf(null)
+
+    internal val equalizerProcessor = EqualizerProcessor()
+
+    /** Further steps behind the equalizer; tests listen there. */
+    internal open fun extraProcessors(): List<AudioProcessor> = emptyList()
+
+    /** The usual players of sound, only with the equalizer in between. */
+    private fun renderers() = object : DefaultRenderersFactory(this) {
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
+            DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .setAudioProcessors((listOf(equalizerProcessor) + extraProcessors()).toTypedArray())
+                .build()
+    }
+
+    protected open fun buildPlayer(): ExoPlayer = ExoPlayer.Builder(this, renderers())
         .setMediaSourceFactory(
             // Asked by the loading thread, just before a title is opened.
             DefaultMediaSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
@@ -114,6 +139,7 @@ open class PlaybackService : MediaLibraryService() {
             setWakeMode(C.WAKE_MODE_LOCAL)
         }
         player = ListPlayer(exo, onUnplayable = ::tellUnplayable)
+        scope.launch { equalizer().collect { equalizerProcessor.gains = it } }
         savedModes = scope.launch {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }

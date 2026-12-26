@@ -17,11 +17,15 @@ private const val RETRY_AFTER = 1_000L
 fun keepsHistory(settings: DataStore<Preferences>): Flow<Boolean> = switch(settings, KEEP_HISTORY, unset = true)
 
 /** Off as long as the settings cannot be read, and read again soon after. */
-internal fun switch(settings: DataStore<Preferences>, key: Preferences.Key<Boolean>, unset: Boolean): Flow<Boolean> = settings.data
-    .map { it[key] ?: unset }
+internal fun switch(settings: DataStore<Preferences>, key: Preferences.Key<Boolean>, unset: Boolean): Flow<Boolean> =
+    reading(settings, unreadable = false) { it[key] ?: unset }
+
+/** [unreadable] as long as the settings cannot be read, and read again soon after. */
+internal fun <T> reading(settings: DataStore<Preferences>, unreadable: T, read: (Preferences) -> T): Flow<T> = settings.data
+    .map { read(it) }
     .retryWhen { cause, _ ->
         if (cause !is IOException) return@retryWhen false
-        emit(false)
+        emit(unreadable)
         delay(RETRY_AFTER)
         true
     }

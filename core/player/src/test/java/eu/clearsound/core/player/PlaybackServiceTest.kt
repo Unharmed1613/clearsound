@@ -83,11 +83,13 @@ class TestService : PlaybackService() {
     override fun trackSource() = source
     override fun buildPlayer(): ExoPlayer =
         TestExoPlayerBuilder(this).setMediaSourceFactory(tracks).setClock(clock).build().also { exo = it }
+    override fun equalizer() = equalizer
 
     companion object {
         var source = FakeSource()
         var tracks = FakeTracks()
         var clock = FakeClock(true)
+        val equalizer = MutableStateFlow<EqualizerGains?>(null)
     }
 }
 
@@ -258,6 +260,18 @@ class PlaybackServiceTest {
         controller.play()
         repeat(20) { idle(20); Thread.sleep(5) }
         assertEquals(0, service.exo.mediaItemCount)
+    }
+
+    @Test fun theServiceFollowsTheEqualizer() {
+        val gains = EqualizerGains(listOf(6, 4, 0, 0, 0))
+        TestService.equalizer.value = gains
+        val service = start()
+        waitUntil { service.equalizerProcessor.gains == gains }
+        TestService.equalizer.value = null
+        waitUntil { service.equalizerProcessor.gains == null }
+        running!!.destroy()
+        running = null
+        waitUntil { TestService.equalizer.subscriptionCount.value == 0 }
     }
 
     /** Android 16 refuses the sound to an app in the background until its service shows a notification. */
