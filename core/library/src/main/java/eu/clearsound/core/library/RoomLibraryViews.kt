@@ -55,8 +55,11 @@ internal class RoomLibraryViews(
     }
 
     override val albums: Flow<List<AlbumRow>> = live {
-        val newest = dao.newestTracks().associate { it.albumId to it.trackId }
-        dao.albums().map { it.toRow().copy(newestTrack = newest[it.id] ?: 0) }.sortedByName { it.title }
+        val newest = dao.newestTracks().associateBy { it.albumId }
+        dao.albums().map { album ->
+            val tracks = newest[album.id]
+            album.toRow().copy(newestTrack = tracks?.trackId ?: 0, trackCount = tracks?.trackCount ?: 0)
+        }.sortedByName { it.title }
     }
 
     override val favorites: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "favorite") { dao.favorites().toRows() }

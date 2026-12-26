@@ -100,7 +100,7 @@ class HomeViewModel(
 
     /** When the last run began, and the albums it began with. */
     private var madeAt: Long? = null
-    private var madeOf: Set<Pair<Long, Long>>? = null
+    private var madeOf: Set<AlbumContents>? = null
 
     init {
         // Music that came or went makes them anew. A run in progress sees to that itself when it is done:
@@ -145,9 +145,13 @@ class HomeViewModel(
 
     /**
      * Whether the albums call for another run. Once "new" and "never heard" are full, they wait for the
-     * end of the scan: otherwise it would exchange the tiles under the finger again and again.
+     * end of the scan: otherwise it would exchange the tiles under the finger again and again. Not if
+     * one of their albums is gone, because then the rows have changed already.
      */
-    private suspend fun outdated() = albums.first().contents != madeOf && !(scanning.value && picks.value?.full == true)
+    private suspend fun outdated(): Boolean {
+        val present = albums.first()
+        return present.contents != madeOf && !(scanning.value && picks.value?.isFullIn(present.ids) == true)
+    }
 
     /** False after an error: the last result stays. */
     private suspend fun makeOnce(found: Albums): Boolean {
@@ -155,7 +159,7 @@ class HomeViewModel(
         madeAt = time
         madeOf = found.contents
         return try {
-            picks.value = withContext(work) { pick(time, found.rows) }
+            picks.value = withContext(work) { pick(time, found) }
             true
         } catch (e: CancellationException) {
             throw e
@@ -167,20 +171,20 @@ class HomeViewModel(
         }
     }
 
-    private suspend fun pick(time: Long, albums: List<AlbumRow>): Picks {
+    private suspend fun pick(time: Long, found: Albums): Picks {
         val today = day(time)
         val midnight = today.atStartOfDay(zone()).toInstant().toEpochMilli()
-        val shelf = Shelf(artists.first(), albums, playlists.first())
+        val shelf = Shelf(artists.first(), found.rows, playlists.first())
         val facts = library.trackFacts(midnight)
-        // A play ahead of now, from a clock that was wrong, counts as one of now.
         val albumOf = facts.associate { it.id to it.albumId }
+        // A play ahead of now, from a clock that was wrong, counts as one of now.
         val plays = library.recentPlays(time - RECENT_SPAN).map { if (it.playedAt > time) it.copy(playedAt = time) else it }
             .filter { it.playedAt >= time - RECENT_SPAN }
-            .withMovedAlbums(albums.mapTo(HashSet()) { it.id }, albumOf)
+            .withMovedAlbums(found.ids, albumOf)
         // The facts end at midnight; what was heard since is no longer unheard or long ago either.
         val heardToday = plays.filter { it.playedAt >= midnight }.mapNotNullTo(HashSet()) { albumOf[it.trackId] }
         val rested = facts.filter { it.albumId !in heardToday }
-        val newest = albums.sortedByDescending { it.newestTrack }.take(ROW_MAX).map { it.id }
+        val newest = found.rows.sortedByDescending { it.newestTrack }.take(ROW_MAX).map { it.id }
         val day = today.toEpochDay()
         return Picks(
             resume = resume(shelf, plays, since = time - RESUME_SPAN),
@@ -227,9 +231,13 @@ class HomeViewModel(
     /** One second after the first error in a row, then twice as long each time. */
     private fun retryDelay(errors: Int) = (RETRY_AFTER shl errors.coerceAtMost(5)).coerceAtMost(RETRY_AT_MOST)
 
+    /** Without [trackCount], a title that goes to another album would not show. */
+    private data class AlbumContents(val id: Long, val newestTrack: Long, val trackCount: Int)
+
     /** [contents] tells whether music came or went; names and covers do not matter there. */
     private class Albums(val rows: List<AlbumRow>) {
-        val contents: Set<Pair<Long, Long>> = rows.mapTo(HashSet()) { it.id to it.newestTrack }
+        val contents: Set<AlbumContents> = rows.mapTo(HashSet()) { AlbumContents(it.id, it.newestTrack, it.trackCount) }
+        val ids: Set<Long> = rows.mapTo(HashSet()) { it.id }
     }
 
     /** What one run chose. */
@@ -239,7 +247,9 @@ class HomeViewModel(
         val mix: List<Pair<Long, Long>>,
         val artists: List<Long>, val longAgo: List<Long>, val newest: List<Long>, val neverHeard: List<Long>,
     ) {
-        val full get() = newest.size == ROW_MAX && neverHeard.size == ROW_MAX
+        /** Whether "new" and "never heard" are full of albums that are still among [albums]. */
+        fun isFullIn(albums: Set<Long>) =
+            newest.size == ROW_MAX && neverHeard.size == ROW_MAX && albums.containsAll(newest) && albums.containsAll(neverHeard)
     }
 
     private class ResumePick(val ref: HomeRef, val ids: List<Long>, val index: Int, val nextTitle: String)

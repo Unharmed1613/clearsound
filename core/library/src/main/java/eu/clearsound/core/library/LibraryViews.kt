@@ -29,7 +29,7 @@ data class ArtistRow(
 
 /**
  * [artist] is null for samplers ([isVarious]) and for albums without any artist tag.
- * [newestTrack] as in [ArtistRow], only known in [LibraryViews.albums].
+ * [newestTrack] as in [ArtistRow]. It and [trackCount] are only known in [LibraryViews.albums].
  */
 data class AlbumRow(
     val id: Long,
@@ -39,6 +39,7 @@ data class AlbumRow(
     val year: Int?,
     val cover: CoverRef,
     val newestTrack: Long = 0,
+    val trackCount: Int = 0,
 )
 
 /** [discNumber]: from the tag, else from a folder like CD2. */

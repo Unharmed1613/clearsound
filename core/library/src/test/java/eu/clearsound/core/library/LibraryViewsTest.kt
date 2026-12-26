@@ -171,6 +171,12 @@ class LibraryViewsTest {
         assertTrue(x.newestTrack in 1 until y.newestTrack)
     }
 
+    @Test fun albumsCountTheirTracks() = runTest {
+        for (i in 1..3) add("$i.mp3", album = "X")
+        add("4.mp3", album = "Y")
+        assertEquals(listOf(3, 1), views.albums.first().map { it.trackCount })
+    }
+
     @Test fun discFolderCountsAsDiscWithoutTag() = runTest {
         add("CD1/a.mp3")
         add("CD2/b.mp3")

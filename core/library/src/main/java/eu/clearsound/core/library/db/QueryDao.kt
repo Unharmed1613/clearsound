@@ -12,7 +12,7 @@ import eu.clearsound.core.library.TrackFacts
 
 data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
-data class NewestTrack(val albumId: Long, val trackId: Long)
+data class NewestTrack(val albumId: Long, val trackId: Long, val trackCount: Int)
 data class CountedArtist(val id: Long, val name: String, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long)
 data class ArtistAlbum(val artistId: Long, val albumId: Long)
 data class ArtistPictureFile(val artistId: Long, val treeUri: String, val pictureId: String, val stamp: Long?)
@@ -75,7 +75,7 @@ abstract class QueryDao {
     abstract suspend fun unknownArtistOtherAlbumCount(): Int
 
     @Query("SELECT * FROM album") abstract suspend fun albums(): List<Album>
-    @Query("SELECT albumId, MAX(id) AS trackId FROM track GROUP BY albumId") abstract suspend fun newestTracks(): List<NewestTrack>
+    @Query("SELECT albumId, MAX(id) AS trackId, COUNT(*) AS trackCount FROM track GROUP BY albumId") abstract suspend fun newestTracks(): List<NewestTrack>
     @Query("SELECT * FROM album WHERE id = :id") abstract suspend fun album(id: Long): Album?
     @Query("SELECT al.* FROM album al JOIN album_artist l ON l.albumId = al.id WHERE l.artistId = :artistId")
     abstract suspend fun albumsOfArtist(artistId: Long): List<Album>

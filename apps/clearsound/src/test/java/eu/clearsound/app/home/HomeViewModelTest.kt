@@ -269,6 +269,18 @@ class HomeViewModelTest {
         assertEquals(8, model.home.value!!.neverHeard.size)
     }
 
+    /** The title that is playing may count right after the clearing, before anybody has seen the empty history. */
+    @Test fun clearedAndHeardAtOnceStillClears() = test { model ->
+        heardMusic()
+        assertHistoryShown(open(model))
+        clearHistory()
+        library.recent = listOf(play(100, now, 1))
+        advanceUntilIdle()
+        val home = model.home.value!!
+        assertEquals(listOf(1L to "Track 101"), home.resume.map { it.tile.albumId() to it.nextTitle })
+        assertEquals(Home(resume = home.resume, newest = home.newest, neverHeard = home.neverHeard), home)
+    }
+
     @Test fun clearingAlsoCountsDuringAScan() = test { model ->
         heardMusic()
         library.albums.value = (1L..30).map { album(it) }
@@ -344,6 +356,16 @@ class HomeViewModelTest {
         albums(4)
         advanceUntilIdle()
         assertEquals(listOf(4L, 3, 2, 1), model.home.value!!.newest.map { it.id })
+    }
+
+    /** Its tag names another album now: no id is new, only the numbers of titles differ. */
+    @Test fun aTrackThatChangesItsAlbumMakesThemAgain() = test { model ->
+        albums(3)
+        library.albums.value = library.albums.value.map { it.copy(trackCount = 2) }
+        open(model)
+        library.albums.value = library.albums.value.map { if (it.id == 3L) it else it.copy(trackCount = if (it.id == 1L) 1 else 3) }
+        advanceUntilIdle()
+        assertEquals(2, library.runs)
     }
 
     @Test fun aRemovedAlbumLeavesAtOnce() = test { model ->
@@ -568,16 +590,31 @@ class HomeViewModelTest {
         advanceUntilIdle()
         assertEquals(full, model.home.value)
         assertEquals(1, library.runs)
-        // What is gone still leaves at once.
-        library.albums.value = library.albums.value.filter { it.id != 24L }
-        advanceUntilIdle()
-        assertEquals((23L downTo 13).toList(), model.home.value!!.newest.map { it.id })
-        assertEquals(1, library.runs)
         scanning(false)
         advanceUntilIdle()
         assertEquals((200L downTo 189).toList(), model.home.value!!.newest.map { it.id })
         assertEquals(2, library.runs)
         assertLikeAFreshStart(model)
+    }
+
+    /** A folder was removed, for example. The rows have changed already, so they may as well be filled again. */
+    @Test fun albumsThatGoDuringAScanAreReplaced() = test { model ->
+        scanning(true)
+        albums(40)
+        val full = open(model)
+        val gone = full.newest.take(3).map { it.id } + full.neverHeard.take(2).map { it.id }
+        library.albums.value = library.albums.value.filter { it.id !in gone }
+        library.facts = library.facts.filter { it.albumId !in gone }
+        advanceUntilIdle()
+        val filled = model.home.value!!
+        assertEquals((37L downTo 26).toList(), filled.newest.map { it.id })
+        assertEquals(12, filled.neverHeard.size)
+        assertEquals(2, library.runs)
+        // Then they hold still again.
+        library.albums.value = library.albums.value + album(41)
+        advanceUntilIdle()
+        assertEquals(filled, model.home.value)
+        assertEquals(2, library.runs)
     }
 
     /** The end of the scan may be told before its last albums, or during a run. */
