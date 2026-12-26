@@ -99,7 +99,15 @@ Aufeinanderfolgende Wiedergaben aus demselben **Album** oder derselben **Playlis
 30 **Titel** für einen Tag: **Favoriten** und oft Gehörtes, das 14 Tage nicht lief, dazu nie gehörte Titel derselben **Interpreten**. Keine **Playlist**, er wird nicht gespeichert.
 
 **Einschlaf-Timer** (`SleepTimer`):
-Hält die Wiedergabe einmal an: nach einer Zeit, am Ende des **Titels**, der dann gerade läuft, oder nach dem letzten Titel der **laufenden Liste**, auch wenn sie wiederholt wird.
+Hält die Wiedergabe einmal an: nach einer Zeit, am Ende des **Titels**, der dann gerade läuft, oder nach dem letzten Titel der **laufenden Liste**, auch wenn sie wiederholt wird. Mit „Titel zu Ende spielen“ läuft nach Ablauf der Zeit der laufende Titel noch aus, statt leiser zu werden.
+
+**Spulen** (`Winding`):
+„Zurück“ oder „Weiter“ gedrückt halten, um die **Stelle** im laufenden **Titel** zu verschieben, erst 10-fach, nach 3 Sekunden 30-fach. Der Ton springt erst beim Loslassen. Verlässt den Titel nie.
+_Avoid_: Springen (das ist der Wechsel des Titels), Vorhören
+
+**Kachel** (`MusicTile`):
+Der Knopf in Androids Schnelleinstellungen, der die **laufende Liste** weiterspielt oder pausiert, auch wenn die App beendet ist. Gibt es nichts zum Weiterhören, öffnet er die App.
+_Avoid_: Widget (das gibt es nicht), Kachel für die Cover auf der **Startseite**
 
 **Player-Dienst** (`PlaybackService`):
 Der Hintergrunddienst, der spielt. Benachrichtigung, Sperrbildschirm, Bluetooth-Tasten und später Android Auto steuern ihn.
