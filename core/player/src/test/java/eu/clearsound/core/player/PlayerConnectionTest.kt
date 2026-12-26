@@ -495,6 +495,14 @@ class PlayerConnectionTest {
         assertEquals(listOf(first), played)
     }
 
+    @Test fun aPlayThatCannotBeWrittenDoesNotStopTheOthers() {
+        TestService.source.unwritable += 1L
+        playingAlbum()
+        hear(160_000)
+        assertTrue(service.exo.isPlaying)
+        assertEquals(listOf(2L to "album"), played)
+    }
+
     @Test fun skippingAndSeekingCountNothing() {
         playingAlbum()
         hear(10_000)

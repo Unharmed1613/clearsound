@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -31,6 +32,7 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -112,7 +114,7 @@ open class PlaybackService : MediaLibraryService() {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }
         sleep = SleepControl(player, scope, SystemClock::elapsedRealtime, ::tellState)
-        PlayCounter(player, scope, SystemClock::elapsedRealtime) { id, origin -> writer.launch { source.played(id, origin) } }
+        PlayCounter(player, scope, SystemClock::elapsedRealtime) { id, origin -> writer.launch { reportPlayed(id, origin) } }
         callback = SessionCallback(scope, source, player, savedModes::join, { restoring.join() }, sleep::set, ::resumable)
         session = MediaLibrarySession.Builder(this, player, callback)
             .setBitmapLoader(CacheBitmapLoader(Covers()))
@@ -135,6 +137,18 @@ open class PlaybackService : MediaLibraryService() {
             }
             restored = true
             tellState()
+        }
+    }
+
+    /** An uncounted title is no reason to stop the music, nor to count no others. */
+    private suspend fun reportPlayed(id: Long, origin: String?) {
+        try {
+            source.played(id, origin)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Only its kind: the message may name a file.
+            Log.w("PlaybackService", "A heard title could not be counted: ${e.javaClass.name}")
         }
     }
 

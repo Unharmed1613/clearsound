@@ -54,7 +54,11 @@ class FakeSource : TrackSource {
     /** What was reported as heard, with its origin. */
     val played = CopyOnWriteArrayList<Pair<Long, String?>>()
 
+    /** Titles whose play cannot be written. */
+    val unwritable = mutableSetOf<Long>()
+
     override suspend fun played(id: Long, origin: String?) {
+        check(id !in unwritable) { "database" }
         played += id to origin
     }
 
