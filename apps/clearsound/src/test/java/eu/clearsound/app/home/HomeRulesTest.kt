@@ -65,6 +65,25 @@ class HomeRulesTest {
         assertNull(ref(null, artist = null))
     }
 
+    @Test fun aMovedAlbumCountsAsTheOneItsTracksAreInNow() {
+        val moved = listOf(play(1, at = 5, origin = "album#1/X")).withMovedAlbums(setOf(9), mapOf(1L to 9L))
+        assertEquals(HomeRef.Album(9), moved.single().ref())
+    }
+
+    @Test fun aSplitAlbumCountsForBoth() {
+        val plays = listOf(play(1, at = 5, origin = "album#1/X"), play(2, at = 4, origin = "album#1/X"))
+        assertEquals(
+            listOf(HomeRef.Album(8), HomeRef.Album(9)),
+            recentRefs(plays.withMovedAlbums(setOf(8, 9), mapOf(1L to 8L, 2L to 9L))),
+        )
+    }
+
+    @Test fun otherOriginsStay() {
+        // The album is there, although the track is in another one by now; a playlist; nowhere; an unknown track.
+        val plays = listOf("album#1/X", "playlist#1/X", null).map { play(1, at = 5, origin = it) } + play(7, at = 5, origin = "album#2/Y")
+        assertEquals(plays, plays.withMovedAlbums(setOf(1, 9), mapOf(1L to 9L)))
+    }
+
     @Test fun recentRefsNameEachOnce() {
         val plays = listOf(play(1, 40), play(2, 30, null), play(3, 20), play(4, 10, null, artist = null), play(5, 5, "favorites"))
         assertEquals(listOf(HomeRef.Album(1), HomeRef.Artist(7)), recentRefs(plays))

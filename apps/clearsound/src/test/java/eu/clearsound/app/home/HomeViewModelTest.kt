@@ -186,6 +186,19 @@ class HomeViewModelTest {
         assertEquals((1L..12).toList(), open(model).recent.map { it.albumId() })
     }
 
+    /** A folder that was moved or renamed: album and tracks have new ids, the plays still name the old album. */
+    @Test fun aMovedAlbumStaysInContinueAndRecent() = test { model ->
+        albums(3)
+        val moved = album(11)
+        library.albums.value = library.albums.value.filter { it.id != 1L } + moved
+        library.facts = listOf(fact(200, 2), fact(300, 3)) + (1101L..1103).map { fact(it, 11) }
+        library.details = mapOf(11L to AlbumDetail(moved, (1101L..1103).map { library.track(it) }))
+        library.recent = listOf(play(1102, now - HOUR, 1), play(1101, now - 2 * HOUR, 1), play(200, now - DAY_MS, 2), play(300, now - 2 * DAY_MS, 3))
+        val home = open(model)
+        assertEquals(listOf(11L to "Track 1103"), home.resume.map { it.tile.albumId() to it.nextTitle })
+        assertEquals(listOf(11L, 2, 3), home.recent.map { it.albumId() })
+    }
+
     @Test fun yourArtistsAreThoseOfTheLastFourWeeks() = test { model ->
         library.artists.value = (1L..4).map { ArtistRow(it, "Artist $it", 1, 0) }
         library.recent = listOf(1L, 2, 3, 3).mapIndexed { i, artist -> RecentPlay(i.toLong(), artist, now - HOUR - i, null) } +

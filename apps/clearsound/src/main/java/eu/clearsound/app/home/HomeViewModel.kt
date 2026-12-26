@@ -173,9 +173,10 @@ class HomeViewModel(
         val shelf = Shelf(artists.first(), albums, playlists.first())
         val facts = library.trackFacts(midnight)
         // A play ahead of now, from a clock that was wrong, counts as one of now.
+        val albumOf = facts.associate { it.id to it.albumId }
         val plays = library.recentPlays(time - RECENT_SPAN).map { if (it.playedAt > time) it.copy(playedAt = time) else it }
             .filter { it.playedAt >= time - RECENT_SPAN }
-        val albumOf = facts.associate { it.id to it.albumId }
+            .withMovedAlbums(albums.mapTo(HashSet()) { it.id }, albumOf)
         // The facts end at midnight; what was heard since is no longer unheard or long ago either.
         val heardToday = plays.filter { it.playedAt >= midnight }.mapNotNullTo(HashSet()) { albumOf[it.trackId] }
         val rested = facts.filter { it.albumId !in heardToday }

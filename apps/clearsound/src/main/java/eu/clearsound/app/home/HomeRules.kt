@@ -2,6 +2,7 @@ package eu.clearsound.app.home
 
 import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.decodeOrigin
+import eu.clearsound.app.player.encode
 import eu.clearsound.core.library.RecentPlay
 import eu.clearsound.core.library.TrackFacts
 import kotlin.random.Random
@@ -38,6 +39,16 @@ fun RecentPlay.ref(): HomeRef? {
         else -> null
     }
     return named ?: artistId?.let { HomeRef.Artist(it) }
+}
+
+/**
+ * Plays from an album that is no longer there count for the album their track is in now: its folder was
+ * moved or renamed. [albums]: ids in the library. [albumOf]: the album of each track.
+ */
+fun List<RecentPlay>.withMovedAlbums(albums: Set<Long>, albumOf: Map<Long, Long>): List<RecentPlay> = map { play ->
+    val from = decodeOrigin(play.origin?.takeIf { it.startsWith("album") }) as? ListOrigin.Album
+    val present = albumOf[play.trackId]
+    if (from?.id == null || from.id in albums || present == null) play else play.copy(origin = ListOrigin.Album(from.title, present).encode())
 }
 
 /** Each once, the latest first. */
