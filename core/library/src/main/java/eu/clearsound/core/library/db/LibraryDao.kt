@@ -323,10 +323,11 @@ abstract class LibraryDao {
     )
     protected abstract suspend fun describeLostFiles(trackIds: List<Long>)
 
-    /** Also those that could be mistaken for one of them, so that [renamedFile] knows there is more than one. */
+    /** Also those without a title tag that could be mistaken for one of them, so that [renamedFile] knows there is more than one. */
     @Query(
         """INSERT OR IGNORE INTO lost_file (documentId, title, size, durationMs)
            SELECT documentId, title, size, durationMs FROM track f WHERE id IN (:trackIds)
+           AND substr(fileName, 1, length(title) + 1) = title || '.'
            AND EXISTS (SELECT 1 FROM lost_file l WHERE l.size = f.size AND l.durationMs = f.durationMs)""",
     )
     protected abstract suspend fun describeFilesLikeLostOnes(trackIds: List<Long>)

@@ -80,7 +80,7 @@ class ListPlayer(
     /** The next list, if it is this one, is the old one put back: it gets this order and brings its own queued titles. */
     private var expected: Pair<List<String>, List<Int>?>? = null
 
-    /** The user went to the current title or began the list with it, or was taken on from there past broken ones. */
+    /** The user went to the current title or began the list with it, or was taken on from there past broken ones, and nothing has played yet. */
     private var picked = false
 
     /** What was chosen here counts more than what was saved. */
@@ -105,6 +105,7 @@ class ListPlayer(
                 // Asks the player itself: the event may be older than a skip.
                 if (!exo.isPlaying || exo.currentTracks.isUnplayable()) return
                 streak.onPlaying()
+                picked = false
                 onlyQueued = false
             }
         })

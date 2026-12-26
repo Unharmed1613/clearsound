@@ -442,6 +442,37 @@ class ScannerTest {
         }
     }
 
+    @Test fun twoLostFilesAlikeInTwoMusicFoldersGiveNothing() = runTest {
+        addFolder("p:A")
+        addFolder("p:B")
+        for (id in listOf("p:A/keep.mp3", "p:B/keep.mp3")) source.put(id, size = 9)
+        listOf("p:A/1.mp3", "p:B/2.mp3").forEach { untitled(it) }
+        scan()
+        favor("p:B/2.mp3")
+        source.files.keys.removeAll(setOf("p:A/1.mp3", "p:B/2.mp3"))
+        listOf("p:A/a.mp3", "p:B/b.mp3").forEach { untitled(it) }
+        scan()
+        assertEquals(emptyList<String>(), favorites())
+    }
+
+    /** Files with a title of their own are never guessed at, so nothing has to be remembered about them. */
+    @Test fun onlyFilesWithoutTitleAreRememberedForTheirLikeness() = runTest {
+        addFolder()
+        for (path in listOf("p:M/1.mp3", "p:M/2.mp3")) {
+            source.put(path, size = 7)
+            tagged(path, "Song $path")
+        }
+        source.put("p:M/keep.mp3", size = 9)
+        scan()
+        favor("p:M/1.mp3")
+        source.files.keys.removeAll(setOf("p:M/1.mp3", "p:M/2.mp3"))
+        scan()
+        val lost = withContext(Dispatchers.IO) {
+            db.query("SELECT documentId FROM lost_file", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        }
+        assertEquals(listOf("p:M/1.mp3"), lost)
+    }
+
     @Test fun aTitleTagIsNotGuessed() = runTest {
         addFolder()
         source.put("p:M/1.mp3", size = 7)

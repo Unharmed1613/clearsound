@@ -2,6 +2,8 @@ package eu.clearsound.core.player
 
 import android.os.Looper
 import android.os.SystemClock
+import androidx.media3.common.PlaybackException
+import androidx.media3.exoplayer.ExoPlaybackException
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 import android.content.Context
@@ -25,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ServiceController
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class PlayerConnectionTest {
@@ -441,6 +444,18 @@ class PlayerConnectionTest {
         assertEquals(SleepTimer.EndOfList, state.sleepTimer)
         runsOutInto(2)
         connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+    }
+
+    /** It has played, so its end is the end of the list, however it comes. */
+    @Test fun aPickedLastTitleThatFailsHalfwayStillEndsTheTimer() {
+        sleepingAtEndOfList(1, 2, 3)
+        waitUntil { queue.size == 3 }
+        connection.jumpTo(entry(3))
+        waitUntil { state.current?.id == 3L && service.exo.isPlaying }
+        service.exo.createMessage { _, _ ->
+            throw ExoPlaybackException.createForSource(IOException("damaged"), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+        }.send()
         waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
     }
 

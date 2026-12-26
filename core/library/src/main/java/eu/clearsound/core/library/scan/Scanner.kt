@@ -39,9 +39,12 @@ class Scanner(
     suspend fun scanAll(onProgress: suspend (ScanProgress) -> Unit) {
         onProgress(ScanProgress(true, 0, 0))
         var total = 0
+        val gone = mutableListOf<Long>()
         val work = dao.allFolders().mapNotNull { folder ->
-            prepare(folder) { total += it }
+            prepare(folder, gone) { total += it }
         }
+        // All at once: only then does it show which of them could be mistaken for one another.
+        if (gone.isNotEmpty()) dao.removeTracks(gone)
         var done = total - work.sumOf { it.toRead.size }
         onProgress(ScanProgress(true, done, total))
         for (item in work) {
@@ -61,8 +64,8 @@ class Scanner(
         onProgress(ScanProgress(false, total, total))
     }
 
-    /** Lists the folder and removes vanished tracks. Null if there is nothing more to do for it. */
-    private suspend fun prepare(folder: MusicFolder, count: (Int) -> Unit): Work? {
+    /** Lists the folder and adds vanished tracks to [gone]. Null if there is nothing more to do for it. */
+    private suspend fun prepare(folder: MusicFolder, gone: MutableList<Long>, count: (Int) -> Unit): Work? {
         val known = dao.tracksOfFolder(folder.id)
         val listing = source.list(folder.treeUri)
         val complete = listing is Listing.Complete
@@ -79,8 +82,7 @@ class Scanner(
         }
         if (complete) {
             val listed = files.mapTo(HashSet()) { it.documentId }
-            val gone = known.filter { it.documentId !in listed }
-            if (gone.isNotEmpty()) dao.removeTracks(gone.map { it.id })
+            known.filter { it.documentId !in listed }.mapTo(gone) { it.id }
         }
         count(files.size)
         val byDocument = known.associateBy { it.documentId }
