@@ -75,7 +75,7 @@ private const val LARGE_TEXT = 1.4f
 private val COVER_TILE = 132.dp
 private val ARTIST_TILE = 108.dp
 
-/** Tiles grow with the font, up to a size of which two still fit on a phone. */
+/** Tiles grow with the font, up to a size of which nearly two fit on a narrow phone (360 dp cut the second slightly). */
 @Composable
 private fun grown(width: Dp): Dp = width * LocalDensity.current.fontScale.coerceIn(1f, LARGE_TEXT)
 
