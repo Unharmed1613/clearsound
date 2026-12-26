@@ -43,6 +43,19 @@ open class FakeLibrary : LibraryRepository {
     override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
         hearts.update { if (favorite) listOf(trackId) + it else it - trackId }
 
+    override val recentlyPlayed = MutableStateFlow(emptyList<TrackRow>())
+    override val oftenPlayed = MutableStateFlow(emptyList<TrackRow>())
+    /** Track and origin of every play that was added. */
+    val plays = mutableListOf<Pair<Long, String?>>()
+    override suspend fun addPlay(trackId: Long, origin: String?) {
+        plays += trackId to origin
+    }
+    override suspend fun clearPlayHistory() {
+        plays.clear()
+        recentlyPlayed.value = emptyList()
+        oftenPlayed.value = emptyList()
+    }
+
     override val favoriteArtists = MutableStateFlow(emptyList<ArtistRow>())
     override suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean) =
         favoriteArtists.update { all ->

@@ -29,6 +29,7 @@ import java.text.Collator
 import java.util.Locale
 
 private const val MAX_FOUND = 100
+private const val MAX_HEARD = 100
 private const val MAX_COVER_TRACKS = 5
 private const val MAX_IDS = 900
 private const val MAX_PICTURE_ALBUMS = 5
@@ -60,6 +61,10 @@ internal class RoomLibraryViews(
     override val favorites: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "favorite") { dao.favorites().toRows() }
 
     override val favoriteIds: Flow<Set<Long>> = live("track", "favorite") { dao.favoriteIds().toSet() }
+
+    override val recentlyPlayed: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "play") { dao.recentlyPlayed(MAX_HEARD).toRows() }
+
+    override val oftenPlayed: Flow<List<TrackRow>> = live(*LIBRARY_TABLES, "play") { dao.oftenPlayed(MAX_HEARD).toRows() }
 
     override val favoriteArtists: Flow<List<ArtistRow>> = live(*ARTIST_TABLES, "favorite_artist") { dao.favoriteArtists().toArtistRows() }
 

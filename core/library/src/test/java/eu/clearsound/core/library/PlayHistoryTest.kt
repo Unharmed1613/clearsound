@@ -1,0 +1,141 @@
+package eu.clearsound.core.library
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.db.TrackWrite
+import eu.clearsound.core.library.rules.rawTags
+import eu.clearsound.core.library.scan.SourceFile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.util.Locale
+import kotlin.system.measureTimeMillis
+
+@RunWith(RobolectricTestRunner::class)
+class PlayHistoryTest {
+    private lateinit var db: LibraryDatabase
+    private lateinit var views: LibraryViews
+    private var folder = 0L
+    private var clock = 100L
+
+    @Before fun open() = runTest {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+            .allowMainThreadQueries().build()
+        views = RoomLibraryViews(db) { Locale.GERMAN }
+        folder = db.dao().insertFolder(MusicFolder(treeUri = "tree:p:M", documentId = "p:M", name = "M"))
+    }
+
+    @After fun close() = db.close()
+
+    private fun write(name: String, title: String = name): TrackWrite {
+        val file = SourceFile("p:M/$name.mp3", "u", "p:M", "$name.mp3", 1, 1)
+        return TrackWrite.of(folder, file, rawTags(title, listOf("A"), album = "X"), 1)
+    }
+
+    private suspend fun id(name: String) = db.dao().trackByDocument("p:M/$name.mp3")!!.id
+
+    /** Tracks called like their files. Returns their ids. */
+    private suspend fun add(vararg names: String): List<Long> {
+        db.dao().writeTracks(names.map { write(it) })
+        return names.map { id(it) }
+    }
+
+    private suspend fun hear(vararg ids: Long) = ids.forEach { db.dao().addPlay(it, clock++, null) }
+    private suspend fun recent() = views.recentlyPlayed.first().map { it.title }
+    private suspend fun often() = views.oftenPlayed.first().map { it.title }
+    private fun count(table: String) = db.query("SELECT COUNT(*) FROM $table", null).use { it.moveToFirst(); it.getInt(0) }
+
+    @Test fun recentShowsEachTrackOnce() = runTest {
+        val (a, b) = add("1", "2")
+        hear(a, b, a)
+        assertEquals(listOf("1", "2"), recent())
+    }
+
+    @Test fun recentStopsAt100() = runTest {
+        val ids = add(*Array(101) { "$it" })
+        hear(*ids.toLongArray())
+        assertEquals((100 downTo 1).map { "$it" }, recent())
+    }
+
+    @Test fun oftenNeedsTwoPlays() = runTest {
+        val (a, b, c) = add("1", "2", "3")
+        hear(a, a, a, b, b, c)
+        assertEquals(listOf("1", "2"), often())
+    }
+
+    @Test fun equalCountsLatestFirst() = runTest {
+        val (a, b) = add("1", "2")
+        hear(a, b, b, a)
+        assertEquals(listOf("1", "2"), often())
+    }
+
+    @Test fun equalTimesKeepTheOrderTheyWereStoredIn() = runTest {
+        val (a, b) = add("1", "2")
+        listOf(a, b, b, a).forEach { db.dao().addPlay(it, 7, null) }
+        assertEquals(listOf("1", "2"), often())
+        assertEquals(listOf("1", "2"), recent())
+    }
+
+    @Test fun everyPlayKeepsTimeAndOrigin() = runTest {
+        val (a) = add("1")
+        db.dao().addPlay(a, 5, "album:3")
+        db.dao().addPlay(a, 9, null)
+        val rows = db.query("SELECT playedAt, origin FROM play ORDER BY id", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) }
+        }
+        assertEquals(listOf<Pair<Long, String?>>(5L to "album:3", 9L to null), rows)
+    }
+
+    @Test fun missingFilesDoNotTakeUpPlaces() = runTest {
+        val ids = add(*Array(101) { "$it" })
+        hear(*ids.toLongArray())
+        hear(*ids.toLongArray())
+        db.dao().removeTracks(listOf(ids.last()))
+        val expected = (99 downTo 0).map { "$it" }
+        assertEquals(expected, recent())
+        assertEquals(expected, often())
+    }
+
+    @Test fun clearingEmptiesBothLists() = runTest {
+        val (a) = add("1")
+        hear(a, a)
+        db.dao().addFavorite(a, 1)
+        db.playlists().createWith("P", listOf("p:M/1.mp3"), 1)
+        db.dao().clearPlays()
+        assertEquals(emptyList<String>(), recent())
+        assertEquals(emptyList<String>(), often())
+        assertEquals(1, count("favorite"))
+        assertEquals(1, count("playlist_track"))
+    }
+
+    @Test fun playOfAGoneTrackIsIgnored() = runTest {
+        hear(42)
+        assertEquals(0, count("play"))
+    }
+
+    /** Generous limits: they are only meant to catch quadratic behaviour. */
+    @Test fun aLongHistoryStaysFast() = runTest {
+        val ids = add(*Array(2000) { "$it" })
+        val sql = db.openHelper.writableDatabase
+        sql.beginTransaction()
+        repeat(100_000) { sql.execSQL("INSERT INTO play (documentId, playedAt) VALUES ('p:M/${it % 2000}.mp3', $it)") }
+        sql.setTransactionSuccessful()
+        sql.endTransaction()
+        val listing = measureTimeMillis { assertEquals(100, often().size) }
+        // Renamed files, so that each new one is looked for among the lost ones.
+        db.dao().removeTracks(ids.take(500))
+        val writing = measureTimeMillis { db.dao().writeTracks((0 until 500).map { write("new$it", "$it") }) }
+        assertEquals(100_000, count("play"))
+        assertEquals(0, count("lost_file"))
+        assertTrue("oftenPlayed took $listing ms", listing < 5_000)
+        assertTrue("writeTracks took $writing ms", writing < 5_000)
+    }
+}

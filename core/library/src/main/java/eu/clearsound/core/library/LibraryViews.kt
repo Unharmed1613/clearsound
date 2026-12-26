@@ -127,6 +127,12 @@ interface LibraryViews {
     val favorites: Flow<List<TrackRow>>
     val favoriteIds: Flow<Set<Long>>
 
+    /** The last 100 different tracks, the latest first. */
+    val recentlyPlayed: Flow<List<TrackRow>>
+
+    /** The 100 tracks heard most, at least twice. Equal counts: the one heard last comes first. */
+    val oftenPlayed: Flow<List<TrackRow>>
+
     /** Artists with a heart, the latest first. Only those with music in the library. */
     val favoriteArtists: Flow<List<ArtistRow>>
 

@@ -24,6 +24,10 @@ private const val COUNTED_ARTIST = """SELECT a.id, a.name,
     COALESCE((SELECT MAX(ta.trackId) FROM track_artist ta WHERE ta.artistId = a.id), 0) AS newestTrack
     FROM artist a"""
 private const val TRACK = "SELECT t.*, al.title AS albumTitle, al.coverVersion FROM track t JOIN album al ON al.id = t.albumId"
+/** One row for each file that was heard, joined with its track. Joined before any limit: files may be gone. */
+private const val HEARD = """$TRACK JOIN
+    (SELECT documentId, COUNT(*) AS plays, MAX(playedAt) AS lastAt, MAX(id) AS lastId FROM play GROUP BY documentId) h
+    ON h.documentId = t.documentId"""
 private const val NO_ARTIST = "NOT EXISTS (SELECT 1 FROM track_artist ta WHERE ta.trackId = t.id)"
 /** Without any artist: neither an album artist nor a first artist, and no sampler. */
 private const val OWN_UNKNOWN = "al.artistLabel IS NULL AND al.isVarious = 0"
@@ -94,6 +98,11 @@ abstract class QueryDao {
     @Query("$TRACK JOIN favorite f ON f.documentId = t.documentId ORDER BY f.addedAt DESC, f.rowid DESC")
     abstract suspend fun favorites(): List<TrackInAlbum>
     @Query("SELECT t.id FROM track t JOIN favorite f ON f.documentId = t.documentId") abstract suspend fun favoriteIds(): List<Long>
+
+    @Query("$HEARD ORDER BY h.lastAt DESC, h.lastId DESC LIMIT :limit")
+    abstract suspend fun recentlyPlayed(limit: Int): List<TrackInAlbum>
+    @Query("$HEARD WHERE h.plays >= 2 ORDER BY h.plays DESC, h.lastAt DESC, h.lastId DESC LIMIT :limit")
+    abstract suspend fun oftenPlayed(limit: Int): List<TrackInAlbum>
 
     @Query("SELECT ta.trackId, ta.artistId, a.name FROM track_artist ta JOIN artist a ON a.id = ta.artistId WHERE ta.trackId IN (:trackIds) ORDER BY ta.position")
     abstract suspend fun artistNames(trackIds: List<Long>): List<TrackArtistName>

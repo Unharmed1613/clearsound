@@ -118,6 +118,16 @@ data class PlaylistTrack(
     val documentId: String,
 )
 
+/** One time a track was heard. Like a heart it belongs to the file. */
+@Entity(tableName = "play", indices = [Index("documentId"), Index("playedAt")])
+data class Play(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val documentId: String,
+    val playedAt: Long,
+    /** Where it was played from, in the words of the app. Null if from nowhere in particular. */
+    val origin: String?,
+)
+
 /** A playlist file in a music folder. Without [playlistId] it is left alone: its playlist was deleted, or the app wrote it. */
 @Entity(
     tableName = "playlist_file",
@@ -135,8 +145,8 @@ data class PlaylistFile(
 )
 
 /**
- * What a file with a heart or a place in a playlist was like when it vanished, to know it again
- * under another name or in another folder.
+ * What a file with a heart, a place in a playlist or a play was like when it vanished, to know it
+ * again under another name or in another folder.
  */
 @Entity(tableName = "lost_file")
 data class LostFile(@PrimaryKey val documentId: String, val title: String, val size: Long, val durationMs: Long)

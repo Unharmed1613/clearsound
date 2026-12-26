@@ -30,6 +30,10 @@ interface LibraryRepository : LibraryViews, PlaylistEdits {
     suspend fun setFavorite(trackId: Long, favorite: Boolean)
     suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean)
 
+    /** Does nothing if the track is gone. */
+    suspend fun addPlay(trackId: Long, origin: String?)
+    suspend fun clearPlayHistory()
+
     /** Reads new and changed files in the background. */
     fun scanChanges()
 

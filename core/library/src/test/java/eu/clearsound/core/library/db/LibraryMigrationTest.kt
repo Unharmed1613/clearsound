@@ -128,4 +128,26 @@ class LibraryMigrationTest {
             db.close()
         }
     }
+
+    @Test fun heartsAndPlaylistsSurviveVersion7() = runTest {
+        create("old6.db", 6) {
+            it.execSQL("INSERT INTO favorite VALUES ('p:M/1.mp3', 5)")
+            it.execSQL("INSERT INTO favorite_artist VALUES ('björk', 'Björk', 5)")
+            it.execSQL("INSERT INTO playlist VALUES (3, 'Summer', 5)")
+            it.execSQL("INSERT INTO playlist_track VALUES (1, 3, 0, 'p:M/1.mp3')")
+            it.execSQL("INSERT INTO playlist_track VALUES (2, 3, 1, 'p:M/2.mp3')")
+            it.execSQL("INSERT INTO playlist_file VALUES ('p:M/Summer.m3u', 9, 3, 1, 0)")
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old6.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            fun count(table: String) = db.query("SELECT COUNT(*) FROM $table", null).use { c -> c.moveToFirst(); c.getInt(0) }
+            assertEquals(listOf(1, 1), listOf(count("favorite"), count("favorite_artist")))
+            assertEquals("Summer", db.playlists().playlist(3)!!.name)
+            assertEquals(listOf("p:M/1.mp3", "p:M/2.mp3"), db.playlists().places(3).map { it.documentId })
+            assertEquals(listOf(PlaylistFile("p:M/Summer.m3u", 9, 3, isComplete = true)), db.playlists().files())
+            assertEquals(0, count("play"))
+        } finally {
+            db.close()
+        }
+    }
 }

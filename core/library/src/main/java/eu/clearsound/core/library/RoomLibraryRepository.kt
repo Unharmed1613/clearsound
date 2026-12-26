@@ -92,6 +92,10 @@ class RoomLibraryRepository(
     override suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean) =
         if (favorite) dao.addFavoriteArtist(artistId, now()) else dao.removeFavoriteArtist(artistId)
 
+    override suspend fun addPlay(trackId: Long, origin: String?) = dao.addPlay(trackId, now(), origin)
+
+    override suspend fun clearPlayHistory() = dao.clearPlays()
+
     override fun scanChanges() = startScan(ExistingWorkPolicy.KEEP)
 
     override suspend fun rescanAll() {

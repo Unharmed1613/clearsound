@@ -4,12 +4,14 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.FolderPlaylists
+import eu.clearsound.core.library.RoomLibraryViews
 import eu.clearsound.core.library.db.LibraryDao
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.rules.rawTags
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -21,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class ScannerTest {
@@ -291,6 +294,48 @@ class ScannerTest {
         assertNull(dao.allAlbums().single().coverDocumentId)
         scan()
         assertEquals("card:M/X/cover.jpg", dao.allAlbums().single().coverDocumentId)
+    }
+
+    // Play history
+
+    private suspend fun hear(vararg paths: String) = paths.forEach { dao.addPlay(dao.trackByDocument(it)!!.id, clock++, null) }
+    private fun views() = RoomLibraryViews(db) { Locale.GERMAN }
+    private suspend fun recent() = views().recentlyPlayed.first().map { it.title }
+    private suspend fun often() = views().oftenPlayed.first().map { it.title }
+
+    @Test fun movedFileKeepsItsPlays() = runTest {
+        addFolder()
+        source.put("p:M/1.mp3")
+        tagged("p:M/1.mp3", "Song")
+        scan()
+        hear("p:M/1.mp3", "p:M/1.mp3")
+        source.files.remove("p:M/1.mp3")
+        source.put("p:M/new/other.mp3")
+        tagged("p:M/new/other.mp3", "Song")
+        scan()
+        assertEquals(listOf("Song"), often())
+        assertEquals(listOf("Song"), recent())
+        val moved = withContext(Dispatchers.IO) {
+            db.query("SELECT documentId FROM play", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        }
+        assertEquals(listOf("p:M/new/other.mp3", "p:M/new/other.mp3"), moved)
+    }
+
+    @Test fun folderComesBackWithItsPlays() = runTest {
+        val f = addFolder()
+        source.put("p:M/1.mp3")
+        tagged("p:M/1.mp3", "One")
+        source.put("p:M/2.mp3")
+        tagged("p:M/2.mp3", "Two")
+        scan()
+        hear("p:M/1.mp3", "p:M/1.mp3", "p:M/1.mp3", "p:M/2.mp3", "p:M/2.mp3")
+        dao.removeFolder(f)
+        assertEquals(emptyList<String>(), recent())
+        assertEquals(emptyList<String>(), often())
+        addFolder()
+        scan()
+        assertEquals(listOf("Two", "One"), recent())
+        assertEquals(listOf("One", "Two"), often())
     }
 
     // Favorites
