@@ -90,7 +90,7 @@ Das sind vier getrennte Bausteine. Jeder bekommt einen eigenen Bauplan und Zweig
 - „Zuletzt gehört“: die letzten 100 verschiedenen Titel, neuester oben (V).
 - „Oft gehört“: die 100 meistgehörten ab 2 Mal, bei Gleichstand der zuletzt gehörte zuerst (V). Gezählt wird über die ganze Zeit.
 - Antippen spielt die Liste ab diesem Titel, in der Reihenfolge von diesem Moment (V).
-- Gespeichert werden je Titel nur Anzahl und letzter Zeitpunkt, nur auf dem Handy. In den Einstellungen gibt es „Verlauf löschen“ mit Nachfrage (V).
+- Gespeichert wird jede Wiedergabe einzeln mit Zeitpunkt und Herkunft, nur auf dem Handy; geändert am 26.12.2026, weil die Startseite beides braucht. In den Einstellungen gibt es „Hörverlauf merken“ und „Hörverlauf löschen“ mit Nachfrage (V).
 - Verschobene Dateien behalten ihren Zähler, Regeln wie bei Favoriten (V).
 
 ## Baustein 4: Öffnen mit
