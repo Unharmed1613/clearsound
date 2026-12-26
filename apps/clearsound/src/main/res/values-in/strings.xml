@@ -187,4 +187,9 @@
     <plurals name="import_skipped">
         <item quantity="other">%1$d playlist dilewati: tidak ada lagu yang ditemukan</item>
     </plurals>
+    <string name="recently_played">Baru diputar</string>
+    <string name="often_played">Sering diputar</string>
+    <string name="no_history">Belum ada apa-apa di sini</string>
+    <string name="no_recent_text">Lagu dihitung sudah didengar setelah separuhnya atau 4 menit.</string>
+    <string name="no_often_text">Lagu yang sudah Anda dengar minimal dua kali muncul di sini.</string>
 </resources>

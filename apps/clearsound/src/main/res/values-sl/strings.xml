@@ -217,4 +217,9 @@
         <item quantity="few">Izpuščeni so %1$d seznami predvajanja: ni najdenih skladb</item>
         <item quantity="other">Izpuščenih je %1$d seznamov predvajanja: ni najdenih skladb</item>
     </plurals>
+    <string name="recently_played">Nedavno predvajane</string>
+    <string name="often_played">Pogosto predvajane</string>
+    <string name="no_history">Tu še ni ničesar</string>
+    <string name="no_recent_text">Skladba šteje kot poslušana po polovici ali po 4 minutah.</string>
+    <string name="no_often_text">Tu se prikažejo skladbe, ki ste jih poslušali vsaj dvakrat.</string>
 </resources>

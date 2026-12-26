@@ -197,4 +197,9 @@
         <item quantity="one">%1$d Playlist ausgelassen: keinen Titel gefunden</item>
         <item quantity="other">%1$d Playlists ausgelassen: keinen Titel gefunden</item>
     </plurals>
+    <string name="recently_played">Zuletzt gehört</string>
+    <string name="often_played">Oft gehört</string>
+    <string name="no_history">Noch nichts da</string>
+    <string name="no_recent_text">Ein Titel zählt als gehört, wenn die Hälfte oder 4 Minuten gelaufen sind.</string>
+    <string name="no_often_text">Hier erscheinen Titel, die du mindestens zweimal gehört hast.</string>
 </resources>

@@ -207,4 +207,9 @@
         <item quantity="many">%1$d de listas omitidas: ninguna canción encontrada</item>
         <item quantity="other">%1$d listas omitidas: ninguna canción encontrada</item>
     </plurals>
+    <string name="recently_played">Escuchadas recientemente</string>
+    <string name="often_played">Escuchadas a menudo</string>
+    <string name="no_history">Aún no hay nada aquí</string>
+    <string name="no_recent_text">Una canción cuenta como escuchada tras la mitad o 4 minutos.</string>
+    <string name="no_often_text">Aquí aparecen las canciones que has escuchado al menos dos veces.</string>
 </resources>

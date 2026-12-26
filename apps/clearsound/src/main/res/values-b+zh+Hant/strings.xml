@@ -187,4 +187,9 @@
     <plurals name="import_skipped">
         <item quantity="other">已略過 %1$d 個播放清單：找不到歌曲</item>
     </plurals>
+    <string name="recently_played">最近播放</string>
+    <string name="often_played">經常播放</string>
+    <string name="no_history">這裡還沒有內容</string>
+    <string name="no_recent_text">歌曲播放過半或滿 4 分鐘即算聽過。</string>
+    <string name="no_often_text">至少聽過兩次的歌曲會顯示在這裡。</string>
 </resources>

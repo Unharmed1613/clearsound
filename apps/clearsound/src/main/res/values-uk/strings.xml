@@ -217,4 +217,9 @@
         <item quantity="many">Пропущено %1$d плейлистів: треків не знайдено</item>
         <item quantity="other">Пропущено %1$d плейлиста: треків не знайдено</item>
     </plurals>
+    <string name="recently_played">Нещодавно прослухані</string>
+    <string name="often_played">Часто прослухувані</string>
+    <string name="no_history">Тут поки порожньо</string>
+    <string name="no_recent_text">Трек вважається прослуханим після половини або 4 хвилин.</string>
+    <string name="no_often_text">Тут з’являються треки, прослухані щонайменше двічі.</string>
 </resources>

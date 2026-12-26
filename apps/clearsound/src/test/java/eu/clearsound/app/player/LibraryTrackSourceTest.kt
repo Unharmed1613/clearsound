@@ -137,7 +137,7 @@ class LibraryTrackSourceTest {
     @Test fun listsHoldFavoritesAndPlaylists() = runTest {
         playlist()
         val lists = idOf(TrackSource.ROOT, "Lists")
-        assertEquals(listOf("Favorites", "Sommer"), titles(lists))
+        assertEquals(listOf("Favorites", "Recently played", "Often played", "Sommer"), titles(lists))
         assertEquals(listOf("Title 9", "Title 2"), titles(idOf(lists, "Favorites")))
         assertEquals(listOf("Title 3", "Title 2", "Title 3"), titles(idOf(lists, "Sommer")))
         assertEquals("Sommer", source.item("playlist/3")!!.mediaMetadata.title)
@@ -151,6 +151,23 @@ class LibraryTrackSourceTest {
         assertEquals(PlayRequest(listOf(3, 2, 3), 1, origin = "playlist/Sommer"), source.listFor("track/2@playlist/3"))
         assertEquals(PlayRequest(listOf(9, 2), 1, origin = "favorites"), source.listFor("track/2@favorites"))
         assertEquals("the playlist is gone", PlayRequest(listOf(2), 0), source.listFor("track/2@playlist/4"))
+    }
+
+    @Test fun playedReachesTheLibrary() = runTest {
+        source.played(2, "often")
+        assertEquals(listOf(2L to "often"), library.plays)
+    }
+
+    @Test fun listsHoldTheHistory() = runTest {
+        library.recentlyPlayed.value = listOf(row(9), row(2))
+        library.oftenPlayed.value = listOf(row(3))
+        assertEquals(listOf("favorites", "recent", "often"), source.children("lists").map { it.mediaId })
+        assertEquals(listOf("Title 9", "Title 2"), titles("recent"))
+        assertEquals(listOf("Title 3"), titles("often"))
+        assertEquals("Recently played", source.item("recent")!!.mediaMetadata.title)
+        assertEquals("Often played", source.item("often")!!.mediaMetadata.title)
+        assertEquals(PlayRequest(listOf(9, 2), 1, origin = "recent"), source.listFor("track/2@recent"))
+        assertEquals(PlayRequest(listOf(3), 0, origin = "often"), source.listFor("track/3@often"))
     }
 
     @Test fun tapInTheTreeFollowsTheRulesOfTheApp() = runTest {

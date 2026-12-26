@@ -207,4 +207,9 @@
         <item quantity="many">%1$d de playlists ignoradas: nenhuma faixa encontrada</item>
         <item quantity="other">%1$d playlists ignoradas: nenhuma faixa encontrada</item>
     </plurals>
+    <string name="recently_played">Tocadas recentemente</string>
+    <string name="often_played">Tocadas com frequência</string>
+    <string name="no_history">Nada aqui ainda</string>
+    <string name="no_recent_text">Uma faixa conta como ouvida após a metade ou 4 minutos.</string>
+    <string name="no_often_text">Aqui aparecem as faixas que você ouviu pelo menos duas vezes.</string>
 </resources>

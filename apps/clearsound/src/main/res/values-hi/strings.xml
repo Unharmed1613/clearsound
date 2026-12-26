@@ -197,4 +197,9 @@
         <item quantity="one">%1$d प्लेलिस्ट छोड़ी गई: कोई गाना नहीं मिला</item>
         <item quantity="other">%1$d प्लेलिस्ट छोड़ी गईं: कोई गाना नहीं मिला</item>
     </plurals>
+    <string name="recently_played">हाल ही में सुने गए</string>
+    <string name="often_played">अक्सर सुने गए</string>
+    <string name="no_history">यहाँ अभी कुछ नहीं है</string>
+    <string name="no_recent_text">आधा या 4 मिनट चलने के बाद गाना सुना हुआ माना जाता है।</string>
+    <string name="no_often_text">कम से कम दो बार सुने गए गाने यहाँ दिखते हैं।</string>
 </resources>

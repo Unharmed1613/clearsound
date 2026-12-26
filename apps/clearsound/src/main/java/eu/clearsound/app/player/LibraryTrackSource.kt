@@ -57,6 +57,8 @@ class LibraryTrackSource(
         return Uri.parse((track ?: throw FileNotFoundException("$uri is gone")).uri)
     }
 
+    override suspend fun played(id: Long, origin: String?) = library.addPlay(id, origin)
+
     override suspend fun listFor(mediaId: String): PlayRequest? = tree.listFor(mediaId)
     override suspend fun children(parentId: String): List<MediaItem> = tree.children(parentId)
     override suspend fun item(mediaId: String): MediaItem? = tree.item(mediaId)

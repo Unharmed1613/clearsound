@@ -207,4 +207,9 @@
         <item quantity="many">%1$d di playlist tralasciate: nessun brano trovato</item>
         <item quantity="other">%1$d playlist tralasciate: nessun brano trovato</item>
     </plurals>
+    <string name="recently_played">Ascoltati di recente</string>
+    <string name="often_played">Ascoltati spesso</string>
+    <string name="no_history">Ancora niente qui</string>
+    <string name="no_recent_text">Un brano conta come ascoltato dopo metà o dopo 4 minuti.</string>
+    <string name="no_often_text">Qui compaiono i brani che hai ascoltato almeno due volte.</string>
 </resources>

@@ -217,4 +217,9 @@
         <item quantity="many">Pominięto %1$d playlist: nie znaleziono utworów</item>
         <item quantity="other">Pominięto %1$d playlisty: nie znaleziono utworów</item>
     </plurals>
+    <string name="recently_played">Ostatnio odtwarzane</string>
+    <string name="often_played">Często odtwarzane</string>
+    <string name="no_history">Nic tu jeszcze nie ma</string>
+    <string name="no_recent_text">Utwór liczy się jako wysłuchany po połowie lub po 4 minutach.</string>
+    <string name="no_often_text">Tutaj pojawiają się utwory wysłuchane co najmniej dwa razy.</string>
 </resources>

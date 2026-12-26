@@ -197,4 +197,9 @@
         <item quantity="one">%1$d çalma listesi atlandı: hiçbir parça bulunamadı</item>
         <item quantity="other">%1$d çalma listesi atlandı: hiçbir parça bulunamadı</item>
     </plurals>
+    <string name="recently_played">Son dinlenenler</string>
+    <string name="often_played">Sık dinlenenler</string>
+    <string name="no_history">Burada henüz bir şey yok</string>
+    <string name="no_recent_text">Bir parça, yarısı veya 4 dakikası çalınınca dinlenmiş sayılır.</string>
+    <string name="no_often_text">En az iki kez dinlediğiniz parçalar burada görünür.</string>
 </resources>

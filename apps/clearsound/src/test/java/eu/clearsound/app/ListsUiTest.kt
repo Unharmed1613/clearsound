@@ -165,6 +165,36 @@ class ListsUiTest {
         shows("Herbst")
     }
 
+    // Recently and often played
+
+    @Test fun historyListsStandBelowFavorites() {
+        openLists()
+        val tops = listOf("Favorites", "Favorite artists", "Recently played", "Often played", "Playlists")
+            .map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals(tops.sorted(), tops)
+    }
+
+    @Test fun tapPlaysTheListOfThatMoment() {
+        library.recentlyPlayed.value = listOf(track(3), track(2), track(1))
+        openLists()
+        tap("Recently played")
+        tap("Track 2")
+        val request = PlayRequest(listOf(3, 2, 1), 1, origin = "recent")
+        assertEquals(listOf(request), player.requests)
+        library.recentlyPlayed.value = listOf(track(2), track(3), track(1))
+        rule.waitForIdle()
+        assertEquals(listOf(request), player.requests)
+    }
+
+    @Test fun emptyHistoryExplainsItself() {
+        openLists()
+        tap("Recently played")
+        listOf("Nothing here yet", "A track counts as heard after half of it or 4 minutes.").forEach(::shows)
+        press("Back")
+        tap("Often played")
+        listOf("Nothing here yet", "Tracks you have heard at least twice appear here.").forEach(::shows)
+    }
+
     // Adding to playlists
 
     private fun openPicker() {

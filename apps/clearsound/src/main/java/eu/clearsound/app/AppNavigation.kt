@@ -88,6 +88,8 @@ import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
 import eu.clearsound.app.lists.AddToPlaylistSheet
+import eu.clearsound.app.lists.HistoryKind
+import eu.clearsound.app.lists.HistoryScreen
 import eu.clearsound.app.lists.ImportResults
 import eu.clearsound.app.lists.ListsTab
 import eu.clearsound.app.lists.LocalAddToPlaylist
@@ -236,7 +238,9 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
             navigation(Tab.LISTS.route, Tab.LISTS.graph) {
                 composable(Tab.LISTS.route) {
                     TabScreen(nav) {
-                        ListsTab(it.to("favorites"), it.to("favorite-artists"), it.onPlaylist())
+                        ListsTab(
+                            it.to("favorites"), it.to("favorite-artists"), it.to("recent"), it.to("often"), it.onPlaylist(),
+                        )
                     }
                 }
                 pages(links)
@@ -267,6 +271,8 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     val id = listOf(navArgument("id") { type = NavType.LongType })
     composable("favorites") { FavoritesScreen(it.onBack()) }
     composable("favorite-artists") { FavoriteArtistsScreen(it.onArtist(), it.onBack()) }
+    composable("recent") { HistoryScreen(HistoryKind.RECENT, it.onBack()) }
+    composable("often") { HistoryScreen(HistoryKind.OFTEN, it.onBack()) }
     composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
     composable(ARTIST_ROUTE, id) {
         ArtistScreen(

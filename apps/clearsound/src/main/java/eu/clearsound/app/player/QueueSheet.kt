@@ -134,6 +134,8 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onClose: () -> Unit) {
 @Composable
 private fun ListOrigin.displayName(): String = when (this) {
     ListOrigin.Favorites -> stringResource(R.string.tab_favorites)
+    ListOrigin.RecentlyPlayed -> stringResource(R.string.recently_played)
+    ListOrigin.OftenPlayed -> stringResource(R.string.often_played)
     is ListOrigin.Album -> title.ifEmpty { stringResource(R.string.unknown_album) }
     is ListOrigin.Folder -> name
     is ListOrigin.Playlist -> name

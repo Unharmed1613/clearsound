@@ -238,4 +238,9 @@
         <item quantity="many">تم تخطي %1$d قائمة تشغيل: لم يُعثر على أي أغنية</item>
         <item quantity="other">تم تخطي %1$d قائمة تشغيل: لم يُعثر على أي أغنية</item>
     </plurals>
+    <string name="recently_played">المشغَّلة مؤخرًا</string>
+    <string name="often_played">المشغَّلة كثيرًا</string>
+    <string name="no_history">لا يوجد شيء هنا بعد</string>
+    <string name="no_recent_text">تُحتسب الأغنية مسموعة بعد تشغيل نصفها أو 4 دقائق.</string>
+    <string name="no_often_text">تظهر هنا الأغاني التي استمعت إليها مرتين على الأقل.</string>
 </resources>

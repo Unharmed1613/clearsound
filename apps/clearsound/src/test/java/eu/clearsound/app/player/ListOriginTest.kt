@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ListOriginTest {
     @Test fun survivesTheWayThroughThePlayer() = listOf(
-        ListOrigin.Favorites, ListOrigin.Album("Debut"), ListOrigin.Album("AC/DC / Live"), ListOrigin.Album(""),
+        ListOrigin.Favorites, ListOrigin.RecentlyPlayed, ListOrigin.OftenPlayed, ListOrigin.Album("Debut"), ListOrigin.Album("AC/DC / Live"), ListOrigin.Album(""),
         ListOrigin.Folder("Björk"), ListOrigin.Album("favorites"),
         ListOrigin.Playlist("Sommer"), ListOrigin.Playlist("a/b"),
     ).forEach { assertEquals(it, decodeOrigin(it.encode())) }
