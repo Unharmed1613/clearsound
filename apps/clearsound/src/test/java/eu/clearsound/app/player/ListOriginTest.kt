@@ -1,6 +1,11 @@
 package eu.clearsound.app.player
 
 import android.app.Application
+import eu.clearsound.app.FakeLibrary
+import eu.clearsound.core.library.AlbumDetail
+import eu.clearsound.core.library.FolderListing
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -26,6 +31,15 @@ class ListOriginTest {
         "folder/Rock" to ListOrigin.Folder("Rock"),
         "playlist/Sommer" to ListOrigin.Playlist("Sommer"),
     ).forEach { (text, origin) -> assertEquals(origin, decodeOrigin(text)) }
+
+    @Test fun vanishedOriginsHaveNoPage() = runTest {
+        val library = object : FakeLibrary() {
+            override fun album(id: Long) = flowOf<AlbumDetail?>(null)
+            override fun folder(path: String?) = flowOf(FolderListing(path, emptyList(), emptyList()))
+        }
+        assertNull(ListOrigin.Album("Debut", 7).route(library))
+        assertNull(ListOrigin.Folder("Rock", "p:M/Rock").route(library))
+    }
 
     @Test fun unknownTextShowsNothing() =
         listOf(null, "", "genre/3", "genre#3/x", "album", "album#7").forEach { assertNull(decodeOrigin(it)) }

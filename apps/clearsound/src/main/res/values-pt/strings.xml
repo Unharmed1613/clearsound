@@ -212,7 +212,7 @@
     <string name="recently_played">Tocadas recentemente</string>
     <string name="often_played">Tocadas com frequência</string>
     <string name="no_history">Nada aqui ainda</string>
-    <string name="no_recent_text">Uma faixa conta como ouvida após a metade ou 4 minutos.</string>
+    <string name="no_recent_text">Uma faixa conta como ouvida após tocar metade ou 4 minutos.</string>
     <string name="no_often_text">Aqui aparecem as faixas que você ouviu pelo menos duas vezes.</string>
     <string name="keep_history">Manter histórico de reprodução</string>
     <string name="clear_history">Apagar histórico de reprodução</string>

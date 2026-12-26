@@ -811,7 +811,11 @@ class PlayerUiTest {
 
     @Test fun goneOriginIsPlainText() {
         openQueue(origin = "playlist#3/Sommer")
-        fun plain(name: String) = originRow(name).assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        fun plain(name: String) {
+            val row = originRow(name).assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+            // As high as a link, so the list does not move when the page is found. The bounds cover only the text.
+            assertEquals(with(rule.density) { 48.dp.roundToPx() }, row.fetchSemanticsNode().layoutInfo.height)
+        }
         plain("Sommer")
         listOf("album/Debut" to "Debut", "folder/M" to "M", "playlist/Sommer" to "Sommer").forEach { (origin, name) ->
             player.state.value = player.state.value.copy(origin = origin)

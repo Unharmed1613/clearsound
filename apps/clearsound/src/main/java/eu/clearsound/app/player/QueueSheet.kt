@@ -139,13 +139,11 @@ private fun Origin(origin: ListOrigin, onOpen: (route: String) -> Unit) {
     val c = LocalClearColors.current
     val library = library()
     val route = key(origin) { produceState<String?>(null) { value = origin.route(library) }.value }
-    val link = if (route == null) {
-        Modifier
-    } else {
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(route) }.heightIn(min = 48.dp).wrapContentHeight()
-    }
+    val link = if (route == null) Modifier else Modifier.clickable(role = Role.Button) { onOpen(route) }
     Text(
-        stringResource(R.string.playing_from, origin.displayName()), link.padding(horizontal = 20.dp, vertical = 4.dp),
+        stringResource(R.string.playing_from, origin.displayName()),
+        // The same height with and without a link: the list below must not move when the page is found.
+        Modifier.fillMaxWidth().then(link).heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 20.dp, vertical = 4.dp),
         style = MaterialTheme.typography.bodyMedium, color = if (route == null) c.body else c.mark,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
     )

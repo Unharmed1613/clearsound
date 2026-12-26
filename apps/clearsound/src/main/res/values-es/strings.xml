@@ -212,7 +212,7 @@
     <string name="recently_played">Escuchadas recientemente</string>
     <string name="often_played">Escuchadas a menudo</string>
     <string name="no_history">Aún no hay nada aquí</string>
-    <string name="no_recent_text">Una canción cuenta como escuchada tras la mitad o 4 minutos.</string>
+    <string name="no_recent_text">Una canción cuenta como escuchada tras sonar la mitad o 4 minutos.</string>
     <string name="no_often_text">Aquí aparecen las canciones que has escuchado al menos dos veces.</string>
     <string name="keep_history">Guardar historial de escucha</string>
     <string name="clear_history">Borrar historial de escucha</string>
