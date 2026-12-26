@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -42,6 +43,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import eu.clearsound.app.ui.formatTime
@@ -338,6 +340,13 @@ class PlayerUiTest {
         rule.waitForIdle()
         assertEquals(120_000.0, player.seeks.single().toDouble(), 20_000.0)
         assertEquals("${formatTime(player.seeks.single())} of 4:00", promised)
+    }
+
+    /** However small the marker looks. */
+    @Test fun barIsHighEnoughForAFinger() {
+        player.nowPlaying(2, durationMs = 240_000)
+        openPlayer()
+        button("Position in the track").assertHeightIsAtLeast(44.dp)
     }
 
     @Test fun barWithoutDurationIsDisabled() {

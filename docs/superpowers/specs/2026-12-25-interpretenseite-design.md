@@ -77,7 +77,7 @@ Die App fragt, bevor sie ins Internet geht, und erklärt wozu (T). Wortlaut und 
 | Beliebteste Titel | ListenBrainz `popularity/top-recordings-for-artist` | mit Radiohead ohne Schlüssel geprüft |
 | Ähnliche | ListenBrainz Labs `similar-artists` | mit Radiohead geprüft; experimentell, kann wegfallen |
 
-**Reihenfolge der Bilder:** das Bild im Ordner des Interpreten (T), ab Schritt 2 dann Wikimedia (V). Gibt es beides nicht, das Cover seines neuesten Albums (T). Hat das neueste kein Cover, gilt das nächstältere, ganz ohne Cover ein Symbol (V). Hat er kein eigenes Album, gelten die Alben, auf denen er dabei ist (V).
+**Reihenfolge der Bilder:** das Bild im Ordner des Interpreten (T), ab Schritt 2 dann Wikimedia (V). Gibt es beides nicht, das Cover seines neuesten Albums (T). Hat das neueste kein Cover, gilt das nächstältere, ganz ohne Cover ein Symbol (V). Ein Cover bekommt nur, wer einen eigenen Ordner hat (T, 26.12.2026); sonst stünde bei Gästen das Album eines anderen. Hat er einen Ordner, aber kein eigenes Album, gelten die Alben darin, auf denen er dabei ist (V).
 
 **Gleiche Namen (V):** Genesis oder Bonobo gibt es mehrmals. Bei mehreren Treffern entscheidet, wessen Alben in der Bibliothek liegen. Passt keiner eindeutig, lädt die App nichts: lieber kein Bild als das falsche.
 

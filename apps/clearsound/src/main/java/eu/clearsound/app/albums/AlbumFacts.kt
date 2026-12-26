@@ -8,9 +8,9 @@ import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AudioQuality
 import java.text.NumberFormat
 
-/** "Pop · 1993 · 44.1 kHz / 16 bit", without what is not known. */
+/** "1993 · Pop · 44.1 kHz / 16 bit", without what is not known. */
 @Composable
-fun AlbumDetail.facts(): String = listOfNotNull(genre, album.year?.let { "%d".format(it) }, quality?.text()).joinToString(" · ")
+fun AlbumDetail.facts(): String = listOfNotNull(album.year?.let { "%d".format(it) }, genre, quality?.text()).joinToString(" · ")
 
 @Composable
 private fun AudioQuality.text(): String {

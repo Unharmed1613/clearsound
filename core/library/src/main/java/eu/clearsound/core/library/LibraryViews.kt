@@ -10,7 +10,7 @@ data class CoverRef(val albumId: Long, val version: Long)
 
 /**
  * [uri]: the file in the artist's folder. A new [version] means it may have changed.
- * [albums]: whose covers stand in, the best first, at most five.
+ * [albums]: whose covers stand in, the best first, at most five. None for artists without a folder of their own.
  */
 data class ArtistPicture(val uri: String? = null, val version: Long = 0, val albums: List<CoverRef> = emptyList())
 
@@ -50,6 +50,8 @@ data class TrackRow(
     val discNumber: Int?,
     val trackNumber: Int?,
     val durationMs: Long,
+    /** Of its album. */
+    val cover: CoverRef = CoverRef(0, 0),
 )
 
 /** What the player needs. [uri] works as long as the music folder stays shared as it is. */

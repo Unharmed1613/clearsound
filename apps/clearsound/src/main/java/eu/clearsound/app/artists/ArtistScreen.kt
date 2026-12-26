@@ -3,6 +3,7 @@ package eu.clearsound.app.artists
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,6 +28,7 @@ import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.AlbumListRow
 import eu.clearsound.app.ui.ArtistImage
 import eu.clearsound.app.ui.ClearTopBar
+import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.ListHeader
 import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.TrackListRow
@@ -58,7 +60,10 @@ fun ArtistScreen(
                 val shown = if (allPopular) detail.popular else detail.popular.take(FIRST_POPULAR)
                 item(key = "popular") { SectionTitle(stringResource(R.string.popular_tracks)) }
                 items(shown, key = { "t${it.id}" }) { track ->
-                    TrackListRow(track, track.albumTitle, track.id == current) { player.play(playRequest(PlayFrom.LIST, shown, track.id)) }
+                    TrackListRow(
+                        track, subtitle = null, playing = track.id == current, showPlaylists = true,
+                        leading = { Cover(track.cover, Modifier.size(56.dp)) },
+                    ) { player.play(playRequest(PlayFrom.LIST, shown, track.id)) }
                 }
                 if (detail.popular.size > FIRST_POPULAR) item(key = "morePopular") { MoreButton(allPopular) { allPopular = !allPopular } }
             }

@@ -162,7 +162,7 @@ def info(name: str, biography: str = "", similar=(), popular=()) -> str:
 
 
 def artists(target: Path) -> None:
-    """Six artists: pictures as jpg, png and webp, one of them wide, an empty one, none. One folder has no music."""
+    """Six artists: pictures as jpg, png and webp, one of them wide, an empty one, none. A guest and a folder without music."""
     target.mkdir(parents=True, exist_ok=True)
     sound = target / "tone.mp3"
     tone(sound)
@@ -184,7 +184,7 @@ def artists(target: Path) -> None:
         albums = 5 if index == 0 else 1
         for album in range(albums):
             for number in range(1, 7):
-                guests = [names[1]] if index == 0 and number == 6 else []
+                guests = [names[1], "Guest Without Folder"] if index == 0 and number == 6 else []
                 track(folder / f"Album {index}{album}", number, f"Tone {index}{album}{number}", [name, *guests], f"Album {index}{album}", name, 2000 + album)
         if pictures[index]:
             drawing(folder / pictures[index][0], pictures[index][1], index * 60)

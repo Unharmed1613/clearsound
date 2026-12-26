@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.CoverRef
@@ -72,6 +73,12 @@ class AlbumViewTest {
         assertEquals(1, albumsInFirstRow())
         assertTrue(bounds(2).top >= bounds(1).bottom)
         rule.onAllNodesWithText("Z · 1990", substring = true).assertCountEquals(4)
+    }
+
+    /** The same rows as on the page of an artist. */
+    @Test fun listHasLargeCovers() {
+        show("List")
+        assertEquals(with(rule.density) { 128.dp.toPx() }, bounds(1).height, 1f)
     }
 
     @Test fun choiceIsRememberedAndMarkedInTheMenu() {

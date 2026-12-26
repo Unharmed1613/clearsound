@@ -1,6 +1,8 @@
 package eu.clearsound.app.player
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -269,6 +272,12 @@ private fun SeekBar(current: NowPlaying) {
             thumbColor = c.mark, activeTrackColor = c.mark, inactiveTrackColor = c.tint,
             disabledThumbColor = c.tint, disabledInactiveTrackColor = c.tint, disabledActiveTrackColor = c.tint,
         ),
+        // Hardly higher than the bar, unlike the tall line of Material, but as easy to hit.
+        thumb = {
+            Box(Modifier.size(20.dp, 44.dp), Alignment.Center) {
+                Box(Modifier.size(20.dp).background(if (duration != null) c.mark else c.tint, CircleShape))
+            }
+        },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         Text(formatTime(shown), style = MaterialTheme.typography.bodyMedium, color = c.body)

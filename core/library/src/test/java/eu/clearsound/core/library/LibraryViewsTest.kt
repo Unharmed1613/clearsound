@@ -326,6 +326,13 @@ class LibraryViewsTest {
         assertEquals(listOf("Two (Remastered 2011)", "One"), page("A").popular.map { it.title })
     }
 
+    @Test fun tracksCarryTheCoverOfTheirAlbum() = runTest {
+        add("A/1.mp3", title = "One")
+        artistFolder("p:M/A", popular = listOf("One"))
+        db.dao().setCover(views.albums.first().single().id, "p:M/A/cover.jpg", 1)
+        assertEquals(listOf(views.albums.first().single().cover), page("A").popular.map { it.cover })
+    }
+
     @Test fun popularTracksEndAtTen() = runTest {
         repeat(12) { add("A/$it.mp3", title = "Song $it") }
         artistFolder("p:M/A", popular = List(12) { "Song $it" })
@@ -396,14 +403,42 @@ class LibraryViewsTest {
 
     @Test fun withoutAPictureTheNewestAlbumStandsIn() = runTest {
         repeat(7) { add("$it/1.mp3", album = "Album $it", year = 2000 + it) }
-        add("s/1.mp3", artist = "A feat. Guest", album = "Album 9", albumArtist = "A", year = 1990)
         val titles = views.albums.first().associate { it.cover to it.title }
         val own = artist("A").picture
         assertNull(own.uri)
         assertEquals(listOf("Album 6", "Album 5", "Album 4", "Album 3", "Album 2"), own.albums.map(titles::get))
-        assertEquals(listOf("Album 9"), artist("Guest").picture.albums.map(titles::get))
         assertEquals(own, page("A").artist.picture)
         assertEquals(own, views.search("a").first().artists.single { it.name == "A" }.picture)
+    }
+
+    private suspend fun standIns(name: String): List<String> {
+        val titles = views.albums.first().associate { it.cover to it.title }
+        return artist(name).picture.albums.map(titles::getValue)
+    }
+
+    @Test fun aGuestWithoutAFolderHasNoPicture() = runTest {
+        add("A/X/1.mp3", artist = "A feat. Guest", albumArtist = "A")
+        assertEquals(ArtistPicture(), artist("Guest").picture)
+        assertEquals(ArtistPicture(), page("Guest").artist.picture)
+        assertEquals(listOf("X"), standIns("A"))
+    }
+
+    @Test fun anAlbumInTheFolderOfAnotherArtistIsNoPicture() = runTest {
+        add("A/X/1.mp3", albumArtist = "A")
+        add("A/Loose/1.mp3", artist = "B", album = "Y", albumArtist = "B")
+        add("A/Loose/2.mp3", artist = "C", album = "Z", albumArtist = "C")
+        assertEquals(emptyList<String>(), standIns("B"))
+    }
+
+    @Test fun aFolderWithAnotherSpellingCounts() = runTest {
+        add("AC_DC/X/1.mp3", artist = "AC/DC", albumArtist = "AC/DC")
+        assertEquals(listOf("X"), standIns("AC/DC"))
+    }
+
+    @Test fun aFolderWithoutAnOwnAlbumShowsOnlyWhatIsInIt() = runTest {
+        add("Guest/1.mp3", artist = "Guest", album = "Soundtrack", albumArtist = "Various Artists", year = 2000)
+        add("A/X/1.mp3", artist = "A feat. Guest", albumArtist = "A", year = 2020)
+        assertEquals(listOf("Soundtrack"), standIns("Guest"))
     }
 
     @Test fun aNewPictureChangesTheVersion() = runTest {

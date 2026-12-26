@@ -9,6 +9,7 @@ import eu.clearsound.core.library.db.Playlist
 import eu.clearsound.core.library.db.Track
 import eu.clearsound.core.library.db.TrackInAlbum
 import eu.clearsound.core.library.rules.AlbumGrouping
+import eu.clearsound.core.library.rules.albumsInOwnFolders
 import eu.clearsound.core.library.rules.audioQuality
 import eu.clearsound.core.library.rules.commonGenre
 import eu.clearsound.core.library.rules.folderName
@@ -139,18 +140,27 @@ internal class RoomLibraryViews(
         return if (ids.isEmpty()) emptyList() else dao.albums().filter { it.id in ids }.newestFirst().map { it.toRow() }
     }
 
-    /** Adds the pictures, with a few queries for all artists together. */
+    /**
+     * Adds the pictures, with a few queries for all artists together. Covers stand in only for artists
+     * with a folder of their own: a guest would get the picture of someone else.
+     */
     private suspend fun List<CountedArtist>.toArtistRows(): List<ArtistRow> {
         if (isEmpty()) return emptyList()
         val ids = map { it.id }.chunked(MAX_IDS)
         val files = ids.flatMap { dao.artistPictures(it) }.groupBy { it.artistId }
         val own = ids.flatMap { dao.ownAlbums(it) }.groupBy({ it.artistId }, { it.albumId })
         val guest = (map { it.id } - own.keys).chunked(MAX_IDS).flatMap { dao.albumsWith(it) }.groupBy({ it.artistId }, { it.albumId })
+        val home = albumsInOwnFolders(
+            db.dao().albumPlaces(), db.dao().artistKeys().toSet(), db.dao().allArtistFolders().associate { it.path to it.name },
+        )
         val used = (own.values + guest.values).flatMapTo(HashSet()) { it }
         val albums = dao.albums().filter { it.id in used }.newestFirst()
         val place = albums.withIndex().associate { (i, album) -> album.id to i }
         return map { artist ->
-            val covers = (own[artist.id] ?: guest[artist.id]).orEmpty().mapNotNull { place[it] }.sorted().take(MAX_PICTURE_ALBUMS)
+            val inFolder = home[nameKey(artist.name)].orEmpty()
+            // Any own album will do once one album is in the folder; those of others must be in it.
+            val shown = own[artist.id]?.takeIf { albums -> albums.any { it in inFolder } } ?: guest[artist.id].orEmpty().filter { it in inFolder }
+            val covers = shown.mapNotNull { place[it] }.sorted().take(MAX_PICTURE_ALBUMS)
                 .map { CoverRef(albums[it].id, albums[it].coverVersion) }
             val file = files[artist.id]?.first()
             val uri = file?.let { DocumentsContract.buildDocumentUriUsingTree(Uri.parse(it.treeUri), it.pictureId).toString() }
@@ -267,10 +277,10 @@ internal class RoomLibraryViews(
 
     private suspend fun List<TrackInAlbum>.toRows(): List<TrackRow> {
         val names = artistNames(map { it.track.id })
-        return map { (track, albumTitle) ->
+        return map { (track, albumTitle, coverVersion) ->
             TrackRow(
                 track.id, track.title, names[track.id].orEmpty(), albumTitle,
-                track.disc(), track.trackNumber, track.durationMs,
+                track.disc(), track.trackNumber, track.durationMs, CoverRef(track.albumId, coverVersion),
             )
         }
     }

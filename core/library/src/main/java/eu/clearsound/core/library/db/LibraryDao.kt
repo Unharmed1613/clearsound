@@ -6,11 +6,12 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import eu.clearsound.core.library.rules.AlbumPlace
+import eu.clearsound.core.library.rules.albumsBelow
 import eu.clearsound.core.library.rules.artistOfFolder
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.library.rules.isInsideFolder
 import eu.clearsound.core.library.rules.nameKey
-import eu.clearsound.core.library.rules.parentOf
 import eu.clearsound.core.library.rules.searchKey
 import kotlinx.coroutines.flow.Flow
 
@@ -24,9 +25,6 @@ data class ArtistAndYear(val firstArtistId: Long?, val year: Int?)
 
 /** An album and one of the folders its tracks are in. */
 data class AlbumFolder(val albumId: Long, val parentPath: String, val coverDocumentId: String?, val coverStamp: Long?)
-
-/** An album, one of the folders its tracks are in and one of its artists, if it has any. */
-data class AlbumPlace(val albumId: Long, val parentPath: String, val artistKey: String?)
 
 @Dao
 abstract class LibraryDao {
@@ -98,14 +96,7 @@ abstract class LibraryDao {
         val artists = artistKeys().toSet()
         val bySearch = artists.groupBy(::searchKey)
         val paths = folders.mapTo(HashSet()) { it.path }
-        val albums = HashMap<String, MutableMap<Long, MutableSet<String>>>()
-        for (place in albumPlaces()) {
-            for (path in generateSequence(place.parentPath, ::parentOf)) {
-                if (path !in paths) continue
-                val artistsOfAlbum = albums.getOrPut(path) { HashMap() }.getOrPut(place.albumId) { HashSet() }
-                place.artistKey?.let { artistsOfAlbum += it }
-            }
-        }
+        val albums = albumsBelow(albumPlaces()) { it in paths }
         for (folder in folders) {
             val key = artistOfFolder(folder.name, folderName(folder.path), artists, albums[folder.path]?.values.orEmpty().toList(), bySearch)
             if (key != folder.artistKey) setArtistOfFolder(folder.path, key)
@@ -270,12 +261,12 @@ abstract class LibraryDao {
     @Query("DELETE FROM artist_folder WHERE path IN (:paths)") protected abstract suspend fun deleteArtistFolderRows(paths: List<String>)
 
     @Query("UPDATE artist_folder SET artistKey = :key WHERE path = :path") protected abstract suspend fun setArtistOfFolder(path: String, key: String?)
-    @Query("SELECT nameKey FROM artist") protected abstract suspend fun artistKeys(): List<String>
+    @Query("SELECT nameKey FROM artist") abstract suspend fun artistKeys(): List<String>
     @Query(
         """SELECT DISTINCT t.albumId, t.parentPath, a.nameKey AS artistKey FROM track t
            LEFT JOIN album_artist l ON l.albumId = t.albumId LEFT JOIN artist a ON a.id = l.artistId""",
     )
-    protected abstract suspend fun albumPlaces(): List<AlbumPlace>
+    abstract suspend fun albumPlaces(): List<AlbumPlace>
 
     @Query("SELECT * FROM artist WHERE id = :id") protected abstract suspend fun artist(id: Long): Artist?
     @Query("SELECT id FROM artist WHERE nameKey = :key") protected abstract suspend fun artistIdByKey(key: String): Long?

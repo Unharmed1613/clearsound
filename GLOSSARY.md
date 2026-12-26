@@ -32,7 +32,7 @@ _Avoid_: Künstler, Band
 Der **Interpret**, unter dem ein **Album** einsortiert ist. Auf Alben anderer erscheint ein Interpret unter „Andere Veröffentlichungen“.
 
 **Interpretenbild** (`ArtistPicture`):
-Das runde Bild zu einem **Interpreten**, aus `artist.jpg` (oder png, webp) in seinem Ordner. Fehlt es oder ist es kaputt, steht das erste **Cover** seiner **Alben** dafür.
+Das runde Bild zu einem **Interpreten**, aus `artist.jpg` (oder png, webp) in seinem Ordner. Fehlt es oder ist es kaputt, steht das erste **Cover** seiner **Alben** dafür, aber nur, wenn er einen eigenen Ordner hat. Sonst, etwa bei Gästen, ein Symbol.
 _Avoid_: Foto, Avatar
 
 **Infodatei** (`ArtistInfo`):

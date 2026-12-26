@@ -72,19 +72,19 @@ class AlbumScreenTest {
     @Test fun artistStandsAloneAndTheRestBelow() {
         open()
         shows("Björk")
-        shows("Pop · 1993 · 44.1 kHz / 16 bit")
+        shows("1993 · Pop · 44.1 kHz / 16 bit")
     }
 
     @Test fun withoutBitsOnlyTheSampleRate() {
         quality = AudioQuality(48_000..48_000, null)
         open()
-        shows("Pop · 1993 · 48 kHz")
+        shows("1993 · Pop · 48 kHz")
     }
 
     @Test fun mixedAlbumShowsFromTo() {
         quality = AudioQuality(44_100..96_000, 16..24)
         open()
-        shows("Pop · 1993 · 44.1–96 kHz / 16–24 bit")
+        shows("1993 · Pop · 44.1–96 kHz / 16–24 bit")
     }
 
     @Test fun whatIsUnknownIsLeftOut() {
@@ -99,7 +99,7 @@ class AlbumScreenTest {
         rule.setContent { ClearTheme { AppNavigation(player, FakeSettings()) } }
         tap("Alben")
         tap("Debut")
-        shows("Pop · 1993 · 44,1 kHz / 16 Bit")
+        shows("1993 · Pop · 44,1 kHz / 16 Bit")
     }
 
     // Tracks

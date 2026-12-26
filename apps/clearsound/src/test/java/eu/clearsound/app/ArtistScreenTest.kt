@@ -5,17 +5,23 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
@@ -25,6 +31,7 @@ import eu.clearsound.core.library.Biography
 import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.PlaylistDetail
+import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
 import eu.clearsound.core.library.TrackRow
 import eu.clearsound.core.library.db.MusicFolder
@@ -129,6 +136,26 @@ class ArtistScreenTest {
         open(plain.copy(popular = tracks(7)))
         tap("Track 2")
         assertEquals(listOf(PlayRequest(listOf(1, 2, 3, 4, 5), 1)), player.requests)
+    }
+
+    /** 20 margin, 56 cover, 16 gap. */
+    @Test fun aPopularTrackHasItsCoverInsteadOfTheAlbumTitle() {
+        open(plain.copy(albums = emptyList(), popular = tracks(1)))
+        count("Album 1", 0)
+        val title = rule.onNodeWithText("Track 1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(with(rule.density) { 92.dp.toPx() }, title.left, 1f)
+    }
+
+    @Test fun thePlusTellsWhichPopularTrackIsInAPlaylist() {
+        val (first, second) = tracks(2)
+        library.lists.value = listOf(PlaylistDetail(list, listOf(PlaylistEntry(1, second)), 0))
+        open(plain.copy(popular = listOf(first, second)))
+        val plus = rule.onAllNodesWithContentDescription("Add to playlist")
+        plus.assertCountEquals(2)
+        plus[0].assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        plus[1].assert(hasStateDescription("Already in it"))
+        plus[0].performClick()
+        rule.onNodeWithText("Sommer").assertIsDisplayed()
     }
 
     @Test fun threeAlbumsThenAll() {

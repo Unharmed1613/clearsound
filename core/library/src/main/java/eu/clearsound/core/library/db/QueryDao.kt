@@ -8,7 +8,7 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import eu.clearsound.core.library.ArtistLink
 
-data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String)
+data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class NewestTrack(val albumId: Long, val trackId: Long)
 data class CountedArtist(val id: Long, val name: String, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long)
@@ -23,7 +23,7 @@ private const val COUNTED_ARTIST = """SELECT a.id, a.name,
      AND NOT EXISTS (SELECT 1 FROM album_artist l WHERE l.albumId = t.albumId AND l.artistId = a.id)) AS otherAlbumCount,
     COALESCE((SELECT MAX(ta.trackId) FROM track_artist ta WHERE ta.artistId = a.id), 0) AS newestTrack
     FROM artist a"""
-private const val TRACK = "SELECT t.*, al.title AS albumTitle FROM track t JOIN album al ON al.id = t.albumId"
+private const val TRACK = "SELECT t.*, al.title AS albumTitle, al.coverVersion FROM track t JOIN album al ON al.id = t.albumId"
 private const val NO_ARTIST = "NOT EXISTS (SELECT 1 FROM track_artist ta WHERE ta.trackId = t.id)"
 /** Without any artist: neither an album artist nor a first artist, and no sampler. */
 private const val OWN_UNKNOWN = "al.artistLabel IS NULL AND al.isVarious = 0"

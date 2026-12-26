@@ -30,7 +30,7 @@ abstract class PlaylistDao {
     @Query("SELECT * FROM playlist_track WHERE entry = :entry") abstract suspend fun place(entry: Long): PlaylistTrack?
 
     @Query(
-        """SELECT t.*, al.title AS albumTitle, p.entry AS entry FROM playlist_track p
+        """SELECT t.*, al.title AS albumTitle, al.coverVersion, p.entry AS entry FROM playlist_track p
            JOIN track t ON t.documentId = p.documentId JOIN album al ON al.id = t.albumId WHERE p.playlistId = :id $ORDER""",
     )
     abstract suspend fun tracks(id: Long): List<TrackInPlaylist>

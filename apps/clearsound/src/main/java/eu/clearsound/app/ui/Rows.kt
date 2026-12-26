@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.lists.LocalAddToPlaylist
+import eu.clearsound.app.lists.PlaylistButton
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.AlbumRow
@@ -221,11 +222,13 @@ fun TrackMenu(
 /**
  * Only the title, a second line and the menu, which holds the heart, too. [playing] marks the current
  * title, for eyes and for TalkBack. A long press opens the same menu as its button. Swiping right plays
- * the track next; with [swipeToPlaylist] swiping left adds it to playlists.
+ * the track next; with [swipeToPlaylist] swiping left adds it to playlists. [showPlaylists] puts the
+ * plus before the menu, which tells whether the track is in a playlist.
  */
 @Composable
 fun TrackListRow(
-    track: TrackRow, subtitle: String, playing: Boolean, extra: List<MenuEntry> = emptyList(), swipeToPlaylist: Boolean = false,
+    track: TrackRow, subtitle: String?, playing: Boolean, extra: List<MenuEntry> = emptyList(), swipeToPlaylist: Boolean = false,
+    showPlaylists: Boolean = false, leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val addToPlaylist = LocalAddToPlaylist.current
@@ -244,12 +247,15 @@ fun TrackListRow(
         }.takeIf { swipeToPlaylist },
     ) {
         ListRow(
-            track.title, subtitle = subtitle, onClick = onClick, onLongClick = { menuOpen = true }, playing = playing,
+            track.title, subtitle = subtitle, onClick = onClick, onLongClick = { menuOpen = true }, playing = playing, leading = leading,
             trailing = {
-                TrackMenu(
-                    stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title,
-                    menuOpen, { menuOpen = it }, listOf(heart) + extra,
-                )
+                Row {
+                    if (showPlaylists) PlaylistButton(track.id, track.title)
+                    TrackMenu(
+                        stringResource(R.string.more_actions_for, track.title), listOf(track.id), track.title,
+                        menuOpen, { menuOpen = it }, listOf(heart) + extra,
+                    )
+                }
             },
             // The button brings its own margin.
             endPadding = 4.dp,

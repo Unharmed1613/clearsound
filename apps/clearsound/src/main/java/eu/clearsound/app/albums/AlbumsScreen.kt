@@ -64,7 +64,7 @@ fun AlbumsTab(onAlbum: (Long) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(if (list) 0.dp else 8.dp),
     ) {
         items(albums, key = { it.id }) { album ->
-            if (list) AlbumListRow(album, showArtist = true) { onAlbum(album.id) }
+            if (list) AlbumListRow(album, showArtist = true, large = true) { onAlbum(album.id) }
             else AlbumTile(album, small = view == AlbumView.SMALL) { onAlbum(album.id) }
         }
     }
