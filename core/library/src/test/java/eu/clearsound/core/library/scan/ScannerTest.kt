@@ -3,6 +3,7 @@ package eu.clearsound.core.library.scan
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.core.library.db.FolderStatus
+import eu.clearsound.core.library.FolderPlaylists
 import eu.clearsound.core.library.db.LibraryDao
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
@@ -33,7 +34,7 @@ class ScannerTest {
     @Before fun open() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
         dao = db.dao()
-        scanner = Scanner(dao, source, reader) { clock++ }
+        scanner = Scanner(dao, source, reader, FolderPlaylists(db.playlists(), source) { 1 }) { clock++ }
     }
 
     @After fun close() = db.close()

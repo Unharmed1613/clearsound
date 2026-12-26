@@ -21,7 +21,8 @@ class TrackMatcher(known: List<KnownTrack>) {
     fun match(entries: List<ListEntry>, listFolder: String?): List<String?> = entries.map { entry ->
         val found = entry.path?.let { paths.find(it, listFolder) }
         val files = found?.documentIds.orEmpty().map(byId::getValue)
-        val certain = files.singleOrNull()?.takeIf { !found!!.byNameOnly || mayBe(it, entry) }
+        // A file that is there beats others that are gone.
+        val certain = (files.singleOrNull() ?: files.singleOrNull { it.title != null })?.takeIf { !found!!.byNameOnly || mayBe(it, entry) }
         (certain ?: files.takeIf { it.size > 1 }?.let { among(it, entry) } ?: byName(entry))?.documentId
     }
 

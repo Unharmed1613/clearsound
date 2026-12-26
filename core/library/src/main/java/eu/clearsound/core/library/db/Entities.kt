@@ -118,6 +118,22 @@ data class PlaylistTrack(
     val documentId: String,
 )
 
+/** A playlist file in a music folder. Without [playlistId] it is left alone: its playlist was deleted, or the app wrote it. */
+@Entity(
+    tableName = "playlist_file",
+    indices = [Index("playlistId")],
+    foreignKeys = [ForeignKey(Playlist::class, ["id"], ["playlistId"], onDelete = ForeignKey.SET_NULL)],
+)
+data class PlaylistFile(
+    @PrimaryKey val documentId: String,
+    val stamp: Long,
+    val playlistId: Long?,
+    /** False: some of its tracks are missing and are looked for again. */
+    val isComplete: Boolean,
+    /** Changed in the app, whose version counts from then on. */
+    val isEdited: Boolean = false,
+)
+
 /**
  * What a file with a heart or a place in a playlist was like when it vanished, to know it again
  * under another name or in another folder.

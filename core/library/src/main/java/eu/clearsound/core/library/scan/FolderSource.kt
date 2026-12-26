@@ -1,11 +1,12 @@
 package eu.clearsound.core.library.scan
 
 val AUDIO_EXTENSIONS = setOf("mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav")
+private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8")
 private val COVER_NAMES = listOf("cover", "folder")
 private val ARTIST_EXTENSIONS = listOf("jpg", "jpeg", "png", "webp")
 private val COVER_EXTENSIONS = listOf("jpg", "jpeg", "png")
 
-/** A cover picture in a folder. A different [stamp] means the picture has changed. */
+/** A cover picture or another file next to the music. A different [stamp] means it has changed. */
 data class CoverFile(val documentId: String, val stamp: Long)
 
 /** What the folder of an artist holds besides music: artist.jpg or the like, and artist.nfo. */
@@ -15,13 +16,13 @@ sealed interface Listing {
     /** [coverByParent]: the cover picture of each folder that has one. */
     data class Complete(
         val files: List<SourceFile>, val coverByParent: Map<String, CoverFile>,
-        val artistsByFolder: Map<String, ArtistFiles> = emptyMap(),
+        val artistsByFolder: Map<String, ArtistFiles> = emptyMap(), val playlists: List<CoverFile> = emptyList(),
     ) : Listing
 
     /** One or more subfolders could not be listed: add and update, never delete. */
     data class Partial(
         val files: List<SourceFile>, val coverByParent: Map<String, CoverFile>,
-        val artistsByFolder: Map<String, ArtistFiles> = emptyMap(),
+        val artistsByFolder: Map<String, ArtistFiles> = emptyMap(), val playlists: List<CoverFile> = emptyList(),
     ) : Listing
 
     data object Unreachable : Listing
@@ -54,3 +55,5 @@ fun artistPictureRank(name: String): Int? =
     else ARTIST_EXTENSIONS.indexOf(name.substringAfterLast('.', "").lowercase()).takeIf { it >= 0 }
 
 fun isArtistInfo(name: String): Boolean = name.equals("artist.nfo", ignoreCase = true)
+
+fun isPlaylistFile(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in PLAYLIST_EXTENSIONS

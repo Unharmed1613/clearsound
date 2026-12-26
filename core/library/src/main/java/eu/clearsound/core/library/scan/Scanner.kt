@@ -1,5 +1,6 @@
 package eu.clearsound.core.library.scan
 
+import eu.clearsound.core.library.FolderPlaylists
 import eu.clearsound.core.library.db.ArtistFolder
 import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.db.LibraryDao
@@ -21,6 +22,7 @@ class Scanner(
     private val dao: LibraryDao,
     private val source: FolderSource,
     private val reader: TagReader,
+    private val playlists: FolderPlaylists,
     private val now: () -> Long,
 ) {
     /** A listed music folder and the files in it that must be read. */
@@ -28,6 +30,7 @@ class Scanner(
         val folder: MusicFolder,
         val covers: Map<String, CoverFile>,
         val artists: Map<String, ArtistFiles>,
+        val playlists: List<CoverFile>,
         val complete: Boolean,
         val known: Set<String>,
         val toRead: List<SourceFile>,
@@ -53,6 +56,8 @@ class Scanner(
             dao.linkArtistFolders()
             dao.finishScan(item.folder.id, FolderStatus.OK, now(), item.folder.fullScanRequestedAt)
         }
+        // Last, as a list may name tracks of any music folder.
+        playlists.update(work.associate { it.folder.treeUri to it.playlists })
         onProgress(ScanProgress(false, total, total))
     }
 
@@ -61,9 +66,9 @@ class Scanner(
         val known = dao.tracksOfFolder(folder.id)
         val listing = source.list(folder.treeUri)
         val complete = listing is Listing.Complete
-        val (files, covers, artists) = when (listing) {
-            is Listing.Complete -> Triple(listing.files, listing.coverByParent, listing.artistsByFolder)
-            is Listing.Partial -> Triple(listing.files, listing.coverByParent, listing.artistsByFolder)
+        val (files, covers, artists, playlists) = when (listing) {
+            is Listing.Complete -> listing
+            is Listing.Partial -> with(listing) { Listing.Complete(files, coverByParent, artistsByFolder, playlists) }
             Listing.Unreachable -> return stop(folder, FolderStatus.UNREACHABLE)
             Listing.NoPermission -> return stop(folder, FolderStatus.NO_PERMISSION)
         }
@@ -80,7 +85,7 @@ class Scanner(
         count(files.size)
         val byDocument = known.associateBy { it.documentId }
         return Work(
-            folder, covers, artists, complete, byDocument.keys,
+            folder, covers, artists, playlists, complete, byDocument.keys,
             files.filter { needsReading(it, byDocument[it.documentId], folder) },
         )
     }

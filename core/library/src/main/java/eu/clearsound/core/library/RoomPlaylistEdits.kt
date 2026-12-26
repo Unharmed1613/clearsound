@@ -64,5 +64,6 @@ internal class RoomPlaylistEdits(
             )
         }
         files.write(target, writeM3u(trackIds.mapNotNull { tracks[it] }, files.folder(target)))
+            .also { written -> if (written) files.documentId(target)?.let { dao.exported(it) } }
     }
 }

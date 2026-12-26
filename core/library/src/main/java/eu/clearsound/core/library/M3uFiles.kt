@@ -30,8 +30,11 @@ internal class M3uFiles(private val resolver: ContentResolver) {
     }?.substringBeforeLast('.')?.trim()?.ifEmpty { null }
 
     /** The folder the file is in as document id, null if the address does not tell. */
-    fun folder(file: Uri): String? = if (file.authority != LOCAL_AUTHORITY) null else try {
-        parentOf(DocumentsContract.getDocumentId(file))
+    fun folder(file: Uri): String? = documentId(file)?.let(::parentOf)
+
+    /** The same id as in a music folder, null if the file is elsewhere. */
+    fun documentId(file: Uri): String? = if (file.authority != LOCAL_AUTHORITY) null else try {
+        DocumentsContract.getDocumentId(file)
     } catch (_: IllegalArgumentException) {
         null
     }

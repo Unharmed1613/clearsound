@@ -5,8 +5,10 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import eu.clearsound.core.library.rules.KnownTrack
 import eu.clearsound.core.library.rules.freeName
+import eu.clearsound.core.library.rules.nameKey
 
 private const val MAX_IDS = 900
 private const val ORDER = "ORDER BY p.position, p.entry"
@@ -71,7 +73,10 @@ abstract class PlaylistDao {
     }
 
     @Transaction
-    open suspend fun rename(id: Long, name: String) = setName(id, freeName(name, all().filter { it.id != id }.map { it.name }))
+    open suspend fun rename(id: Long, name: String) {
+        setName(id, freeName(name, all().filter { it.id != id }.map { it.name }))
+        setEdited(id)
+    }
 
     /** Adds to each playlist what it does not hold yet, in the order of [trackIds]. */
     @Transaction
@@ -82,7 +87,9 @@ abstract class PlaylistDao {
             val places = places(id)
             val known = places.mapTo(HashSet()) { it.documentId }
             val first = (places.lastOrNull()?.position ?: -1) + 1
-            insertTracks(files.filter { it !in known }.mapIndexed { i, file -> PlaylistTrack(0, id, first + i, file) })
+            val new = files.filter { it !in known }
+            insertTracks(new.mapIndexed { i, file -> PlaylistTrack(0, id, first + i, file) })
+            if (new.isNotEmpty()) setEdited(id)
         }
     }
 
@@ -92,30 +99,97 @@ abstract class PlaylistDao {
      */
     @Transaction
     open suspend fun move(entry: Long, after: Long?) {
-        val before = places(place(entry)?.playlistId ?: return)
+        val id = place(entry)?.playlistId ?: return
+        val before = places(id)
         val order = before.toMutableList()
         val moving = order.removeAt(order.indexOfFirst { it.entry == entry })
         val previous = order.indexOfFirst { it.entry == after }
         if (after != null && previous < 0) return
         order.add(previous + 1, moving)
         order.forEachIndexed { i, place -> if (place.position != before[i].position) setPosition(place.entry, before[i].position) }
+        setEdited(id)
     }
 
     @Transaction
-    open suspend fun remove(entry: Long): PlaylistTrack? = place(entry)?.also { deletePlace(entry) }
+    open suspend fun remove(entry: Long): PlaylistTrack? = place(entry)?.also {
+        deletePlace(entry)
+        setEdited(it.playlistId)
+    }
 
     /** Every place of the track in these playlists. */
     @Transaction
     open suspend fun removeTrack(ids: Set<Long>, trackId: Long): List<PlaylistTrack> {
         val file = files(listOf(trackId)).singleOrNull()?.documentId ?: return emptyList()
-        return ids.flatMap { places(it) }.filter { it.documentId == file }.onEach { deletePlace(it.entry) }
+        return ids.flatMap { places(it) }.filter { it.documentId == file }.onEach {
+            deletePlace(it.entry)
+            setEdited(it.playlistId)
+        }
     }
 
     /** Nothing happens if the playlist is gone or the entry is still there. */
     @Transaction
     open suspend fun restore(place: PlaylistTrack) {
-        if (playlist(place.playlistId) != null && place(place.entry) == null) insertTracks(listOf(place))
+        if (playlist(place.playlistId) == null || place(place.entry) != null) return
+        insertTracks(listOf(place))
+        setEdited(place.playlistId)
     }
+
+    // Playlist files in the music folders
+
+    @Query("SELECT * FROM playlist_file") abstract suspend fun files(): List<PlaylistFile>
+    @Query("SELECT * FROM playlist_file WHERE documentId = :documentId") abstract suspend fun file(documentId: String): PlaylistFile?
+
+    /** Files that have a place in a playlist that follows its file, but are gone. */
+    @Query(
+        """SELECT DISTINCT p.documentId FROM playlist_track p JOIN playlist_file f ON f.playlistId = p.playlistId
+           WHERE f.isEdited = 0 AND p.documentId NOT IN (SELECT documentId FROM track)""",
+    )
+    abstract suspend fun goneFiles(): List<String>
+
+    /** What is known of the files in the playlist that are gone. */
+    @Query("SELECT l.* FROM lost_file l WHERE l.documentId IN (SELECT documentId FROM playlist_track WHERE playlistId = :id)")
+    abstract suspend fun lostTracks(id: Long): List<LostFile>
+
+    /**
+     * Makes a playlist called [name] for [file]. One that has the same name and tracks already is taken
+     * instead, unless another of the files [there] leads it.
+     */
+    @Transaction
+    open suspend fun makeOrLink(file: PlaylistFile, name: String, documentIds: List<String>, there: Set<String>, at: Long) {
+        if (file(file.documentId) != null) return
+        val same = all().firstOrNull { nameKey(it.name) == nameKey(name) && places(it.id).map { place -> place.documentId } == documentIds }
+        if (same == null) return putFile(file.copy(playlistId = createWith(name, documentIds, at).id))
+        val leader = files().firstOrNull { it.playlistId == same.id }
+        if (leader != null && leader.documentId in there) return putFile(file)
+        // The file was moved.
+        if (leader != null) putFile(leader.copy(playlistId = null))
+        putFile(file.copy(playlistId = same.id, isEdited = leader?.isEdited ?: false))
+    }
+
+    /** Gives the playlist of [file] the places it names now, unless it was edited or deleted in the meantime. */
+    @Transaction
+    open suspend fun follow(file: PlaylistFile, documentIds: List<String>) {
+        val known = file(file.documentId) ?: return
+        val id = known.playlistId ?: return
+        if (known.isEdited || documentIds.isEmpty()) return
+        val old = places(id).map { it.documentId }
+        // Music that has moved is no longer where an unchanged file says; its place must not go.
+        if (known.stamp == file.stamp && !documentIds.containsAll(old)) return
+        if (documentIds != old) {
+            deletePlaces(id)
+            insertTracks(documentIds.mapIndexed { i, documentId -> PlaylistTrack(0, id, i, documentId) })
+        }
+        putFile(file)
+    }
+
+    /** The app has written this file itself, so it makes no new playlist. */
+    @Transaction
+    open suspend fun exported(documentId: String) =
+        putFile(file(documentId)?.copy(isEdited = true) ?: PlaylistFile(documentId, 0, null, isComplete = true))
+
+    @Upsert protected abstract suspend fun putFile(file: PlaylistFile)
+    @Query("UPDATE playlist_file SET isEdited = 1 WHERE playlistId = :playlistId") protected abstract suspend fun setEdited(playlistId: Long)
+    @Query("DELETE FROM playlist_track WHERE playlistId = :id") protected abstract suspend fun deletePlaces(id: Long)
 
     @Query("SELECT t.id, t.documentId, t.title, t.durationMs, al.title AS album, al.isVarious FROM track t JOIN album al ON al.id = t.albumId")
     protected abstract suspend fun tracksToMatch(): List<TrackToMatch>

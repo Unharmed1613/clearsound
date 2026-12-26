@@ -21,8 +21,11 @@ object Library {
 
     fun tagReader(context: Context): TagReader = TagLibReader(context)
 
-    internal fun scanner(context: Context): Scanner =
-        Scanner(database(context).dao(), SafFolderSource(context), tagReader(context), System::currentTimeMillis)
+    internal fun scanner(context: Context): Scanner {
+        val source = SafFolderSource(context)
+        val playlists = FolderPlaylists(database(context).playlists(), source, System::currentTimeMillis)
+        return Scanner(database(context).dao(), source, tagReader(context), playlists, System::currentTimeMillis)
+    }
 
     private fun database(context: Context): LibraryDatabase = database ?: synchronized(this) {
         database ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "library.db")

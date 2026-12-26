@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import eu.clearsound.core.library.FolderPlaylists
 import eu.clearsound.core.library.rules.rawTags
 import eu.clearsound.core.library.scan.FakeFolderSource
 import eu.clearsound.core.library.scan.FakeTagReader
@@ -53,7 +54,7 @@ class LibraryMigrationTest {
         try {
             val source = FakeFolderSource().apply { put("p:M/1.flac") }
             val reader = FakeTagReader().apply { tags["uri:p:M/1.flac"] = rawTags("New", album = "X").copy(sampleRate = 96_000, bitsPerSample = 24) }
-            val scanner = Scanner(db.dao(), source, reader) { 10 }
+            val scanner = Scanner(db.dao(), source, reader, FolderPlaylists(db.playlists(), source) { 10 }) { 10 }
             repeat(2) { scanner.scanAll {} }
             val track = db.dao().tracksOfFolder(1).single()
             assertEquals(listOf<Any?>(9L, 96_000, 24), listOf(track.id, track.sampleRate, track.bitsPerSample))
@@ -103,6 +104,26 @@ class LibraryMigrationTest {
             assertEquals("Summer", db.playlists().playlist(3)!!.name)
             assertEquals(listOf(9L), db.playlists().tracks(3).map { it.track.track.id })
             assertEquals(emptyList<ArtistFolder>(), db.dao().allArtistFolders())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun heartsAndPlaylistsSurviveVersion6() = runTest {
+        create("old5.db", 5) {
+            it.execSQL("INSERT INTO favorite VALUES ('p:M/1.mp3', 5)")
+            it.execSQL("INSERT INTO favorite_artist VALUES ('björk', 'Björk', 5)")
+            it.execSQL("INSERT INTO playlist VALUES (3, 'Summer', 5)")
+            it.execSQL("INSERT INTO playlist_track VALUES (1, 3, 0, 'p:M/1.mp3')")
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old5.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            for (table in listOf("favorite", "favorite_artist")) {
+                assertEquals(1, db.query("SELECT COUNT(*) FROM $table", null).use { c -> c.moveToFirst(); c.getInt(0) })
+            }
+            assertEquals("Summer", db.playlists().playlist(3)!!.name)
+            assertEquals(listOf("p:M/1.mp3"), db.playlists().places(3).map { it.documentId })
+            assertEquals(emptyList<PlaylistFile>(), db.playlists().files())
         } finally {
             db.close()
         }

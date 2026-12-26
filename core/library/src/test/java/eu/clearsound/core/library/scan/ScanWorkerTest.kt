@@ -11,6 +11,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.WorkManagerTestInitHelper
 import eu.clearsound.core.library.RoomLibraryRepository
+import eu.clearsound.core.library.FolderPlaylists
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.rules.LOCAL_AUTHORITY
@@ -43,7 +44,7 @@ class ScanWorkerTest {
         db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).build()
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                ScanWorker(appContext, workerParameters, Scanner(db.dao(), source, FakeTagReader()) { 1 })
+                ScanWorker(appContext, workerParameters, Scanner(db.dao(), source, FakeTagReader(), FolderPlaylists(db.playlists(), source) { 1 }) { 1 })
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().setWorkerFactory(factory).build())
         library = RoomLibraryRepository(context, db) { 100 }

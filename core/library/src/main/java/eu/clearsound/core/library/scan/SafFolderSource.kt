@@ -22,6 +22,7 @@ class SafFolderSource(context: Context) : FolderSource {
         val files = mutableListOf<SourceFile>()
         val covers = mutableMapOf<String, CoverFile>()
         val artists = mutableMapOf<String, ArtistFiles>()
+        val playlists = mutableListOf<CoverFile>()
         var complete = true
         var open = listOf(root)
         // One level of folders after the other.
@@ -37,18 +38,19 @@ class SafFolderSource(context: Context) : FolderSource {
                     complete = false
                     null
                 } ?: continue
-                addEntries(tree, folder, entries, files, covers, next)
+                addEntries(tree, folder, entries, files, covers, playlists, next)
                 artistFiles(entries)?.let { artists[folder] = it }
             }
             open = next
         }
-        return if (complete) Listing.Complete(files, covers, artists) else Listing.Partial(files, covers, artists)
+        return if (complete) Listing.Complete(files, covers, artists, playlists) else Listing.Partial(files, covers, artists, playlists)
     }
 
-    /** Sorts the content of one folder into [files], [covers] and [folders]. */
+    /** Sorts the content of one folder into [files], [covers], [playlists] and [folders]. */
     private fun addEntries(
         tree: Uri, folder: String, entries: List<Entry>,
-        files: MutableList<SourceFile>, covers: MutableMap<String, CoverFile>, folders: MutableList<String>,
+        files: MutableList<SourceFile>, covers: MutableMap<String, CoverFile>,
+        playlists: MutableList<CoverFile>, folders: MutableList<String>,
     ) {
         var bestCover = Int.MAX_VALUE
         for (entry in entries) {
@@ -58,6 +60,8 @@ class SafFolderSource(context: Context) : FolderSource {
             } else if (isAudioFile(entry.name)) {
                 val uri = DocumentsContract.buildDocumentUriUsingTree(tree, entry.id).toString()
                 files += SourceFile(entry.id, uri, folder, entry.name, entry.size, entry.modified)
+            } else if (isPlaylistFile(entry.name)) {
+                playlists += entry.asCover()
             } else {
                 val rank = coverRank(entry.name) ?: continue
                 if (rank < bestCover) {

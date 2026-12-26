@@ -10,6 +10,8 @@ class FakeFolderSource : FolderSource {
     val covers = linkedMapOf<String, Long>()
     /** Pictures and info files of artists with their stamp. */
     val artistFiles = linkedMapOf<String, Long>()
+    /** Playlist files with their stamp. */
+    val playlists = linkedMapOf<String, Long>()
     /** What [readFile] finds; a file that is missing here cannot be read. */
     val contents = mutableMapOf<String, ByteArray>()
     val readFiles = mutableListOf<String>()
@@ -36,7 +38,10 @@ class FakeFolderSource : FolderSource {
                 paths.firstOrNull { isArtistInfo(it.substringAfterLast('/')) }?.let(::file),
             )
         }
-        val real = Listing.Complete(files.values.filter { it.documentId.startsWith("$root/") }, coverByParent, artists)
+        val real = Listing.Complete(
+            files.values.filter { it.documentId.startsWith("$root/") }, coverByParent, artists,
+            playlists.filterKeys { it.startsWith("$root/") && isPlaylistFile(it.substringAfterLast('/')) }.map { (id, stamp) -> CoverFile(id, stamp) },
+        )
         return answers[treeUri]?.invoke(real) ?: real
     }
 
