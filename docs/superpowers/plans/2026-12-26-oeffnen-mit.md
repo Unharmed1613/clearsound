@@ -1,6 +1,6 @@
 # Öffnen mit: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 4 von [Version 1.2](2026-12-26-version-1-2.md).
+Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 5 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,11 +12,11 @@ Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 4 von [Version 1.2](
 
 **Spec:** [2026-12-23-version-1-1-design.md](../specs/2026-12-23-version-1-1-design.md), Abschnitt „Baustein 4: Öffnen mit“.
 
-**Voraussetzung:** Teil 1 ist in `main` (`TrackSource.played`). Die Teile 2 und 3 stören nicht.
+**Voraussetzung:** Teil 4 ist fertig, weil auch Teil 2 und 3 `PlaybackService.kt` und `PlayerScreen.kt` ändern. `TrackSource.played` ist seit 1.2 in `main`.
 
 ## Global Constraints
 
-- Es gilt „Gilt für alle fünf“ aus dem [Überblick](2026-12-26-version-1-2.md). Zweig `feature/open-audio`.
+- Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig `feature/open-audio`.
 - Eine Datei auf einmal, nur „Öffnen mit“ (`ACTION_VIEW`), kein „Teilen“ von Audiodateien.
 - Gehört die Datei zur Bibliothek, spielt der Titel der Bibliothek, mit Herz und Zähler.
 - Fremde Dateien haben kein Herz, keine Playlist, keinen Zähler. Eingereihte Titel laufen danach.
@@ -106,8 +106,12 @@ const val FOREIGN_ID = -1L
 suspend fun fileItem(file: Uri): MediaItem? = null
 
 // PlayerControl
-/** Plays a file from another app at once, in place of the current list. */
-fun playFile(file: Uri)
+/** Plays a file from another app at once, in place of the current list. Returns a number for this request. */
+fun playFile(file: Uri): Long
+
+// PlayerState
+/** The [PlayerControl.playFile] whose file began to play last. It never comes for a file that cannot be read. */
+val openedRequest: Long? = null
 
 // NowPlaying
 val isForeign: Boolean get() = id == FOREIGN_ID
@@ -118,7 +122,8 @@ val hasForeign: Boolean
 ```
 
 - `OpenFile.kt` baut und liest den Startbefehl: Aktion `eu.clearsound.core.player.OPEN_FILE`, Datei in `clipData` mit Leserecht, dazu als Extra ein Schlüssel, der je Prozess einmal zufällig entsteht. Grund: Der Dienst ist für andere Apps offen, und ein Startbefehl verrät seinen Absender nicht. Ohne passenden Schlüssel geschieht nichts.
-- `PlayerConnection` bekommt den Weg zum Dienst als weiteren Konstruktor-Parameter `openFile: (Uri) -> Unit`, damit Tests ihn ersetzen können. `playFile` vergisst wartende Befehle wie `play`.
+- Die Nummer ist zufällig und reist im Startbefehl mit. Der Dienst legt sie nach `setMediaItem` in die Extras der Sitzung (`tellState`). Grund: Gehört die Datei zur Bibliothek, sähe die App sonst nur irgendeinen Titel.
+- `PlayerConnection` bekommt den Weg zum Dienst als weiteren Konstruktor-Parameter `openFile: (file: Uri, request: Long) -> Unit`, damit Tests ihn ersetzen können. `playFile` vergisst wartende Befehle wie `play`.
 - Im Dienst, ein Auftrag zur Zeit, ein neuer bricht den alten ab: `savedModes.join()`, dann `savePlace()` für die alte Liste, `source.fileItem`, `player.setMediaItem`, `prepare`, `play`. Bei null dieselbe Meldung wie bei einem nicht abspielbaren Titel, mit dem Dateinamen; die alte Liste bleibt dann unberührt.
 - `saveList`, `savePlace` und `store.clear()` tun nichts, solange `hasForeign` gilt. Eingereihte Titel übernimmt `replaceList` schon heute.
 - `PlayCounter` meldet Titel mit `FOREIGN_ID` nicht.
@@ -133,6 +138,7 @@ val hasForeign: Boolean
   - `anUnreadableFileLeavesTheListAlone`: `broken` → Meldung, 1 und 2 laufen weiter.
   - `theLastOfTwoFilesWins`; `strangersCannotOpenFiles`: Startbefehl ohne oder mit falschem Schlüssel → nichts geschieht.
   - `foreignFilesAreNotCounted`: ganz gehört → `FakeSource.played` leer.
+  - `theRequestComesBackOnceItPlays`: bei `content://other/1` und bei `lib` steht danach die Nummer in `openedRequest`, bei `broken` nicht.
 - [ ] **Step 2:** `.\gradlew.bat :core:player:testDebugUnitTest --tests "*PlaybackServiceTest*"` → Kompilierfehler.
 - [ ] **Step 3: Umsetzen.**
 - [ ] **Step 4: Alle Tests von `core/player`** → bestanden.
@@ -174,20 +180,21 @@ fun fileCover(uri: Uri?): FileCover?
 ```kotlin
 /** By type and, where that says too little, by the ending of the name. */
 fun isPlaylist(type: String?, name: String?): Boolean
-/** Lives with the activity: the full player opens as soon as the opened file is the current title. */
-class OpenedFileViewModel : ViewModel() { fun open(file: Uri, player: PlayerControl); val waiting: StateFlow<Boolean>; fun shown() }
+/** Lives with the activity. [waiting]: the request whose file is to appear in the full player, null if none. */
+class OpenedFileViewModel : ViewModel() { fun open(file: Uri, player: PlayerControl); val waiting: StateFlow<Long?>; fun shown() }
 ```
 
 - Eigener `intent-filter` nur mit `ACTION_VIEW`, `content`, `audio/*`, `application/ogg` und `application/x-flac`. Die Activity bleibt eine einzige, sonst stünde clearsound bei M3U-Dateien zweimal zur Auswahl.
 - `isPlaylist`: die vier M3U-Typen und die zwei CSV-Typen, sonst Endung `m3u`, `m3u8` oder `csv`. Entschieden wird in `MainActivity.importFile` mit `contentResolver.getType` und `DISPLAY_NAME`, nicht nach dem Typ aus dem Intent.
 - Der Schutz gegen doppeltes Öffnen ist der vorhandene (`again`). Geöffnet wird erst nach `player.connect()`.
+- `AppNavigation` öffnet den großen Player, sobald `state.openedRequest` gleich `waiting` ist, ruft dann `shown()` auf und schließt laufende Liste und Playlist-Auswahl, wie es `ImportResults` schon tut.
 - `NowPlaying.isForeign`: `FavoriteButton`, `PlaylistButton` und `TrackMenu` entfallen; der Platz bleibt nicht leer, der Titel bekommt ihn.
 
 - [ ] **Step 1: Tests schreiben**
   - `playlistOrAudio`: `audio/mpeg` + `a.mp3` → nein; `audio/x-mpegurl` → ja; `audio/*` + `Liste.M3U8` → ja; null + `a.flac` → nein; `text/csv` → ja.
   - `anAudioFileGoesToThePlayer`: `FakePlayer.files == [uri]`, kein Import; umgekehrt für M3U.
   - `rotationDoesNotOpenItAgain`; `ownAndFileAddressesAreRefused`.
-  - `theFullPlayerOpensWithTheFile`; `anUnreadableFileOpensNoPlayer`.
+  - `theFullPlayerOpensWithTheFile`, auch wenn derselbe Titel der Bibliothek schon läuft und die laufende Liste offen ist; `anUnreadableFileOpensNoPlayer`; `closedOnceItStaysClosed`: nach „Zurück“ und Drehen bleibt der Player zu.
   - `foreignTitleHasNoHeartPlusOrMenu` im großen Player und im Mini-Player; Play, Weiter, Balken, Timer und Liste bleiben.
   - `everyButtonHasALabel` läuft auch mit fremdem Titel.
 - [ ] **Step 2: Fehlschlag prüfen, dann umsetzen.**

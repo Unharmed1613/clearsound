@@ -1,6 +1,6 @@
 # Player-Ergänzungen: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 3 von [Version 1.2](2026-12-26-version-1-2.md).
+Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 2 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,11 +12,11 @@ Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 3 von [Version 1.2](
 
 **Spec:** Kein eigener Entwurf. Festgelegt von Timo am 25.12.2026 („Drei Ideen aus AIMP“, „Kachel in Androids Schnelleinstellungen“, in `clearsound-entscheidungen.md`); Einzelheiten unter „Festlegungen“.
 
-**Voraussetzung:** Teil 1 ist in `main` (`SleepTimer.EndOfList`).
+**Voraussetzung:** [Korrekturen nach 1.2](2026-12-26-korrekturen-nach-1-2.md) sind fertig (`ListPlayer.onGaveUp`). `SleepTimer.EndOfList` ist seit 1.2 in `main`.
 
 ## Global Constraints
 
-- Es gilt „Gilt für alle fünf“ aus dem [Überblick](2026-12-26-version-1-2.md). Zweig `feature/player-extras`.
+- Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig `feature/player-extras`.
 - Die Gesten sind Abkürzungen: Knöpfe und Balken bleiben (Timo).
 - Ohne den Schalter bleibt es beim Leiserwerden in den letzten 10 Sekunden (Timo).
 - Kachel: Antippen startet und pausiert und macht dort weiter, wo man aufgehört hat; langes Drücken öffnet die App (Timo).
@@ -67,6 +67,7 @@ fun finishesTitle(settings: DataStore<Preferences>): Flow<Boolean>
 suspend fun setFinishesTitle(settings: DataStore<Preferences>, on: Boolean)
 ```
 
+- Lassen sich die Einstellungen nicht lesen, ist der Schalter aus; gelesen wird danach neu, wie bei `keepsHistory`.
 - Im Bundle ein zweiter Schlüssel `eu.clearsound.core.player.SLEEP_FINISH` (Boolean); `Off`, `EndOfTitle` und `EndOfList` schreiben ihn nicht.
 - `SleepControl.startWaiting`: Mit `finishTitle` kein Leiserwerden; nach Ablauf `set(EndOfTitle)`, wenn `player.playWhenReady`, sonst `set(Off)`.
 - `SleepSheet`: Zeile mit `Switch` unter den Minuten, die ganze Zeile ist `toggleable` mit der Rolle `Switch`; Umschalten schließt das Fenster nicht. Läuft ein `At`, schickt es `timer.copy(finishTitle = on)`.
@@ -127,12 +128,16 @@ fun woundMs(heldMs: Long): Long
 fun windTarget(startMs: Long, heldMs: Long, forward: Boolean, durationMs: Long): Long
 
 /** Where the bar would go. Shared by the bar and the two buttons. */
-class SeekTarget { var ms: Long? }
+class SeekTarget {
+    var ms: Long?
+    /** The finger is up: [ms] stays for 600 ms, until the player reports from the new place. */
+    var released: Boolean
+}
 ```
 
-- `SeekTarget` ersetzt `target` in `SeekBar` und wird in `Controls` mit `remember(current.id)` angelegt. Wechselt der Titel, ist der alte Griff damit wertlos: Loslassen ruft dann kein `seekTo` auf.
+- `SeekTarget` ersetzt `target` und `released` in `SeekBar`, samt dem Warten nach dem Loslassen, und wird in `Controls` mit `remember(current.id)` angelegt. Wechselt der Titel, ist der alte Griff damit wertlos: Loslassen ruft dann kein `seekTo` auf.
 - Der Knopf bekommt eigene Gestenerkennung mit `viewConfiguration.longPressTimeoutMillis`, dann alle 100 ms ein neues Ziel und einmal kurzes Vibrieren (`HapticFeedbackType.LongPress`). Loslassen: `player.seekTo(target)`. Nach dem Spulen zählt das Loslassen nicht als Tippen. Bricht die Geste ab, bleibt die Stelle, wo sie war.
-- Rolle, Beschriftung und Zustand „deaktiviert“ für TalkBack bleiben wie heute. Ohne bekannte Länge wird nicht gespult.
+- Rolle, Beschriftung und Zustand „deaktiviert“ des Knopfs bleiben im Code wie heute. Ohne bekannte Länge wird nicht gespult.
 
 - [ ] **Step 1: Tests schreiben**
 
@@ -151,7 +156,7 @@ class SeekTarget { var ms: Long? }
 
   In `PlayerUiTest`, mit angehaltener Uhr:
   - `holdingNextWinds`: Stelle 60 s, Titel 240 s, 2 Sekunden nach Beginn des Spulens loslassen → `seeks == [80_000]` (Toleranz 1 Sekunde), kein `next`.
-  - `aTapStillSkips`; `windingShowsTheTime` vor dem Loslassen.
+  - `aTapStillSkips`; `windingShowsTheTime` vor dem Loslassen; `theBarStaysAfterWinding`: direkt nach dem Loslassen steht dort noch die neue Zeit.
   - `theLastTitleCanBeWoundButNotSkipped`: `hasNext = false` → halten spult, tippen tut nichts.
   - `aNewTitleEndsTheWinding`: während des Haltens wechselt `current` → loslassen → `seeks` leer.
 - [ ] **Step 2: Fehlschlag prüfen.**
@@ -194,6 +199,6 @@ suspend fun togglePlayback(context: Context, service: Class<out PlaybackService>
 
 - [ ] **Step 1: Alles bauen:** `.\gradlew.bat test :apps:clearsound:lintDebug :apps:clearsound:assembleDebug --parallel` → fehlerfrei.
 - [ ] **Step 2: Durchspielen:** Timer mit Schalter (für die Prüfung vorübergehend 1 Minute, nicht committen), Bildschirm aus. Wischen und Spulen mit der Maus, auch schräg und am Rand. Kachel: App offen, App weggewischt, Bildschirm gesperrt, nach einem Neustart des Emulators, ohne gespeicherte Liste, lang gedrückt. Vor dem Neustart prüfen, dass keine andere Sitzung den Emulator benutzt.
-- [ ] **Step 3: Ansichten:** hell und dunkel, Deutsch und Arabisch, 200 % Schrift, Querformat; TalkBack: „Weiter“ wird wie bisher angesagt. Kachel danach entfernen (`cmd statusbar remove-tile …`), Einstellungen zurückstellen.
+- [ ] **Step 3: Ansichten:** hell und dunkel, Deutsch und Arabisch, 200 % Schrift, Querformat. Kachel danach entfernen (`cmd statusbar remove-tile …`), Einstellungen zurückstellen.
 - [ ] **Step 4: Unterlagen:** `GLOSSARY.md` (Einschlaf-Timer, Spulen, Kachel), `CLAUDE.md` (`core/player`), im Projektordner Changelog, Funktionen und Entscheidungen. Für Timos Handy vormerken: Kachel auf seinem Gerät, Spulen mit dem Finger.
 - [ ] **Step 5: Commit** `Document the additions to the player`

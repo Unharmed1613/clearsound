@@ -1,6 +1,6 @@
 # Favoriten und Playlists als Dateien: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 5 von [Version 1.2](2026-12-26-version-1-2.md). Die Form der Dateien ist mit freigegeben (Festlegung 1).
+Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 6 von [Version 1.3](2026-12-26-version-1-3.md), am selben Tag mit dem Code von 1.2 abgeglichen. Die Form der Dateien ist mit freigegeben (Festlegung 1).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,11 +12,11 @@ Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 5 von [Version 1.2](
 
 **Spec:** Kein eigener Entwurf. Auftrag von Timo vom 26.12.2026 („Favoriten außerhalb der App ablegen“, in `clearsound-funktionen.md`); der Vorschlag für die Form steht unter „Festlegungen“.
 
-**Voraussetzung:** Teil 1 ist in `main` (Datenbank 7).
+**Voraussetzung:** Teil 5 ist fertig. Die Datenbank hat seit 1.2 Version 7.
 
 ## Global Constraints
 
-- Es gilt „Gilt für alle fünf“ aus dem [Überblick](2026-12-26-version-1-2.md). Zweig `feature/favorite-files`.
+- Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig `feature/favorite-files`.
 - Datenbank 7 → 8.
 - Geschrieben wird nur in dem Unterordner, den clearsound selbst angelegt hat, und dort nur in Dateien, die es selbst angelegt hat. Musikdateien und fremde Playlist-Dateien bleiben unberührt.
 - Aus ist der Normalfall. Ohne gewählten Ordner geschieht nichts.
@@ -189,7 +189,7 @@ fun updateMirror()
 
 - Nur `LOCAL_AUTHORITY`, wie bei Musikordnern. Dauerhaftes Recht zum Lesen und Schreiben.
 - **Gemeinsamer Ordner:** `giveAccessBack` für Musikordner und `stopMirror` geben ein Recht nur zurück, wenn der jeweils andere dieselbe `treeUri` nicht mehr braucht; der Musikordner behält Lesen, das Schreibrecht geht mit dem Ausschalten.
-- `MirrorWorker`: eindeutiger Auftrag `mirror` mit `APPEND_OR_REPLACE`, damit eine Änderung während des Schreibens nicht verloren geht. `ScanWorker` ruft am Ende `updateMirror` auf.
+- `MirrorWorker`: eindeutiger Auftrag `mirror` mit `APPEND_OR_REPLACE`, damit eine Änderung während des Schreibens nicht verloren geht. `ScanWorker` bekommt den Konstruktor-Parameter `afterScan: () -> Unit = {}` und ruft ihn nach `scanAll` auf; der Konstruktor für WorkManager übergibt `Library.repository(context)::updateMirror`.
 
 - [ ] **Step 1: Tests schreiben:** `startingMakesTheFolderAndWrites`; `cloudFoldersAreRefused`; `aReadOnlyFolderIsNotWritable`; `anotherFolderLeavesTheOldFiles`; `removingTheMusicFolderKeepsTheMirror` und `stoppingTheMirrorKeepsTheMusicFolder` bei gleicher `treeUri`; `offMeansNoWork`; `ScanWorkerTest.aScanUpdatesTheFiles`.
 - [ ] **Step 2: Fehlschlag prüfen, dann umsetzen.** `FakeLibrary` bekommt `val mirror = MutableStateFlow<MirrorFolder?>(null)` und `var mirrorUpdates = 0`.
@@ -213,7 +213,7 @@ fun updateMirror()
 | `mirror_stop` | Turn off | Ausschalten |
 | `mirror_stop_text` | No longer write files? Those already there are kept. | Keine Dateien mehr schreiben? Die vorhandenen bleiben. |
 
-- Eigener Abschnitt nach dem Hörverlauf. Aus: Text und „Ordner wählen“ mit dem Hinweis vor der Auswahl, wie bei `rememberAddFolder`. An: Pfad (`folderId` ohne Speicher, mit „ › “), Stand, „Ordner wählen“ und „Ausschalten“ mit Nachfrage.
+- Eigener Abschnitt nach „Hörverlauf löschen“ und vor „Info“, mit Trennlinie davor. Aus: Text und „Ordner wählen“ mit dem Hinweis vor der Auswahl, wie bei `rememberAddFolder`. An: Pfad (`folderId` ohne Speicher, mit „ › “), Stand, „Ordner wählen“ und „Ausschalten“ mit Nachfrage.
 - `MirrorNames` aus `tab_favorites` und `favorite_artists`.
 
 - [ ] **Step 1: Tests schreiben:** `offExplainsItself`; `hintComesBeforeThePicker`; `showsFolderAndTime`; `problemsAreShown` für beide Stände; `stoppingAsksFirst`; `leavingTheAppWrites` und beim Drehen nicht.
@@ -227,5 +227,5 @@ fun updateMirror()
 - [ ] **Step 2: Durchspielen:** Ordner neben und in einem Musikordner wählen; Herz setzen, Playlist anlegen, umbenennen, löschen, App verlassen, Dateien mit `adb -s emulator-5582 shell cat` ansehen. „Neu einlesen“ → keine doppelte Playlist. Den Ordner von außen löschen → Hinweis. Die Dateien mit „Playlist einlesen“ zurücklesen → alle Titel gefunden.
 - [ ] **Step 3: Neuinstallation der Debug-Version** (`eu.clearsound.app.debug`, keine andere): deinstallieren, neu installieren, denselben Ordner wählen → alte Dateien unverändert, neuer Unterordner.
 - [ ] **Step 4: Ansichten:** hell und dunkel, Deutsch, Englisch und Arabisch, 200 % Schrift. Einstellungen zurückstellen, Testordner entfernen.
-- [ ] **Step 5: Unterlagen:** ADR 0006 „Schreiben nur in einen eigenen Ordner“ (ergänzt ADR 0001), `GLOSSARY.md` (Favoriten als Dateien; Bibliothek), `CLAUDE.md` (Regel „read access only“ gilt weiter für Musikdateien und Musikordner), Datenschutzerklärung gegenlesen, im Projektordner Changelog, Funktionen und Entscheidungen.
+- [ ] **Step 5: Unterlagen:** ADR 0006 „Schreiben nur in einen eigenen Ordner“ (ergänzt ADR 0001), `GLOSSARY.md` (Favoriten als Dateien; Bibliothek), `CLAUDE.md` (Regel „read access only“ gilt weiter für Musikdateien und Musikordner), im Projektordner Changelog, Funktionen und Entscheidungen.
 - [ ] **Step 6: Commit** `Document favorites as files`
