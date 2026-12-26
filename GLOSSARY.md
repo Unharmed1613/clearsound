@@ -88,6 +88,16 @@ Ein Eintrag einer **Playlist-Datei**, zu dem es in der **Bibliothek** keinen **T
 **Stelle** (`position`):
 Wo im **Titel** die Wiedergabe gerade steht. Titel, Stelle und **laufende Liste** bleiben nach einem Neustart erhalten (Weiterhören). Bei Büchern hat jede **Fassung** ihre eigene Stelle.
 
+**Startseite** (`Home`):
+Der erste Reiter, in der App „Bibliothek“: Suchfeld, Knöpfe zu den Ansichten und Vorschläge aus dem **Hörverlauf**. Die Vorschläge entstehen beim Öffnen der App und bleiben stehen, solange man hinschaut.
+_Avoid_: Bibliothek für die Seite (das sind alle gelesenen Titel), Dashboard
+
+**Durchgang** (`lastRun`):
+Aufeinanderfolgende Wiedergaben aus demselben **Album** oder derselben **Playlist** ohne Pause von mehr als 12 Stunden. „Weiterhören“ setzt beim **Titel** nach dem zuletzt gehörten des letzten Durchgangs fort.
+
+**Dein Mix** (`Mix`):
+30 **Titel** für einen Tag: **Favoriten** und oft Gehörtes, das 14 Tage nicht lief, dazu nie gehörte Titel derselben **Interpreten**. Keine **Playlist**, er wird nicht gespeichert.
+
 **Einschlaf-Timer** (`SleepTimer`):
 Hält die Wiedergabe einmal an: nach einer Zeit, am Ende des **Titels**, der dann gerade läuft, oder nach dem letzten Titel der **laufenden Liste**, auch wenn sie wiederholt wird.
 

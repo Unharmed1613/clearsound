@@ -1,6 +1,6 @@
 # Startseite: Entwurf
 
-Stand 25.12.2026, am 26.12.2026 von Timo freigegeben. Kommt in Version 1.2; offene Einzelheiten legt der [Bauplan](../plans/2026-12-26-startseite.md) fest. Begriffe nach [GLOSSARY.md](../../../GLOSSARY.md).
+Stand 25.12.2026, am 26.12.2026 von Timo freigegeben und gebaut. Kommt in Version 1.2; die Zahlen und Einzelheiten stehen im [Bauplan](../plans/2026-12-26-startseite.md) unter „Festlegungen“. Beim Bau dazugekommen: Heute Gehörtes steht nicht mehr unter „Noch nie gehört“ und „Lange nicht gehört“, und während eines Scans werden die Vorschläge nur erneuert, bis „Neu in der Bibliothek“ und „Noch nie gehört“ je 12 Alben haben; danach stehen sie still und werden nach dem Scan noch einmal gemacht. Begriffe nach [GLOSSARY.md](../../../GLOSSARY.md).
 
 **(T)** = von Timo entschieden. **(V)** = Vorschlag von Claude.
 

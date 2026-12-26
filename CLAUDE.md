@@ -26,7 +26,7 @@ Release: `:apps:clearsound:bundleRelease` signs with the key named by `appSignin
 
 ## Layout
 
-- `apps/clearsound`: the clearsound app (`eu.clearsound.app`).
+- `apps/clearsound`: the clearsound app (`eu.clearsound.app`). The start page is in `home`: `HomeRules` (pure functions, all numbers of the suggestions), `HomeViewModel` (picks when the app is opened, then only follows what is gone or renamed; belongs to the activity) and `HomeScreen`. The saved navigation is keyed by the tabs of the bar (`AppNavigation`): when a page is removed but the tabs stay, change that key by hand, or the first start after an update crashes.
 - `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `dev clearbooks`), so far only the start screen and icon. No `INTERNET` permission.
 - `apps/clearpods`: the clearpods app (`eu.clearpods.app`, debug label `dev clearpods`), so far only the start screen and icon. Finished icon files: `docs/clearpods` (copies; the originals are made in the project folder).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`).
