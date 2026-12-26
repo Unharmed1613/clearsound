@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -133,6 +134,12 @@ class HomeScreenTest {
         assertTrue(tops.first() > rule.onNodeWithText("Lists").getUnclippedBoundsInRoot().bottom)
     }
 
+    /** As high as its picture and the margins: with a normal font nothing goes below it. */
+    @Test fun theMixIsOneLine() {
+        show(full)
+        rule.onNodeWithContentDescription("Play your mix").assertHeightIsEqualTo(120.dp)
+    }
+
     @Test fun emptyRowsHaveNoTitle() {
         show(Home(newest = full.newest))
         rule.onNodeWithText("New in the library").assertIsDisplayed()
@@ -185,10 +192,10 @@ class HomeScreenTest {
     }
 
     /** Needs real letter widths. */
-    private fun everythingIsReachable(search: String, names: List<String>) {
+    private fun everythingIsReachable(search: String, names: List<String>, mix: String) {
         show(full.copy(newest = listOf(album(30, "A name that is much too long for any tile ".repeat(5))) + full.newest.drop(1)))
         val screen = rule.onRoot().getUnclippedBoundsInRoot()
-        for (name in listOf(search) + names) {
+        fun check(name: String, lines: Int) {
             rule.onAllNodesWithText(name).onFirst().assertHeightIsAtLeast(48.dp).assertIsDisplayed()
             val text = rule.onAllNodesWithText(name, useUnmergedTree = true).onFirst()
             val bounds = text.getUnclippedBoundsInRoot()
@@ -200,22 +207,28 @@ class HomeScreenTest {
             val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
             assertTrue("$name is $widest wide in ${layout.size}", widest <= layout.size.width + 1)
             assertFalse("$name is cut off below", layout.didOverflowHeight)
-            if (name != search) assertEquals("$name is broken up", 1, layout.lineCount)
+            assertTrue("$name takes ${layout.lineCount} lines", layout.lineCount <= lines)
+            for (line in 0 until layout.lineCount - 1) assertEquals("$name is broken up", ' ', name[layout.getLineEnd(line) - 1])
         }
+        check(search, lines = 3)
+        names.forEach { check(it, lines = 1) }
+        val page = rule.onAllNodes(hasScrollToIndexAction()).onFirst()
+        page.performScrollToNode(hasText(mix))
+        check(mix, lines = 2)
         // The page scrolls to its last row.
-        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText("List 50"))
+        page.performScrollToNode(hasText("List 50"))
         rule.onNodeWithText("List 50").assertIsDisplayed()
     }
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers = "en-w360dp-h800dp", fontScale = 2f) fun everythingIsReachableWithLargeText() =
-        everythingIsReachable("Artist, album or track", buttons)
+        everythingIsReachable("Artist, album or track", buttons, "30 tracks")
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers = "ru-w320dp-h800dp", fontScale = 2f) fun longNamesAreReachableWithLargeText() =
-        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Папки", "Списки"))
+        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Папки", "Списки"), "30 треков")
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers = "ru-w320dp-h800dp") fun longNamesAreReachableOnASmallScreen() =
-        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Папки", "Списки"))
+        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Папки", "Списки"), "30 треков")
 }

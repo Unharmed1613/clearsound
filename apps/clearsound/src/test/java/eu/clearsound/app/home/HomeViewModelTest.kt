@@ -1,5 +1,6 @@
 package eu.clearsound.app.home
 
+import androidx.lifecycle.ViewModelStore
 import eu.clearsound.app.FakeLibrary
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
@@ -87,6 +88,7 @@ class HomeViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val library = Music()
+    private val warnings = mutableListOf<String?>()
     private var now = Instant.parse("2027-01-15T12:00:00Z").toEpochMilli()
     private var zone: ZoneId = ZoneOffset.UTC
 
@@ -94,9 +96,11 @@ class HomeViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun test(from: LibraryRepository = library, block: suspend TestScope.(HomeViewModel) -> Unit) = runTest(dispatcher) {
-        val model = HomeViewModel(from, { now }, { zone }, dispatcher)
+        val model = HomeViewModel(from, { now }, { zone }, dispatcher) { warnings += it.message }
+        val store = ViewModelStore().apply { put("home", model) }
         backgroundScope.launch { model.home.collect {} }
-        block(model)
+        // One that tries again and again would keep the test from ending.
+        try { block(model) } finally { store.clear() }
     }
 
     private fun TestScope.open(model: HomeViewModel): Home {
@@ -302,11 +306,51 @@ class HomeViewModelTest {
         val first = open(model)
         library.broken = true
         now += 31 * MINUTE
-        assertEquals(first, open(model))
+        // It is tried again and again, so there is no idle to wait for.
+        model.onOpen()
+        advanceTimeBy(10_000)
+        assertEquals(first, model.home.value)
         // The next opening tries again, without waiting.
         library.broken = false
         library.recent = (1L..3).map { play(it * 100, now, it) }
-        assertEquals(3, open(model).recent.size)
+        model.onOpen()
+        advanceTimeBy(1)
+        assertEquals(3, model.home.value!!.recent.size)
+    }
+
+    @Test fun aRunThatFailedIsTriedAgainByItself() = test { model ->
+        albums(3)
+        library.broken = true
+        model.onOpen()
+        // After 0, 1, 3, 7, 15, 31, 61 and 91 seconds.
+        advanceTimeBy(100_000)
+        assertEquals(List(8) { "database" }, warnings)
+        assertNull(model.home.value)
+        library.broken = false
+        // The latest albums count, not those of the first attempt.
+        albums(4)
+        advanceUntilIdle()
+        assertEquals(listOf(4L, 3, 2, 1), model.home.value!!.newest.map { it.id })
+        assertEquals(8, warnings.size)
+    }
+
+    @Test fun listsThatFailAreAskedForLessAndLessOften() {
+        unreliable.down = true
+        test(unreliable) { model ->
+            albums(3)
+            model.onOpen()
+            advanceTimeBy(100_000)
+            // Artists, albums and playlists, each after 0, 1, 3, 7, 15, 31, 61 and 91 seconds.
+            assertEquals(3 * 8, warnings.size)
+            unreliable.down = false
+            advanceUntilIdle()
+            assertEquals(3, model.home.value!!.newest.size)
+            // After a success the wait is short again.
+            unreliable.failNow()
+            library.albums.value = library.albums.value.drop(1) + album(9) + album(8)
+            advanceTimeBy(1_100)
+            assertEquals(listOf(9L, 8, 3, 2), model.home.value!!.newest.map { it.id })
+        }
     }
 
     private val unreliable = Unreliable(library)

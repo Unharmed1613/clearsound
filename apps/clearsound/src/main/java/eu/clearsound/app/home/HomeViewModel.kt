@@ -1,5 +1,6 @@
 package eu.clearsound.app.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearsound.app.player.ListOrigin
@@ -21,9 +22,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -34,6 +38,7 @@ import java.time.ZoneId
 
 private const val STALE_AFTER = 30 * 60_000L
 private const val RETRY_AFTER = 1_000L
+private const val RETRY_AT_MOST = 30_000L
 private const val RECENT_SPAN = 90 * DAY_MS
 private const val RESUME_SPAN = 30 * DAY_MS
 private const val ARTIST_SPAN = 28 * DAY_MS
@@ -69,6 +74,7 @@ class HomeViewModel(
     private val now: () -> Long,
     private val zone: () -> ZoneId,
     private val work: CoroutineDispatcher = Dispatchers.Default,
+    private val warn: (Throwable) -> Unit = { Log.w("HomeViewModel", "Reading the library for the start page failed", it) },
 ) : ViewModel() {
     private val artists = library.artists.lasting()
     private val playlists = library.playlists.lasting()
@@ -107,22 +113,30 @@ class HomeViewModel(
         run?.cancel()
         madeAt = now()
         run = viewModelScope.launch {
-            // Once more if the albums have changed meanwhile, however often.
-            do makeOnce(albums.first()) while (albums.first().contents != madeOf)
+            var errors = 0
+            do {
+                val done = makeOnce(albums.first())
+                if (done) errors = 0 else delay(retryDelay(errors++))
+                // Once more if the albums have changed meanwhile, however often.
+            } while (!done || albums.first().contents != madeOf)
         }
     }
 
-    private suspend fun makeOnce(found: Albums) {
+    /** False after an error: the last result stays. */
+    private suspend fun makeOnce(found: Albums): Boolean {
         val time = now()
         madeAt = time
         madeOf = found.contents
-        try {
+        return try {
             picks.value = withContext(work) { pick(time, found.rows) }
+            true
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            // The last result stays, and the next opening tries again.
+        } catch (e: Exception) {
+            warn(e)
+            // The next opening does not wait for the next attempt.
             madeAt = null
+            false
         }
     }
 
@@ -170,9 +184,20 @@ class HomeViewModel(
     }
 
     /** Goes on after an error of the database, which would end the flow for good. */
-    private fun <T> Flow<T>.lasting(): Flow<T> = retryWhen { cause, _ ->
-        (cause !is CancellationException).also { if (it) delay(RETRY_AFTER) }
+    private fun <T> Flow<T>.lasting(): Flow<T> = flow {
+        var errors = 0
+        emitAll(
+            onEach { errors = 0 }.retryWhen { cause, _ ->
+                if (cause is CancellationException) return@retryWhen false
+                warn(cause)
+                delay(retryDelay(errors++))
+                true
+            },
+        )
     }
+
+    /** One second after the first error in a row, then twice as long each time. */
+    private fun retryDelay(errors: Int) = (RETRY_AFTER shl errors.coerceAtMost(5)).coerceAtMost(RETRY_AT_MOST)
 
     /** [contents] tells whether music came or went; names and covers do not matter there. */
     private class Albums(val rows: List<AlbumRow>) {

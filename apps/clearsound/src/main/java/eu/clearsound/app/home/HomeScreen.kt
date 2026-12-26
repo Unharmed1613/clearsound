@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -208,19 +209,23 @@ private fun PlaylistTile(list: PlaylistRow, onPlaylist: (Long) -> Unit) =
 private fun MixTile(mix: List<Long>, covers: List<CoverRef>) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
-    Row(
+    // Where text and symbol do not fit beside the picture, as with a large font, they go below it.
+    FlowRow(
         Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.raised)
             .clickable(role = Role.Button) { player.play(PlayRequest(mix, 0, origin = ListOrigin.Mix.encode())) }.padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         PlaylistCover(covers, Modifier.size(96.dp))
-        Text(
-            pluralStringResource(R.plurals.tracks_count, mix.size, mix.size), Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge, color = c.heading,
-        )
-        Box(Modifier.size(48.dp).background(c.action, CircleShape), Alignment.Center) {
-            Icon(Icons.Rounded.PlayArrow, stringResource(R.string.home_mix_play), tint = c.onAction)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                pluralStringResource(R.plurals.tracks_count, mix.size, mix.size), Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge, color = c.heading,
+            )
+            Box(Modifier.size(48.dp).background(c.action, CircleShape), Alignment.Center) {
+                Icon(Icons.Rounded.PlayArrow, stringResource(R.string.home_mix_play), tint = c.onAction)
+            }
         }
     }
 }

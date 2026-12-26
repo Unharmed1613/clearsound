@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,7 +155,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
             listOpen = false
         }
     }
-    val nav = rememberNavController()
+    val nav = rememberBarController(Tab.entries.map { it.graph })
     /** The tracks to put into playlists, and what they are called together. */
     var adding by rememberSaveable { mutableStateOf<Pair<LongArray, String>?>(null) }
     val messages = remember { SnackbarHostState() }
@@ -222,6 +223,14 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
         }
     }
 }
+
+/**
+ * Where one was is only restored in a bar with the same [tabs]. An update that takes one away would otherwise
+ * crash at its first start for everybody who left the app in it: the saved place no longer exists.
+ * The same goes for any page that is removed, so the key must then change as well.
+ */
+@Composable
+internal fun rememberBarController(tabs: List<String>): NavHostController = key(tabs) { rememberNavController() }
 
 /** Belongs to the activity, so that the suggestions stay whatever page is open. */
 @Composable
