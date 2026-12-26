@@ -116,6 +116,7 @@
     <string name="sleep_timer">Časovnik za spanje</string>
     <string name="sleep_off">Izklopljeno</string>
     <string name="sleep_turn_off">Izklopi časovnik</string>
+    <string name="sleep_finish_track">Predvajaj skladbo do konca</string>
     <string name="sleep_end_of_track">Konec skladbe</string>
     <string name="sleep_end_of_list">Konec seznama</string>
     <string name="sleep_stops_in">Ustavi se čez %1$s</string>

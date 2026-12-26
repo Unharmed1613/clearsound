@@ -340,6 +340,84 @@ class PlayerConnectionTest {
         again.release()
     }
 
+    // Sleep timer: play the title to its end
+
+    /** Connected, with [ids] playing and 15 minutes to go. */
+    private fun finishingIn15(vararg ids: Long): SleepTimer.At {
+        playing(*ids)
+        val timer = inMinutes(15).copy(finishTitle = true)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        return timer
+    }
+
+    @Test fun finishesTheTitleWhenTimeIsUp() {
+        val timer = finishingIn15(1, 2)
+        passUntil(timer, leftMs = 1_000)
+        assertEquals("no fading", 1f, service.exo.volume)
+        passUntil(timer, leftMs = -100)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfTitle }
+        assertTrue(service.exo.playWhenReady)
+        assertEquals(1f, service.exo.volume)
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertEquals("1", service.exo.currentMediaItem!!.mediaId)
+    }
+
+    @Test fun finishingWorksOnTheLastTitle() {
+        val timer = finishingIn15(1)
+        passUntil(timer, leftMs = -100)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfTitle }
+        connection.seekTo(3_599_000)
+        waitUntil { state.sleepTimer == SleepTimer.Off && !state.isPlaying }
+    }
+
+    @Test fun finishingWorksWithRepeatOne() {
+        val timer = finishingIn15(1, 2)
+        connection.cycleRepeat()
+        connection.cycleRepeat()
+        waitUntil { state.repeat == Repeat.ONE }
+        passUntil(timer, leftMs = -100)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfTitle }
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertEquals("1", service.exo.currentMediaItem!!.mediaId)
+    }
+
+    @Test fun timeUpInAPauseEndsTheTimer() {
+        finishingIn15(1, 2)
+        connection.togglePlay()
+        waitUntil { !service.exo.playWhenReady }
+        pass(16)
+        waitUntil { state.sleepTimer == SleepTimer.Off }
+        connection.togglePlay()
+        waitUntil { service.exo.isPlaying }
+        assertEquals(SleepTimer.Off, state.sleepTimer)
+        assertFalse(service.exo.pauseAtEndOfMediaItems)
+    }
+
+    /** Else the timer would end the first title of whatever is played next. */
+    @Test fun timeUpAfterTheEndOfTheListEndsTheTimer() {
+        finishingIn15(1)
+        connection.seekTo(3_599_000)
+        waitUntil { service.exo.playbackState == Player.STATE_ENDED }
+        pass(16)
+        waitUntil { state.sleepTimer == SleepTimer.Off }
+    }
+
+    @Test fun switchingWhileTheTimerRunsKeepsItsTime() {
+        playing(1, 2)
+        val timer = inMinutes(15)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        passUntil(timer, leftMs = 3_000)
+        assertTrue(service.exo.volume < 0.5f)
+        val finishing = timer.copy(finishTitle = true)
+        connection.setSleepTimer(finishing)
+        waitUntil { state.sleepTimer == finishing }
+        assertEquals(1f, service.exo.volume)
+    }
+
     // Sleep timer: end of the list
 
     /** Connected, with [ids] playing, the whole list repeated and the timer waiting for its end. */

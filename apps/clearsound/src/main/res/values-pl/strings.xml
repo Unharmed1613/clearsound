@@ -116,6 +116,7 @@
     <string name="sleep_timer">Wyłącznik czasowy</string>
     <string name="sleep_off">Wyłączony</string>
     <string name="sleep_turn_off">Wyłącz odliczanie</string>
+    <string name="sleep_finish_track">Odtwórz utwór do końca</string>
     <string name="sleep_end_of_track">Koniec utworu</string>
     <string name="sleep_end_of_list">Koniec listy</string>
     <string name="sleep_stops_in">Zatrzyma się za %1$s</string>

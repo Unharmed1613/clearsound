@@ -116,6 +116,7 @@
     <string name="sleep_timer">Uyku zamanlayıcısı</string>
     <string name="sleep_off">Kapalı</string>
     <string name="sleep_turn_off">Zamanlayıcıyı kapat</string>
+    <string name="sleep_finish_track">Parçayı sonuna kadar çal</string>
     <string name="sleep_end_of_track">Parçanın sonu</string>
     <string name="sleep_end_of_list">Listenin sonu</string>
     <string name="sleep_stops_in">Durmasına kalan: %1$s</string>

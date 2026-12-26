@@ -116,6 +116,7 @@
     <string name="sleep_timer">Таймер сну</string>
     <string name="sleep_off">Вимк.</string>
     <string name="sleep_turn_off">Вимкнути таймер</string>
+    <string name="sleep_finish_track">Дограти трек до кінця</string>
     <string name="sleep_end_of_track">Кінець треку</string>
     <string name="sleep_end_of_list">Кінець списку</string>
     <string name="sleep_stops_in">Зупинка через %1$s</string>

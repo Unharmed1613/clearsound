@@ -116,6 +116,7 @@
     <string name="sleep_timer">Slaaptimer</string>
     <string name="sleep_off">Uit</string>
     <string name="sleep_turn_off">Timer uitzetten</string>
+    <string name="sleep_finish_track">Nummer tot het einde afspelen</string>
     <string name="sleep_end_of_track">Einde van het nummer</string>
     <string name="sleep_end_of_list">Einde van de lijst</string>
     <string name="sleep_stops_in">Stopt over %1$s</string>

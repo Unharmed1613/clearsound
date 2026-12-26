@@ -116,6 +116,7 @@
     <string name="sleep_timer">Timer tidur</string>
     <string name="sleep_off">Nonaktif</string>
     <string name="sleep_turn_off">Nonaktifkan timer</string>
+    <string name="sleep_finish_track">Putar lagu sampai selesai</string>
     <string name="sleep_end_of_track">Akhir lagu</string>
     <string name="sleep_end_of_list">Akhir daftar</string>
     <string name="sleep_stops_in">Berhenti dalam %1$s</string>

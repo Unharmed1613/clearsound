@@ -459,6 +459,28 @@ class PlayerUiTest {
         rule.onAllNodesWithText("30 minutes").assertCountEquals(0)
     }
 
+    @Test fun finishSwitchIsRemembered() {
+        openSleepSheet()
+        rule.onNodeWithText("Play the track to its end").performScrollTo().assertIsOff().performClick()
+        rule.waitForIdle()
+        assertEquals("only a choice sets the timer", SleepTimer.Off, player.state.value.sleepTimer)
+        rule.onNodeWithText("30 minutes").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue((player.state.value.sleepTimer as SleepTimer.At).finishTitle)
+        button("Sleep timer").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Play the track to its end").performScrollTo().assertIsOn()
+    }
+
+    @Test fun finishSwitchChangesTheRunningTimer() {
+        openSleepSheet()
+        val timer = SleepTimer.At(SystemClock.elapsedRealtime() + 600_000)
+        player.setSleepTimer(timer)
+        rule.onNodeWithText("Play the track to its end").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(timer.copy(finishTitle = true), player.state.value.sleepTimer)
+    }
+
     @Test fun runningTimerIsShownAndCanBeTurnedOff() {
         openSleepSheet()
         rule.onNodeWithText("End of track").performScrollTo().performClick()

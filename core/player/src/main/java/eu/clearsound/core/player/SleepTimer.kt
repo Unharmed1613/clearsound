@@ -22,13 +22,17 @@ sealed interface SleepTimer {
     /** After the last title of the list, also when it repeats. With "only this title" that is the current one. */
     data object EndOfList : SleepTimer
 
-    /** [elapsedMs] on the clock of SystemClock.elapsedRealtime(), the same in the app and in the service. */
-    data class At(val elapsedMs: Long) : SleepTimer
+    /**
+     * [elapsedMs] on the clock of SystemClock.elapsedRealtime(), the same in the app and in the service.
+     * [finishTitle]: the title playing then goes on to its end, without fading.
+     */
+    data class At(val elapsedMs: Long, val finishTitle: Boolean = false) : SleepTimer
 }
 
 /** Sets the timer in the arguments. In the session extras the same key tells the current one. */
 internal val SLEEP_COMMAND = SessionCommand("eu.clearsound.core.player.SLEEP", Bundle.EMPTY)
 private const val SLEEP = "eu.clearsound.core.player.SLEEP_AT"
+private const val SLEEP_FINISH = "eu.clearsound.core.player.SLEEP_FINISH"
 private const val OFF = 0L
 private const val END_OF_TITLE = -1L
 private const val END_OF_LIST = -2L
@@ -36,26 +40,30 @@ private const val END_OF_LIST = -2L
 private const val FADE_MS = 10_000L
 private const val FADE_STEP_MS = 100L
 
-internal fun Bundle.putSleepTimer(timer: SleepTimer) = putLong(
-    SLEEP,
-    when (timer) {
-        SleepTimer.Off -> OFF
-        SleepTimer.EndOfTitle -> END_OF_TITLE
-        SleepTimer.EndOfList -> END_OF_LIST
-        is SleepTimer.At -> timer.elapsedMs
-    },
-)
+internal fun Bundle.putSleepTimer(timer: SleepTimer) {
+    putLong(
+        SLEEP,
+        when (timer) {
+            SleepTimer.Off -> OFF
+            SleepTimer.EndOfTitle -> END_OF_TITLE
+            SleepTimer.EndOfList -> END_OF_LIST
+            is SleepTimer.At -> timer.elapsedMs
+        },
+    )
+    if (timer is SleepTimer.At) putBoolean(SLEEP_FINISH, timer.finishTitle)
+}
 
 internal fun Bundle.sleepTimer(): SleepTimer = when (val at = getLong(SLEEP, OFF)) {
     OFF -> SleepTimer.Off
     END_OF_TITLE -> SleepTimer.EndOfTitle
     END_OF_LIST -> SleepTimer.EndOfList
-    else -> SleepTimer.At(at)
+    else -> SleepTimer.At(at, getBoolean(SLEEP_FINISH))
 }
 
 /**
  * Counts in the service, so it also works with the screen off and the app closed. The last seconds
- * before a chosen time fade out; the end of a title is an end already.
+ * before a chosen time fade out; the end of a title is an end already, so a timer that finishes
+ * the title becomes [SleepTimer.EndOfTitle] when its time is up.
  */
 @OptIn(UnstableApi::class)
 internal class SleepControl(
@@ -122,20 +130,27 @@ internal class SleepControl(
     private fun startWaiting() {
         waiting?.cancel()
         player.volume = 1f
-        val at = (timer as? SleepTimer.At)?.elapsedMs ?: return
+        val (at, finishTitle) = timer as? SleepTimer.At ?: return
         waiting = scope.launch {
             while (true) {
                 val left = at - now()
                 if (left <= 0) break
-                if (left > FADE_MS) {
+                if (finishTitle) {
+                    delay(left)
+                } else if (left > FADE_MS) {
                     delay(left - FADE_MS)
                 } else {
                     player.volume = left.toFloat() / FADE_MS
                     delay(left.coerceAtMost(FADE_STEP_MS))
                 }
             }
+            if (finishTitle && isInATitle) return@launch set(SleepTimer.EndOfTitle)
             player.pause()
             set(SleepTimer.Off)
         }
     }
+
+    /** After the end of the list the player still wants to play, but there is no title left to finish. */
+    private val isInATitle
+        get() = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
 }

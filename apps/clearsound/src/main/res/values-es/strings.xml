@@ -116,6 +116,7 @@
     <string name="sleep_timer">Temporizador de apagado</string>
     <string name="sleep_off">Desactivado</string>
     <string name="sleep_turn_off">Desactivar temporizador</string>
+    <string name="sleep_finish_track">Reproducir la canción hasta el final</string>
     <string name="sleep_end_of_track">Final de la canción</string>
     <string name="sleep_end_of_list">Final de la lista</string>
     <string name="sleep_stops_in">Se detiene en %1$s</string>

@@ -116,6 +116,7 @@
     <string name="sleep_timer">Таймер сна</string>
     <string name="sleep_off">Выкл.</string>
     <string name="sleep_turn_off">Выключить таймер</string>
+    <string name="sleep_finish_track">Доиграть трек до конца</string>
     <string name="sleep_end_of_track">Конец трека</string>
     <string name="sleep_end_of_list">Конец списка</string>
     <string name="sleep_stops_in">Остановка через %1$s</string>

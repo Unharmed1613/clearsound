@@ -4,7 +4,6 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -17,8 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
@@ -44,6 +40,7 @@ import eu.clearsound.app.ui.ListRow
 import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.ScanLine
 import eu.clearsound.app.ui.SectionTitle
+import eu.clearsound.app.ui.SwitchRow
 import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
@@ -168,24 +165,9 @@ private fun FolderRow(folder: MusicFolder, onRenew: () -> Unit, onRemove: () -> 
     }
 }
 
-/** The whole row switches. */
 @Composable
-private fun HistoryRow(on: Boolean, onChange: (Boolean) -> Unit) {
-    val c = LocalClearColors.current
-    ListRow(
-        stringResource(R.string.keep_history),
-        Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange),
-        leading = { Icon(Icons.Outlined.History, contentDescription = null, tint = c.mark) },
-        trailing = {
-            Switch(
-                on, onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = c.onAction, checkedTrackColor = c.action, uncheckedThumbColor = c.mark,
-                    uncheckedTrackColor = c.soft, uncheckedBorderColor = c.mark,
-                ),
-            )
-        },
-    )
+private fun HistoryRow(on: Boolean, onChange: (Boolean) -> Unit) = SwitchRow(stringResource(R.string.keep_history), on, onChange) {
+    Icon(Icons.Outlined.History, contentDescription = null, tint = LocalClearColors.current.mark)
 }
 
 @Composable

@@ -116,6 +116,7 @@
     <string name="sleep_timer">स्लीप टाइमर</string>
     <string name="sleep_off">बंद</string>
     <string name="sleep_turn_off">टाइमर बंद करें</string>
+    <string name="sleep_finish_track">गाने को अंत तक चलाएँ</string>
     <string name="sleep_end_of_track">गाने के अंत में</string>
     <string name="sleep_end_of_list">सूची के अंत में</string>
     <string name="sleep_stops_in">%1$s में रुकेगा</string>

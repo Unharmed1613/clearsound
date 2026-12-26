@@ -116,6 +116,7 @@
     <string name="sleep_timer">Einschlaf-Timer</string>
     <string name="sleep_off">Aus</string>
     <string name="sleep_turn_off">Timer ausschalten</string>
+    <string name="sleep_finish_track">Titel zu Ende spielen</string>
     <string name="sleep_end_of_track">Ende des Titels</string>
     <string name="sleep_end_of_list">Ende der Liste</string>
     <string name="sleep_stops_in">Stoppt in %1$s</string>

@@ -13,29 +13,38 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import eu.clearsound.app.R
 import eu.clearsound.app.ui.ListRow
+import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.SectionTitle
+import eu.clearsound.app.ui.SwitchRow
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.player.SleepTimer
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val MINUTES = listOf(15, 30, 45, 60, 90)
 
-/** Chooses when the music stops. One tap sets the timer and closes the sheet. */
+/** Chooses when the music stops. One tap sets the timer and closes the sheet; the switch only changes what a time does. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepSheet(timer: SleepTimer, onClose: () -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
+    val settings = LocalViewSettings.current
+    val scope = rememberCoroutineScope()
+    val finishTitle by remember { finishesTitle(settings) }.collectAsStateWithLifecycle(false)
     fun choose(new: SleepTimer) {
         player.setSleepTimer(new)
         onClose()
@@ -57,9 +66,13 @@ fun SleepSheet(timer: SleepTimer, onClose: () -> Unit) {
             for (minutes in MINUTES) {
                 ListRow(
                     pluralStringResource(R.plurals.minutes, minutes, minutes),
-                    onClick = { choose(SleepTimer.At(SystemClock.elapsedRealtime() + minutes * 60_000L)) },
+                    onClick = { choose(SleepTimer.At(SystemClock.elapsedRealtime() + minutes * 60_000L, finishTitle)) },
                 )
             }
+            SwitchRow(stringResource(R.string.sleep_finish_track), finishTitle, { on ->
+                scope.launch { setFinishesTitle(settings, on) }
+                if (timer is SleepTimer.At) player.setSleepTimer(timer.copy(finishTitle = on))
+            })
             ListRow(stringResource(R.string.sleep_end_of_track), onClick = { choose(SleepTimer.EndOfTitle) })
             ListRow(stringResource(R.string.sleep_end_of_list), onClick = { choose(SleepTimer.EndOfList) })
         }

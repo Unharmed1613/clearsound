@@ -116,6 +116,7 @@
     <string name="sleep_timer">Timer di spegnimento</string>
     <string name="sleep_off">Disattivato</string>
     <string name="sleep_turn_off">Disattiva timer</string>
+    <string name="sleep_finish_track">Riproduci il brano fino alla fine</string>
     <string name="sleep_end_of_track">Fine del brano</string>
     <string name="sleep_end_of_list">Fine della lista</string>
     <string name="sleep_stops_in">Si ferma tra %1$s</string>

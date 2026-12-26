@@ -117,6 +117,7 @@
     <string name="sleep_timer">مؤقّت النوم</string>
     <string name="sleep_off">متوقف</string>
     <string name="sleep_turn_off">إيقاف المؤقّت</string>
+    <string name="sleep_finish_track">تشغيل الأغنية حتى نهايتها</string>
     <string name="sleep_end_of_track">نهاية الأغنية</string>
     <string name="sleep_end_of_list">نهاية القائمة</string>
     <string name="sleep_stops_in">يتوقف بعد \u2068%1$s\u2069</string>

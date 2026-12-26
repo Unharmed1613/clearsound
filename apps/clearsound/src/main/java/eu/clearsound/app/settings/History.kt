@@ -14,8 +14,11 @@ private val KEEP_HISTORY = booleanPreferencesKey("keep_history")
 private const val RETRY_AFTER = 1_000L
 
 /** On unless turned off. Off as long as the settings cannot be read: it may have been turned off. Key "keep_history" in [eu.clearsound.app.ui.viewSettings]. */
-fun keepsHistory(settings: DataStore<Preferences>): Flow<Boolean> = settings.data
-    .map { it[KEEP_HISTORY] ?: true }
+fun keepsHistory(settings: DataStore<Preferences>): Flow<Boolean> = switch(settings, KEEP_HISTORY, unset = true)
+
+/** Off as long as the settings cannot be read, and read again soon after. */
+internal fun switch(settings: DataStore<Preferences>, key: Preferences.Key<Boolean>, unset: Boolean): Flow<Boolean> = settings.data
+    .map { it[key] ?: unset }
     .retryWhen { cause, _ ->
         if (cause !is IOException) return@retryWhen false
         emit(false)

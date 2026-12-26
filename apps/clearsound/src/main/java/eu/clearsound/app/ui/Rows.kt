@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -28,6 +29,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -40,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -118,6 +122,26 @@ fun ListRow(
         }
         trailing?.invoke()
     }
+}
+
+/** The whole row switches. */
+@Composable
+fun SwitchRow(title: String, on: Boolean, onChange: (Boolean) -> Unit, leading: (@Composable () -> Unit)? = null) {
+    val c = LocalClearColors.current
+    ListRow(
+        title,
+        Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange),
+        leading = leading,
+        trailing = {
+            Switch(
+                on, onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = c.onAction, checkedTrackColor = c.action, uncheckedThumbColor = c.mark,
+                    uncheckedTrackColor = c.soft, uncheckedBorderColor = c.mark,
+                ),
+            )
+        },
+    )
 }
 
 @Composable

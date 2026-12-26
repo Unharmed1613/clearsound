@@ -117,6 +117,7 @@
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_off">Off</string>
     <string name="sleep_turn_off">Turn off timer</string>
+    <string name="sleep_finish_track">Play the track to its end</string>
     <string name="sleep_end_of_track">End of track</string>
     <string name="sleep_end_of_list">End of list</string>
     <string name="sleep_stops_in">Stops in %1$s</string>

@@ -116,6 +116,7 @@
     <string name="sleep_timer">睡眠定时器</string>
     <string name="sleep_off">关</string>
     <string name="sleep_turn_off">关闭定时器</string>
+    <string name="sleep_finish_track">播完当前歌曲</string>
     <string name="sleep_end_of_track">歌曲结束时</string>
     <string name="sleep_end_of_list">列表结束时</string>
     <string name="sleep_stops_in">%1$s 后停止</string>

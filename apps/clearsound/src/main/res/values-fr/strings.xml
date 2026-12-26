@@ -116,6 +116,7 @@
     <string name="sleep_timer">Minuteur de mise en veille</string>
     <string name="sleep_off">Désactivé</string>
     <string name="sleep_turn_off">Désactiver le minuteur</string>
+    <string name="sleep_finish_track">Lire le titre jusqu’à la fin</string>
     <string name="sleep_end_of_track">Fin du titre</string>
     <string name="sleep_end_of_list">Fin de la liste</string>
     <string name="sleep_stops_in">Arrêt dans %1$s</string>
