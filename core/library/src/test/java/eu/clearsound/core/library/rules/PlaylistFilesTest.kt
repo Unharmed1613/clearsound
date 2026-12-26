@@ -82,4 +82,14 @@ class PlaylistFilesTest {
         assertEquals(emptyList<ListedPlaylist>(), read("Björk - Hunter\u0000"))
         assertEquals(emptyList<ListedPlaylist>(), read(""))
     }
+
+    @Test(timeout = 5_000) fun oddFilesAreHarmless() {
+        val spaces = " ".repeat(500_000)
+        assertEquals(1, readPlaylists("#EXTM3U\n#EXTINF:1,a${spaces}b\n1.mp3\n".toByteArray()).single().entries.size)
+        assertEquals(emptyList<ListedPlaylist>(), readPlaylists("a - b\n".repeat(300_000).toByteArray()))
+        assertEquals(emptyList<ListedPlaylist>(), readPlaylists(("title,artist\n" + "a,b\n".repeat(300_000)).toByteArray()))
+        assertEquals(emptyList<ListedPlaylist>(), readPlaylists(("title,artist,playlist name\n" + (1..5_000).joinToString("\n") { "a,b,$it" }).toByteArray()))
+        val long = readPlaylists("title,artist,playlist name\n${"t".repeat(500_000)},a,${"n".repeat(500_000)}".toByteArray()).single()
+        assertEquals(true, long.name!!.length <= 200 && long.entries.single().title!!.length <= 1000)
+    }
 }

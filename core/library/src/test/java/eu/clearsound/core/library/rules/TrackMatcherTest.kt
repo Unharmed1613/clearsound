@@ -31,10 +31,33 @@ class TrackMatcherTest {
         assertEquals("b/2.mp3", match(ListEntry("Homogenic/01.mp3", "Björk", "Hunter"), track, known("b/2.mp3", "Hunter")))
         assertEquals("Post/01.mp3", match(ListEntry("Homogenic/01.mp3", title = "01 Army of Me"), track))
         assertEquals("Post/01.mp3", match(ListEntry("Homogenic/01.mp3"), track))
-        // Without tags the title is the name of the file and says nothing.
-        assertEquals("Post/01.mp3", match(ListEntry("Homogenic/01.mp3", "Björk", "Hunter"), known("Post/01.mp3", "01")))
-        assertEquals("Post/01.mp3", match(ListEntry("Homogenic/01.mp3", "Björk", "Hunter"), known("Post/01.mp3", null)))
+        // Without tags the title is the name of the file.
+        assertNull(match(ListEntry("Homogenic/01.mp3", "Björk", "Hunter"), known("Post/01.mp3", "01")))
+        val untagged = KnownTrack("p:M/x/05 Hunter.mp3", "05 Hunter", emptyList(), "", false, 0)
+        assertEquals("x/05 Hunter.mp3", match(ListEntry("Homogenic/05 Hunter.mp3", "Björk", "Hunter"), untagged))
     }
+
+    @Test fun aFileNameAloneDoesNotOutweighArtistOrRecording() {
+        assertNull(match(ListEntry("Live/05 Hunter.mp3", "Björk", "Hunter - Live"), known("Homogenic/05 Hunter.mp3", "Hunter")))
+        val studio = known("Homogenic/01.mp3", "Hunter")
+        assertEquals("c/x.mp3", match(ListEntry("Live/01.mp3", title = "Hunter (Live)", artist = "Björk"), studio, known("c/x.mp3", "Hunter (Live)")))
+        assertNull(match(ListEntry("Dido/01.mp3", "Dido", "Hunter"), known("B/01.mp3", "Hunter")))
+        assertNull(match(ListEntry("Z/01.mp3", "Dido", "Let it go"), known("B/01.mp3", "Go", "Moby")))
+        val gone = KnownTrack("p:M/Post/01.mp3", null, emptyList(), "", false, 0)
+        assertEquals("c/x.mp3", match(ListEntry("Homogenic/01.mp3", "Björk", "Hunter"), gone, known("c/x.mp3", "Hunter")))
+        assertNull(match(ListEntry("Homogenic/01.mp3", "Björk", "Hunter"), gone))
+    }
+
+    @Test fun aBareFileNameIsOnlyCertainNextToTheList() {
+        val tracks = listOf(known("B/03.mp3", "Army of Me", "Dido"), known("A/3 Joga.mp3", "Joga"))
+        val entry = listOf(ListEntry("03.mp3", "Björk", "Joga"))
+        assertEquals(listOf("p:M/A/3 Joga.mp3"), TrackMatcher(tracks).match(entry, "p:M/A"))
+        assertEquals(listOf("p:M/B/03.mp3"), TrackMatcher(tracks).match(entry, "p:M/B"))
+    }
+
+    /** Many artists have an album called "Greatest Hits", and many albums a folder "CD1". */
+    @Test fun aCommonFolderNameDoesNotOutweighAnotherTitle() =
+        assertNull(match(ListEntry("D:\\Queen\\Greatest Hits\\01.mp3", "Queen", "Bohemian Rhapsody"), known("ABBA/Greatest Hits/01.mp3", "SOS", "ABBA")))
 
     @Test fun artistAndTitleMustBothFit() {
         assertEquals("1", match(named("Björk", "Hunter"), known("1", "Hunter")))
@@ -66,6 +89,10 @@ class TrackMatcherTest {
         assertEquals(true, fits("The Beatles", "Beatles"))
         assertEquals(true, fits("Beatles", "The Beatles"))
         assertEquals(true, fits("AC/DC", "AC/DC"))
+        assertEquals(true, fits("Jay-Z, Alicia Keys", "Jay-Z & Alicia Keys"))
+        assertEquals(true, fits("Jay-Z, Alicia Keys", "Jay-Z/Alicia Keys"))
+        assertEquals(true, fits("Jay-Z;Alicia Keys", "Jay-Z, Alicia Keys"))
+        assertEquals(false, fits("Simon", "Simon & Garfunkel"))
         assertEquals(false, fits("Art", "Art Garfunkel"))
         assertEquals(false, fits("Art Garfunkel", "Art"))
         assertEquals(false, fits("Smart, X", "Art"))

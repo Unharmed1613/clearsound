@@ -9,11 +9,16 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
 
 /** The file of a VIEW or SEND intent, null if there is none that this app may take: only content:, never its own. */
-fun playlistFileOf(intent: Intent, ownPackage: String): Uri? = when (intent.action) {
-    Intent.ACTION_VIEW -> intent.data
-    Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-    else -> null
-}?.takeIf { it.isForeignContent(ownPackage) }
+fun playlistFileOf(intent: Intent, ownPackage: String): Uri? = try {
+    when (intent.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }?.takeIf { it.isForeignContent(ownPackage) }
+} catch (_: RuntimeException) {
+    // The other app has packed something that this one does not know.
+    null
+}
 
 /** Another app could name files of this one, which it cannot read itself. */
 private fun Uri.isForeignContent(ownPackage: String) =

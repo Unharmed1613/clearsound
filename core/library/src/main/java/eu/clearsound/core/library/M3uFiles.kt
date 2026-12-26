@@ -10,8 +10,8 @@ import eu.clearsound.core.library.scan.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** No playlist is that long; somebody chose a film. */
-private const val MAX_BYTES = 10 * 1024 * 1024
+/** No playlist is that long; somebody chose a song. */
+private const val MAX_BYTES = 2 * 1024 * 1024
 
 /** Reads and writes the files the user has chosen in the system's dialogs. */
 internal class M3uFiles(private val resolver: ContentResolver) {

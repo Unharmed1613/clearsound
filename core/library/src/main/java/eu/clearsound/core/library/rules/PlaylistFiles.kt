@@ -12,6 +12,14 @@ data class ListEntry(
 /** [name] only if the file itself tells it. */
 data class ListedPlaylist(val name: String?, val entries: List<ListEntry>)
 
+/** Beyond that it is no playlist, but a file that would only cost memory. */
+private const val MAX_ENTRIES = 20_000
+private const val MAX_LISTS = 500
+private const val MAX_LINE = 4_000
+private const val MAX_COLUMNS = 200
+private const val MAX_CELL = 1_000
+private const val MAX_NAME = 200
+
 private const val HEADER = "#EXTM3U"
 private val address = Regex("^[a-z][a-z0-9+.-]+://", RegexOption.IGNORE_CASE)
 private val info = Regex("""^#EXTINF:\s*(-?\d+)?[^,]*,(.*)$""", RegexOption.IGNORE_CASE)
@@ -23,13 +31,14 @@ private val albumColumns = listOf("album", "album name")
 private val lengthColumns = listOf("track duration (ms)", "duration (ms)")
 private val listColumns = listOf("playlist name")
 
-/** Tells the format by the content. Empty if there is no playlist in it. */
+/** Tells the format by the content. Empty if there is no playlist in it, or far too much. */
 fun readPlaylists(bytes: ByteArray): List<ListedPlaylist> {
     val text = decode(bytes).removePrefix("\uFEFF")
     if ('\u0000' in text) return emptyList()
     val isM3u = text.startsWith(HEADER, ignoreCase = true)
     if (!isM3u) readCsv(text)?.let { return it }
     val entries = readLines(text, isM3u)
+    if (entries.size > MAX_ENTRIES) return emptyList()
     return if (entries.isEmpty()) emptyList() else listOf(ListedPlaylist(null, entries))
 }
 
@@ -44,7 +53,8 @@ private fun decode(bytes: ByteArray): String = try {
 private fun readLines(text: String, isM3u: Boolean): List<ListEntry> = buildList {
     var about: ListEntry? = null
     for (line in text.lineSequence().map { it.trim() }) {
-        if (line.isEmpty()) continue
+        if (line.isEmpty() || line.length > MAX_LINE) continue
+        if (size > MAX_ENTRIES) break
         if (line.startsWith('#')) {
             info.find(line)?.let { about = named(it.groupValues[2]).copy(durationMs = seconds(it.groupValues[1])) }
             continue
@@ -78,10 +88,12 @@ private fun readCsv(text: String): List<ListedPlaylist>? {
         val album = column(albumColumns)
         val length = column(lengthColumns)
         val list = column(listColumns)
-        return csvRecords(text, separator).drop(1).mapNotNull { record ->
-            fun cell(column: Int?) = column?.let(record::getOrNull)?.trim()?.ifEmpty { null }
-            cell(title)?.let { cell(list) to ListEntry(null, cell(artist), it, cell(album), cell(length)?.toLongOrNull()?.takeIf { ms -> ms > 0 }) }
-        }.groupBy({ it.first }, { it.second }).map { (name, entries) -> ListedPlaylist(name, entries) }
+        val rows = csvRecords(text, separator).drop(1).mapNotNull { record ->
+            fun cell(column: Int?) = column?.let(record::getOrNull)?.trim()?.take(MAX_CELL)?.ifEmpty { null }
+            cell(title)?.let { cell(list)?.take(MAX_NAME) to ListEntry(null, cell(artist), it, cell(album), cell(length)?.toLongOrNull()?.takeIf { ms -> ms > 0 }) }
+        }.take(MAX_ENTRIES + 1).toList()
+        val lists = rows.groupBy({ it.first }, { it.second }).map { (name, entries) -> ListedPlaylist(name, entries) }
+        return if (rows.size > MAX_ENTRIES || lists.size > MAX_LISTS) emptyList() else lists
     }
     return null
 }
@@ -103,7 +115,7 @@ private fun csvRecords(text: String, separator: Char): Sequence<List<String>> = 
                 quoted = true
             }
             c == separator || c == '\n' -> {
-                record += field.toString()
+                if (record.size < MAX_COLUMNS) record += field.toString()
                 field.clear()
                 if (c == '\n') {
                     yield(record)

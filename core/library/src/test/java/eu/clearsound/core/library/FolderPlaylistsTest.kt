@@ -235,6 +235,60 @@ class FolderPlaylistsTest {
         assertEquals(listOf("1"), places())
     }
 
+    private fun document(path: String): Uri = DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY, path)
+    @Suppress("DEPRECATION") // Nothing has taken the place of this fake.
+    private suspend fun import(): ImportedPlaylist {
+        shadowOf(resolver).registerInputStreamSupplier(document(MIX)) { source.contents.getValue(MIX).inputStream() }
+        return (edits.importPlaylist(document(MIX)) as ImportResult.Imported).playlists.single()
+    }
+
+    @Test fun aPlaylistImportedByHandDoesNotComeBackEither() = runTest {
+        scan()
+        list(MIX, "1.mp3")
+        edits.deletePlaylist(import().id)
+        scan()
+        assertEquals(emptyList<String>(), names())
+        edits.renamePlaylist(import().id, "Other")
+        scan()
+        assertEquals(listOf("Other"), names())
+    }
+
+    @Test fun importingAnAutomaticPlaylistOpensIt() = runTest {
+        list(MIX, "1.mp3\n9.mp3")
+        scan()
+        val made = import()
+        assertEquals(id() to 1, made.id to made.missing.size)
+        assertEquals(1, names().size)
+        rescan("2.mp3")
+        assertEquals(listOf("2"), places())
+    }
+
+    @Test fun aFailedExportDoesNotChangeThePlaylist() = runTest {
+        list(MIX, "1.mp3\n2.mp3")
+        scan()
+        shadowOf(resolver).registerOutputStream(document(MIX), object : java.io.OutputStream() {
+            override fun write(b: Int) = throw java.io.IOException("full")
+        })
+        assertEquals(false, edits.exportM3u(listOf(db.dao().trackByDocument("p:M/K/1.mp3")!!.id), document(MIX)))
+        rescan("1.mp3")
+        assertEquals(listOf("1", "2"), places())
+    }
+
+    @Test fun missingTracksAreFilledInAlsoAfterMusicHasMoved() = runTest {
+        list(MIX, "1.mp3\n9.mp3\n2.mp3")
+        scan()
+        val size = source.files.remove("p:M/K/1.mp3")!!.size
+        music("p:M/K/new.mp3")
+        source.put("p:M/K/new.mp3", size = size)
+        reader.tags["uri:p:M/K/new.mp3"] = reader.tags.getValue("uri:p:M/K/1.mp3")
+        scan()
+        music("p:M/K/9.mp3")
+        repeat(2) { scan() }
+        assertEquals(setOf("new", "9", "2"), places().toSet())
+        assertEquals(3, places().size)
+        assertEquals("new", places().first())
+    }
+
     @Test fun movedMusicIsNoEdit() = runTest {
         list(MIX, "1.mp3\n9.mp3\n2.mp3")
         scan()

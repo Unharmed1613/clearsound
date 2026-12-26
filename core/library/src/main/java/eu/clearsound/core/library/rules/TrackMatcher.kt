@@ -7,6 +7,9 @@ data class KnownTrack(
 
 private const val SEPARATOR = """(?:[,;&/]|\bfeat\.?|\bft\.?|\bfeaturing\b)"""
 
+private val separator = Regex(SEPARATOR)
+private val trackNumber = Regex("""^\d{1,3} """)
+
 /** How far the length of the same recording may differ. */
 private const val SAME_LENGTH_MS = 3_000
 
@@ -22,19 +25,22 @@ class TrackMatcher(known: List<KnownTrack>) {
         val found = entry.path?.let { paths.find(it, listFolder) }
         val files = found?.documentIds.orEmpty().map(byId::getValue)
         // A file that is there beats others that are gone.
-        val certain = (files.singleOrNull() ?: files.singleOrNull { it.title != null })?.takeIf { !found!!.byNameOnly || mayBe(it, entry) }
-        (certain ?: files.takeIf { it.size > 1 }?.let { among(it, entry) } ?: byName(entry))?.documentId
+        val single = (files.singleOrNull() ?: files.singleOrNull { it.title != null })?.takeIf { found!!.isCertain || mayBe(it, entry) }
+        (single ?: files.takeIf { it.size > 1 }?.let { among(it, entry) } ?: byName(entry))?.documentId
     }
 
-    /** False if the title of [track] is known and has nothing in common with what [entry] says. */
+    /** Whether [track], of which hardly more than the name of the file fits, is what [entry] says. */
     private fun mayBe(track: KnownTrack, entry: ListEntry): Boolean {
-        val title = track.title ?: return true
-        val wanted = titleKey(entry.title ?: return true)
-        val key = titleKey(title)
-        // Without tags the title is only the name of the file.
-        if (title == track.documentId.substringAfterLast('/').substringBeforeLast('.')) return true
-        return key in titleKey(listOfNotNull(entry.artist, entry.title).joinToString(" ")) || wanted in key
+        val wanted = entry.title ?: return true
+        val title = track.title ?: return false
+        val key = numberless(title)
+        // A title with a dash may have been taken for artist and title.
+        if (entry.artist != null && key == numberless("${entry.artist} - $wanted")) return true
+        return key == numberless(wanted) && (entry.artist == null || track.artists.isEmpty() || isBy(track, entry.artist))
     }
+
+    /** Some lists and untagged files have the number of the track in the title. */
+    private fun numberless(title: String): String = titleKey(title).let { key -> key.replace(trackNumber, "").ifEmpty { key } }
 
     /** Several files have the same end of the path: the name decides, here also a title alone. */
     private fun among(files: List<KnownTrack>, entry: ListEntry): KnownTrack? {
@@ -63,14 +69,21 @@ class TrackMatcher(known: List<KnownTrack>) {
         )
     }
 
-    /** Whether one of the artists is [listed], alone or among others. A comma may also be part of the name. */
+    /**
+     * Whether one of the artists is [listed], alone or among others. A comma may also be part of the name,
+     * and "Jay-Z & Alicia Keys" may be listed as "Jay-Z, Alicia Keys".
+     */
     private fun isBy(track: KnownTrack, listed: String): Boolean {
         val text = searchKey(listed)
+        val names by lazy(LazyThreadSafetyMode.NONE) { names(text) }
         return track.artists.any { artist ->
             val name = searchKey(artist).removePrefix("the ")
             name.isNotEmpty() && artistPatterns.getOrPut(name) {
                 Regex("""(?:^|$SEPARATOR)\s*(?:the )?${Regex.escape(name)}\s*(?:$|$SEPARATOR)""")
-            }.containsMatchIn(text)
+            }.containsMatchIn(text) || names(searchKey(artist)).let { it.size > 1 && names.containsAll(it) }
         }
     }
+
+    private fun names(text: String): Set<String> =
+        text.split(separator).map { it.trim().removePrefix("the ") }.filterTo(HashSet()) { it.isNotEmpty() }
 }

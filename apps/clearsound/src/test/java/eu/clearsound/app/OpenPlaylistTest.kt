@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.BadParcelableException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -76,6 +77,13 @@ class OpenPlaylistTest {
         assertNull(fileOf(send(null)))
         assertNull(fileOf(Intent(Intent.ACTION_VIEW)))
         assertNull(fileOf(Intent(Intent.ACTION_MAIN, file)))
+    }
+
+    @Test fun brokenExtrasAreRefused() {
+        val broken = object : Intent(ACTION_SEND) {
+            override fun <T : Any?> getParcelableExtra(name: String?, clazz: Class<T>): T? = throw BadParcelableException("unknown class")
+        }
+        assertNull(fileOf(broken))
     }
 
     /** What the invisible activity starts for [intent]. */

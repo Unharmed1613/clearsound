@@ -123,6 +123,13 @@ class M3uFilesTest {
         assertEquals(listOf(MissingTrack("Dido", "Hunter"), MissingTrack("", "Intro"), MissingTrack("", "Lied 1")), import().single().missing)
     }
 
+    /** Another app may send anything. */
+    @Test fun aBrokenDatabaseOrFileDoesNotCrash() = runTest {
+        file("1.mp3\n")
+        db.close()
+        assertEquals(ImportResult.Unreadable, edits.importPlaylist(list))
+    }
+
     @Test fun severalPlaylistsAtOnce() = runTest {
         file("Title,Artist,Playlist name\np:M/2,Björk,Two\nx,y,None\np:M/1,Björk,One\n")
         val result = edits.importPlaylist(list) as ImportResult.Imported

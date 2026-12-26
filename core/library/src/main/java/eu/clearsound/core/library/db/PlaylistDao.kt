@@ -174,12 +174,36 @@ abstract class PlaylistDao {
         if (known.isEdited || documentIds.isEmpty()) return
         val old = places(id).map { it.documentId }
         // Music that has moved is no longer where an unchanged file says; its place must not go.
-        if (known.stamp == file.stamp && !documentIds.containsAll(old)) return
-        if (documentIds != old) {
+        val new = if (known.stamp == file.stamp && !documentIds.containsAll(old)) fillIn(old, documentIds) else documentIds
+        if (new != old) {
             deletePlaces(id)
-            insertTracks(documentIds.mapIndexed { i, documentId -> PlaylistTrack(0, id, i, documentId) })
+            insertTracks(new.mapIndexed { i, documentId -> PlaylistTrack(0, id, i, documentId) })
         }
         putFile(file)
+    }
+
+    /** [old] and whatever else [found] names, each before the next one there that is in [old], or last. */
+    private fun fillIn(old: List<String>, found: List<String>): List<String> {
+        val all = old.toMutableList()
+        found.forEachIndexed { i, documentId ->
+            if (documentId in all) return@forEachIndexed
+            val next = found.drop(i + 1).firstOrNull { it in all }
+            all.add(if (next == null) all.size else all.indexOf(next), documentId)
+        }
+        return all
+    }
+
+    /**
+     * The playlist for a file the user has chosen. It does not come back from a music folder after its
+     * deletion, and later changes of the file have no effect. If the file has the very same one already, that is it.
+     */
+    @Transaction
+    open suspend fun importFile(documentId: String, name: String, files: List<String>, at: Long): Playlist {
+        val known = file(documentId)?.playlistId
+        if (known != null && places(known).map { it.documentId } == files) return checkNotNull(playlist(known))
+        val made = createWith(name, files, at)
+        if (known == null) putFile(PlaylistFile(documentId, 0, made.id, isComplete = true, isEdited = true))
+        return made
     }
 
     /** The app has written this file itself, so it makes no new playlist. */

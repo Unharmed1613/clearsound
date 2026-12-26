@@ -8,6 +8,7 @@ import eu.clearsound.core.library.rules.ListEntry
 import eu.clearsound.core.library.rules.TrackMatcher
 import eu.clearsound.core.library.rules.readPlaylists
 import eu.clearsound.core.library.rules.writeM3u
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,16 +40,30 @@ internal class RoomPlaylistEdits(
         dao.restore(with(removed) { PlaylistTrack(entry, playlistId, position, documentId) })
 
     override suspend fun importPlaylist(file: Uri): ImportResult = withContext(Dispatchers.Default) {
-        val lists = readPlaylists(files.read(file) ?: return@withContext ImportResult.Unreadable)
+        try {
+            read(file)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Other apps may send anything.
+            ImportResult.Unreadable
+        }
+    }
+
+    private suspend fun read(file: Uri): ImportResult {
+        val lists = readPlaylists(files.read(file) ?: return ImportResult.Unreadable)
+        // Only a file with a single playlist may also be known from a music folder.
+        val documentId = files.documentId(file)?.takeIf { lists.singleOrNull()?.name == null }
         val matcher = TrackMatcher(dao.knownTracks())
         val fileName = files.name(file) ?: NAMELESS
         val made = lists.mapNotNull { list ->
             val matches = matcher.match(list.entries, files.folder(file))
             val found = matches.filterNotNull().ifEmpty { return@mapNotNull null }
-            val playlist = dao.createWith(list.name ?: fileName, found, now())
+            val playlist = if (documentId == null) dao.createWith(list.name ?: fileName, found, now())
+            else dao.importFile(documentId, fileName, found, now())
             ImportedPlaylist(playlist.id, playlist.name, found.size, list.entries.filterIndexed { i, _ -> matches[i] == null }.map { it.toMissing() })
         }
-        if (made.isEmpty()) ImportResult.NothingFound(lists.sumOf { it.entries.size }) else ImportResult.Imported(made, lists.size - made.size)
+        return if (made.isEmpty()) ImportResult.NothingFound(lists.sumOf { it.entries.size }) else ImportResult.Imported(made, lists.size - made.size)
     }
 
     private fun ListEntry.toMissing() =
@@ -63,7 +78,8 @@ internal class RoomPlaylistEdits(
                 track.documentId, folders[track.folderId].orEmpty(), track.title, names[track.id].orEmpty(), track.durationMs,
             )
         }
+        // First: a file that is only half written must not change its playlist either.
+        files.documentId(target)?.let { dao.exported(it) }
         files.write(target, writeM3u(trackIds.mapNotNull { tracks[it] }, files.folder(target)))
-            .also { written -> if (written) files.documentId(target)?.let { dao.exported(it) } }
     }
 }

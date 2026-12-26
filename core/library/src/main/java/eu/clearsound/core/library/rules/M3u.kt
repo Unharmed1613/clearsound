@@ -15,8 +15,8 @@ internal class PathFinder(known: List<String>) {
     private val byPlace = files.associateBy { it.volume to it.path }
     private val byName = files.groupBy { it.path.lastOrNull() }
 
-    /** [byNameOnly]: of a longer path only the name of the file fits. */
-    class Found(val documentIds: List<String>, val byNameOnly: Boolean)
+    /** [isCertain]: false if so little of the path fits that it may well mean another file, like "Greatest Hits/01.mp3". */
+    class Found(val documentIds: List<String>, val isCertain: Boolean)
 
     /** [listFolder]: where the list lies. Null if no file has that name. */
     fun find(raw: String, listFolder: String?): Found? {
@@ -28,7 +28,7 @@ internal class PathFinder(known: List<String>) {
     }
 
     private fun findPath(path: String, listFolder: String?): Found? =
-        nextToTheList(path, listFolder)?.let { Found(listOf(it.documentId), false) } ?: byEnd(path)
+        nextToTheList(path, listFolder)?.let { Found(listOf(it.documentId), true) } ?: byEnd(path)
 
     private fun nextToTheList(path: String, listFolder: String?): KnownFile? {
         if (listFolder == null || path.startsWith('/') || drive.containsMatchIn(path)) return null
@@ -40,7 +40,7 @@ internal class PathFinder(known: List<String>) {
         val wanted = path.replace(drive, "").split('/').fold(emptyList<String>(), ::step).map(::nameKey)
         val matches = byName[wanted.lastOrNull() ?: return null].orEmpty().groupBy { it.commonEnd(wanted) }
         val (length, best) = matches.maxByOrNull { it.key } ?: return null
-        return Found(best.map { it.documentId }, length == 1 && wanted.size > 1)
+        return Found(best.map { it.documentId }, length >= 3 || length == 2 && wanted.size == 2)
     }
 }
 
