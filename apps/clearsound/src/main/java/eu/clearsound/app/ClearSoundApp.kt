@@ -7,6 +7,8 @@ import android.os.SystemClock
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import eu.clearsound.app.player.ClearSoundPlaybackService
+import eu.clearsound.app.ui.ArtistPictureFetcher
+import eu.clearsound.app.ui.ArtistPictureKeyer
 import eu.clearsound.app.ui.CoverFetcher
 import eu.clearsound.app.ui.CoverKeyer
 import eu.clearsound.app.ui.CoverLoader
@@ -23,19 +25,21 @@ class ClearSoundApp : Application(), SingletonImageLoader.Factory {
 
     /** For the screens and for the notification. */
     val covers by lazy {
-        CoverLoader(Library.repository(this), Library.tagReader(this)) { uri ->
-            try {
-                contentResolver.openInputStream(Uri.parse(uri))?.use { it.readBytes() }
-            } catch (_: Exception) {
-                null
-            }
-        }
+        CoverLoader(Library.repository(this), Library.tagReader(this), ::readImage)
+    }
+
+    private fun readImage(uri: String): ByteArray? = try {
+        contentResolver.openInputStream(Uri.parse(uri))?.use { it.readBytes() }
+    } catch (_: Exception) {
+        null
     }
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
         .components {
             add(CoverKeyer())
             add(CoverFetcher.Factory(covers))
+            add(ArtistPictureKeyer())
+            add(ArtistPictureFetcher.Factory(covers, ::readImage))
             add(PlaylistCoverKeyer())
             add(PlaylistCoverFetcher.Factory(covers))
         }

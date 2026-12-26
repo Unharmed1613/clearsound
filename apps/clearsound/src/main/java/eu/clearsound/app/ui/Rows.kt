@@ -153,7 +153,7 @@ fun ArtistRow.albumSummary(): String {
 
 @Composable
 fun ArtistListRow(artist: ArtistRow, onClick: () -> Unit) =
-    ListRow(artist.displayName(), subtitle = artist.albumSummary(), onClick = onClick)
+    ListRow(artist.displayName(), subtitle = artist.albumSummary(), onClick = onClick, leading = { ArtistImage(artist.picture, Modifier.size(56.dp)) })
 
 @Composable
 fun AlbumListRow(album: AlbumRow, showArtist: Boolean, large: Boolean = false, onClick: () -> Unit) {
