@@ -1,33 +1,33 @@
 # Zuletzt und oft gehört: Bauplan
 
-Stand 25.12.2026, noch nicht freigegeben.
+Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 1 von [Version 1.2](2026-12-26-version-1-2.md); am 26.12.2026 an den Code von Version 1.1 angepasst (Datenbank 6, 17 Sprachen, Schalter für den Verlauf).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Die App merkt sich, was wann und woraus gehört wurde, und zeigt daraus „Zuletzt gehört“ und „Oft gehört“. Dazu die zwei kleinen Ergänzungen für 1.1: Herkunft antippen und Einschlaf-Timer „Ende der Liste“.
+**Goal:** Die App merkt sich, was wann und woraus gehört wurde, und zeigt daraus „Zuletzt gehört“ und „Oft gehört“. Dazu zwei kleine Ergänzungen: Herkunft antippen und Einschlaf-Timer „Ende der Liste“.
 
 **Architecture:** `core/player` misst die wirklich gelaufene Zeit und meldet „gehört“ über `TrackSource` an die App; es kennt weiter keine Bibliothek. `core/library` speichert jede Wiedergabe einzeln, verbunden über die `documentId` wie Herzen und Playlists. Die beiden Listen sind Abfragen darauf.
 
 **Tech Stack:** Kotlin, Room 2.8.5, Media3 1.11.1, Jetpack Compose (Material 3), Coroutines, JUnit4, Robolectric. Keine neue Abhängigkeit.
 
-**Spec:** [2026-12-23-version-1-1-design.md](../specs/2026-12-23-version-1-1-design.md), Abschnitt „Baustein 3“. Eine Abweichung, siehe „Festlegungen“, Punkt 1.
+**Spec:** [2026-12-23-version-1-1-design.md](../specs/2026-12-23-version-1-1-design.md), Abschnitt „Baustein 3“. Abweichungen siehe „Festlegungen“, Punkte 1 und 7.
 
-**Voraussetzung:** Der Zweig `fix/tab-names-and-full-queue` ist in `main`.
+**Voraussetzung:** Version 1.1 ist in `main` (seit 26.12.2026).
 
 ## Global Constraints
 
 - Zweig `feature/play-history` in einem eigenen Worktree. Commits enden mit `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Push und Merge erst auf Timos Wort.
 - Gradle aus PowerShell. Während einer Aufgabe nur die betroffene Testklasse, am Ende der Aufgabe alle Tests der geänderten Module in einem Aufruf mit `--parallel`.
 - Keine neue Berechtigung, kein Netz. Musikdateien nur lesen.
-- Datenbank von Version 3 auf 4 mit Migration, `schemas/…/4.json` gehört in den Commit. Herzen und Playlists auf vorhandenen Installationen bleiben.
+- Datenbank von Version 6 auf 7 mit Migration, `schemas/…/7.json` gehört in den Commit. Herzen und Playlists auf vorhandenen Installationen bleiben.
 - Ein mit der heutigen Version gespeicherter Stand der laufenden Liste wird weiter gelesen, samt Herkunft.
-- Nicht gebaut werden: Startseite, „Öffnen mit“, Scrobbeln, Interpretenseite.
-- Jeder sichtbare Text in `values` und `values-de`. Code und Kommentare englisch. Farben nur über `LocalClearColors`.
+- Nicht gebaut werden: Startseite (Teil 2), „Öffnen mit“ (Teil 4), Scrobbeln.
+- Jeder sichtbare Text in allen 17 Sprachen (`values*`); die Tabellen nennen Englisch und Deutsch. Code und Kommentare englisch. Farben nur über `LocalClearColors`.
 - Nur `emulator-5582`, immer `adb -s emulator-5582`, nur erzeugte Testmusik. Vor jeder Eingabe prüfen, welche App vorn ist.
 
 ## Festlegungen in diesem Plan
 
-Vorschläge von Claude, mit dem Plan freizugeben:
+Vorschläge von Claude, am 26.12.2026 mit dem Plan freigegeben:
 
 1. **Jede Wiedergabe wird einzeln gespeichert**, mit Zeitpunkt und Herkunft. Der Entwurf sah nur Anzahl und letzten Zeitpunkt vor. Grund: Die Startseite braucht beides (Timo, 25.12.2026), und nachträglich lässt es sich nicht herstellen.
 2. **Neuer Durchlauf:** Ein Titel zählt je Durchlauf einmal. Ein neuer beginnt mit jedem Titelwechsel, mit jeder Wiederholung und wenn man im laufenden Titel an den Anfang zurückgeht.
@@ -35,7 +35,7 @@ Vorschläge von Claude, mit dem Plan freizugeben:
 4. **Eingereihte Titel** zählen, aber ohne Herkunft: Sie stammen nicht aus der laufenden Liste.
 5. **Ohne bekannte Länge** zählt ein Titel nach 4 Minuten.
 6. **Beide Zeilen stehen immer im Reiter „Listen“**, auch leer. Die leere Liste erklärt, wann ein Titel zählt.
-7. **Kein Schalter „Hörverlauf merken“.** Er steht nur im Entwurf der Startseite. Hier gibt es „Hörverlauf löschen“ mit Nachfrage.
+7. **Schalter „Hörverlauf merken“**, standardmäßig an, dazu „Hörverlauf löschen“ mit Nachfrage. Er steht im Entwurf der Startseite, und die kommt in derselben Version. Ausschalten löscht nichts, es kommt nur nichts dazu.
 8. **Herkunft antippen** schließt den Player und öffnet Album, Ordner, Playlist oder Liste. Gibt es das Ziel nicht mehr, steht der Name ohne Verweis da.
 9. **„Ende der Liste“** hält nach dem letzten Titel an, auch wenn Wiederholen an ist. Bei „nur dieser Titel“ ist das der laufende Titel.
 
@@ -46,7 +46,8 @@ Vorschläge von Claude, mit dem Plan freizugeben:
 3. Update einer Installation mit Herzen, Playlists und laufender Liste: alles noch da, alte Herkunft ohne Verweis (Tasks 3 und 5).
 4. Zwei Titel mit gleicher Zahl oder gleichem Zeitpunkt: feste Reihenfolge, kein Flackern (Task 3).
 5. Ordnername mit `/`, `#`, `%` oder Umlauten in der Herkunft: hin und zurück derselbe (Task 5).
-6. „Ende der Liste“ bei Zufall, bei eingereihten Titeln und wenn die Liste danach noch verändert wird (Task 7).
+6. Lange benutzte App: 100.000 Wiedergaben bremsen weder den Scan noch die Listen (Task 3).
+7. „Ende der Liste“ bei Zufall, bei eingereihten Titeln und wenn die Liste danach noch verändert wird (Task 7).
 
 ## Dateien
 
@@ -54,11 +55,11 @@ Vorschläge von Claude, mit dem Plan freizugeben:
 |---|---|
 | `core/player/.../PlayCount.kt` (neu) | reine Regel: wann ein Durchlauf zählt |
 | `core/player/.../PlayCounter.kt` (neu), `PlaybackService.kt`, `TrackSource.kt` | messen und melden |
-| `core/library/.../db/Entities.kt`, `LibraryDatabase.kt`, `LibraryDao.kt`, `QueryDao.kt` | Tabelle `play`, Version 4, verschobene Dateien, Abfragen |
+| `core/library/.../db/Entities.kt`, `LibraryDatabase.kt`, `LibraryDao.kt`, `QueryDao.kt` | Tabelle `play`, Version 7, verschobene Dateien, Abfragen |
 | `core/library/.../LibraryViews.kt`, `RoomLibraryViews.kt`, `LibraryRepository.kt`, `RoomLibraryRepository.kt` | Zugang für die Apps |
 | `apps/clearsound/.../player/LibraryTrackSource.kt`, `LibraryTree.kt`, `ListOrigin.kt` | Meldung weitergeben, Baum, Herkunft |
 | `apps/clearsound/.../lists/HistoryScreen.kt` (neu), `ListsTab.kt`, `AppNavigation.kt` | die zwei Listen |
-| `apps/clearsound/.../settings/SettingsScreen.kt` | Hörverlauf löschen |
+| `apps/clearsound/.../settings/SettingsScreen.kt`, `settings/History.kt` (neu) | Hörverlauf merken und löschen |
 | `apps/clearsound/.../player/QueueSheet.kt`, `PlayerSheet.kt`, `PlayerScreen.kt` | Herkunft antippen |
 | `core/player/.../SleepTimer.kt`, `ListPlayer.kt`, `apps/clearsound/.../player/SleepSheet.kt` | „Ende der Liste“ |
 
@@ -183,8 +184,9 @@ suspend fun addPlay(trackId: Long, origin: String?)
 suspend fun clearPlayHistory()
 ```
 
-- Version 4 mit `AutoMigration(from = 3, to = 4)`, es kommt nur eine Tabelle dazu.
-- `KEPT` nimmt `play` auf, `takeOverLostFile` zieht die Einträge mit (`UPDATE play SET documentId = :to WHERE documentId = :from`).
+- Version 7 mit `AutoMigration(from = 6, to = 7)`, es kommt nur eine Tabelle dazu.
+- Dateien mit Wiedergaben gehören zu denen, die `describeLostFiles` und `lostFile` sich merken. `KEPT` wird dafür nicht um ein weiteres `UNION` länger: `lostFile` läuft für jede neue Datei eines Scans und würde jedes Mal den ganzen Verlauf durchgehen. Stattdessen je Tabelle ein `EXISTS (SELECT 1 FROM … WHERE documentId = …)`, das den Index benutzt.
+- `takeOverLostFile` zieht die Einträge mit (`UPDATE play SET documentId = :to WHERE documentId = :from`).
 - Beide Abfragen verbinden mit `track`, bevor sie auf 100 begrenzen, sonst fehlen Titel, wenn Dateien weg sind. Letztes Merkmal der Sortierung ist `MAX(play.id)`.
 - Beide Flüsse hören auf `play` und die Tabellen der Bibliothek (`live(...)`).
 
@@ -197,12 +199,13 @@ suspend fun clearPlayHistory()
     - `missingFilesDoNotTakeUpPlaces`: 101 Titel gehört, der neueste ohne Datei → 100 Einträge.
     - `clearingEmptiesBothLists`, und Herzen und Playlists bleiben.
     - `playOfAGoneTrackIsIgnored`: unbekannte ID → keine Zeile, kein Fehler.
-  - `LibraryMigrationTest.heartsAndPlaylistsSurviveVersion4`: aus `schemas/…/3.json` mit einem Herz und einer Playlist mit zwei Titeln → alles noch da, `play` leer.
+  - `LibraryMigrationTest.heartsAndPlaylistsSurviveVersion7`: aus `schemas/…/6.json` mit einem Herz, einem Lieblingsinterpreten und einer Playlist mit zwei Titeln samt `playlist_file` → alles noch da, `play` leer.
   - `ScannerTest.movedFileKeepsItsPlays`: zweimal gehört, Datei umbenannt, eingelesen → steht einmal in `oftenPlayed`, unter der neuen Datei.
   - `ScannerTest.folderComesBackWithItsPlays`: Ordner entfernt → beide Listen leer; wieder hinzugefügt und eingelesen → wie vorher.
+  - `PlayHistoryTest.aLongHistoryStaysFast`: 2.000 Titel, 100.000 Wiedergaben; `oftenPlayed` und ein `writeTracks` mit 500 neuen Titeln bleiben je unter 5 Sekunden (großzügig, soll nur quadratisches Verhalten fangen).
 - [ ] **Step 2: Fehlschlag prüfen:** `.\gradlew.bat :core:library:testDebugUnitTest --tests "*PlayHistoryTest*"` → Kompilierfehler.
 - [ ] **Step 3: Umsetzen**, `FakeLibrary` in `apps/clearsound` um `recentlyPlayed`, `oftenPlayed`, `plays` und `clearPlayHistory` ergänzen.
-- [ ] **Step 4: Alle Tests von `core/library`** → bestanden, `schemas/…/4.json` ist entstanden.
+- [ ] **Step 4: Alle Tests von `core/library`** → bestanden, `schemas/…/7.json` ist entstanden.
 - [ ] **Step 5: Commit** `Keep what was heard, when and from where`
 
 ### Task 4: Die Listen in der App
@@ -219,7 +222,8 @@ data object OftenPlayed : ListOrigin      // encoded "often"
 ```
 
 - `LibraryTrackSource.played` ruft `library.addPlay(id, origin)`.
-- Bildschirm wie `FavoritesScreen`: `PlayButtons`, Zeilen mit Herz und Menü, oben `TrackMenu` mit „Als Nächstes“ und „Zu Playlist …“, ohne Exportieren. Antippen übergibt die IDs von diesem Moment.
+- Beide Seiten stehen in `pages(...)` von `AppNavigation` (Routen `recent` und `often`), damit sie sich aus jedem Reiter öffnen lassen.
+- Bildschirm wie `FavoritesScreen`: `PlayButtons`, Zeilen mit `TrackListRow` und `artistsAndAlbum()`, oben `TrackMenu` mit „Als Nächstes“ und „Zu Playlist …“, ohne Exportieren. Antippen übergibt die IDs von diesem Moment.
 - Im Baum für andere Steuerungen stehen beide unter „Listen“, nach den Favoriten, mit den IDs `recent` und `often`.
 
 | Schlüssel | Englisch | Deutsch |
@@ -231,7 +235,7 @@ data object OftenPlayed : ListOrigin      // encoded "often"
 | `no_often_text` | Tracks you have heard at least twice appear here. | Hier erscheinen Titel, die du mindestens zweimal gehört hast. |
 
 - [ ] **Step 1: Tests schreiben**
-  - `ListsUiTest.historyListsStandBelowFavorites`: Reihenfolge Favoriten, Zuletzt gehört, Oft gehört, Playlists.
+  - `ListsUiTest.historyListsStandBelowFavorites`: Reihenfolge Favoriten, Lieblingsinterpreten, Zuletzt gehört, Oft gehört, Playlists.
   - `ListsUiTest.tapPlaysTheListOfThatMoment`: `recentlyPlayed` = 3, 2, 1; Titel 2 antippen → `PlayRequest([3, 2, 1], 1, origin = "recent")`; danach ändert sich die Liste → keine weitere Anfrage.
   - `ListsUiTest.emptyHistoryExplainsItself` für beide Listen.
   - `LibraryTrackSourceTest.playedReachesTheLibrary`: `played(2, "often")` → `FakeLibrary.plays == [(2, "often")]`.
@@ -259,10 +263,10 @@ suspend fun ListOrigin.route(library: LibraryViews): String?
 
 - Kodierung: `album#7/Debut`, `playlist#3/Sommer`, `folder#<Uri.encode(path)>/<name>`. Die alte Form `album/Debut` bleibt lesbar und ergibt `id = null`. Alles nach dem ersten `/` ist der Name.
 - `QueueSheet` bekommt `onOpen: (route: String) -> Unit`. Die Zeile „Wiedergabe von: …“ ist nur antippbar, wenn `route` nicht null ist, dann mindestens 48 dp hoch und mit der Rolle `Button`.
-- Öffnen schließt Liste und Player wie `openArtist` in `AppNavigation`; liegt die Seite schon oben, wird sie nicht noch einmal geöffnet.
+- Öffnen schließt Liste und Player wie `openArtist` in `AppNavigation`; liegt die Seite schon oben, wird sie nicht noch einmal geöffnet. Album, Playlist, Favoriten und die beiden Verlaufslisten öffnen sich im aktuellen Reiter. Ein Ordner wechselt vorher mit `openTab(Tab.FOLDERS)` dorthin, weil es seine Seite nur in diesem Reiter gibt; die Startseite (Teil 2) hebt das auf.
 
 - [ ] **Step 1: Tests schreiben**
-  - `ListOriginTest.everyOriginComesBack`: Hin und zurück für alle sechs Arten, dazu Album `AC/DC #1`, Ordner `primary:Musik/100% Rock#1` und leerer Albumtitel.
+  - `ListOriginTest.everyOriginComesBack`: Hin und zurück für alle sechs Arten (Favoriten, Album, Ordner, Playlist, zuletzt, oft), dazu Album `AC/DC #1`, Ordner `primary:Musik/100% Rock#1` und leerer Albumtitel.
   - `ListOriginTest.oldFormIsStillRead`: `album/Debut`, `folder/Rock`, `playlist/Sommer` → Name richtig, ID oder Pfad null.
   - `PlayerUiTest.originOpensItsAlbum`: Herkunft `album#7/Debut`, Zeile antippen → Albumseite offen, Player zu.
   - `PlayerUiTest.goneOriginIsPlainText`: Playlist 3 gibt es nicht → Name steht da, keine Klick-Aktion.
@@ -271,20 +275,34 @@ suspend fun ListOrigin.route(library: LibraryViews): String?
 - [ ] **Step 4: Alle Tests von `apps/clearsound`** → bestanden.
 - [ ] **Step 5: Commit** `Open the page the current list comes from`
 
-### Task 6: Hörverlauf löschen
+### Task 6: Hörverlauf merken und löschen
 
-**Files:** Modify `settings/SettingsScreen.kt`, `res/values*/strings.xml`; Test Modify `ListsUiTest.kt`
+**Files:** Create `settings/History.kt`; Modify `settings/SettingsScreen.kt`, `player/LibraryTrackSource.kt`, `player/ClearSoundPlaybackService.kt`, `res/values*/strings.xml`; Test Modify `ListsUiTest.kt`, `player/LibraryTrackSourceTest.kt`
+
+**Interfaces — Produces:**
+
+```kotlin
+/** On unless turned off; also on if the settings cannot be read. Key "keep_history" in [viewSettings]. */
+fun keepsHistory(settings: DataStore<Preferences>): Flow<Boolean>
+suspend fun setKeepsHistory(settings: DataStore<Preferences>, on: Boolean)
+// LibraryTrackSource: new last constructor parameter
+private val keepsHistory: suspend () -> Boolean = { true }
+```
 
 | Schlüssel | Englisch | Deutsch |
 |---|---|---|
+| `keep_history` | Keep listening history | Hörverlauf merken |
 | `clear_history` | Clear listening history | Hörverlauf löschen |
 | `clear_history_text` | Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay. | Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Favoriten und Playlists bleiben. |
 
-- [ ] **Step 1: Test schreiben:** `clearingTheHistoryAsksFirst`: Zeile antippen, „Abbrechen“ → nicht gelöscht; noch einmal, „Löschen“ → `FakeLibrary.historyCleared == 1`.
+- [ ] **Step 1: Tests schreiben**
+  - `clearingTheHistoryAsksFirst`: Zeile antippen, „Abbrechen“ → nicht gelöscht; noch einmal, „Löschen“ → `FakeLibrary.historyCleared == 1`.
+  - `historySwitchIsOnAtFirst`: Schalter an; antippen → `keepsHistory(settings).first() == false`, der Verlauf ist noch da.
+  - `LibraryTrackSourceTest.nothingIsKeptWhenTurnedOff`: `keepsHistory = { false }`, `played(2, null)` → `FakeLibrary.plays` leer.
 - [ ] **Step 2: Fehlschlag prüfen.**
-- [ ] **Step 3: `ActionRow` über „Info“** mit eigenem Abschnitt, Nachfrage wie beim Entfernen eines Musikordners, vorhandene Texte für „Löschen“ und „Abbrechen“.
+- [ ] **Step 3: Eigener Abschnitt über „Info“:** Zeile mit `Switch` (die ganze Zeile ist `toggleable` mit der Rolle `Switch`), darunter `ActionRow` zum Löschen, Nachfrage wie beim Entfernen eines Musikordners, vorhandene Texte für „Löschen“ und „Abbrechen“.
 - [ ] **Step 4: Tests** → bestanden.
-- [ ] **Step 5: Commit** `Let the listening history be cleared`
+- [ ] **Step 5: Commit** `Let the listening history be turned off and cleared`
 
 ### Task 7: Einschlaf-Timer „Ende der Liste“
 
@@ -310,7 +328,7 @@ suspend fun ListOrigin.route(library: LibraryViews): String?
 
 - [ ] **Step 1: Alles bauen:** `.\gradlew.bat test :apps:clearsound:lintDebug :apps:clearsound:assembleDebug :apps:clearpods:assembleDebug :apps:clearbooks:assembleDebug --parallel` → fehlerfrei.
 - [ ] **Step 2: Als Update installieren** (`adb -s emulator-5582 install -r …`), vorher Herz, Playlist und laufende Liste anlegen → alles noch da.
-- [ ] **Step 3: Durchspielen:** Titel „Kurze Welle“ (25 s) ganz hören → steht oben in „Zuletzt gehört“; zweimal → in „Oft gehört“. Bei ausgeschaltetem Bildschirm wiederholen. Einen Titel überspringen → erscheint nicht. Herkunft aus Album, Ordner, Playlist und beiden Listen antippen. Verlauf löschen.
-- [ ] **Step 4: Ansichten:** hell und dunkel, Deutsch und Englisch, 200 % Schrift, Querformat. Einstellungen danach zurückstellen.
+- [ ] **Step 3: Durchspielen:** Titel „Kurze Welle“ (25 s) ganz hören → steht oben in „Zuletzt gehört“; zweimal → in „Oft gehört“. Bei ausgeschaltetem Bildschirm wiederholen. Einen Titel überspringen → erscheint nicht. Herkunft aus Album, Ordner, Playlist und beiden Listen antippen. Verlauf ausschalten, hören → nichts kommt dazu; wieder einschalten, löschen.
+- [ ] **Step 4: Ansichten:** hell und dunkel, Deutsch, Englisch und Arabisch, 200 % Schrift, Querformat. Einstellungen danach zurückstellen.
 - [ ] **Step 5: Unterlagen:** `GLOSSARY.md` (Hörverlauf, gehört, Herkunft), `CLAUDE.md` (Absätze `core/player` und `core/library`); im Projektordner Changelog, Funktionen und Entscheidungen.
 - [ ] **Step 6: Commit** `Document the listening history`

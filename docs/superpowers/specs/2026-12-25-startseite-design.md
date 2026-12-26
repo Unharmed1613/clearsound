@@ -1,6 +1,6 @@
 # Startseite: Entwurf
 
-Stand 25.12.2026, noch nicht freigegeben. Begriffe nach [GLOSSARY.md](../../../GLOSSARY.md).
+Stand 25.12.2026, am 26.12.2026 von Timo freigegeben. Kommt in Version 1.2; offene Einzelheiten legt der [Bauplan](../plans/2026-12-26-startseite.md) fest. Begriffe nach [GLOSSARY.md](../../../GLOSSARY.md).
 
 **(T)** = von Timo entschieden. **(V)** = Vorschlag von Claude.
 
@@ -43,7 +43,7 @@ Ganz oben auf der Startseite, noch über allem anderen, steht ein breites Suchfe
 
 ## Was dafür nötig ist
 
-1. **Hörverlauf** (Version 1.1, Baustein 3 „zuletzt und oft gehört“). Der Entwurf dort speichert je Titel nur die Anzahl und den letzten Zeitpunkt. Die Startseite braucht jede einzelne Wiedergabe mit Zeitpunkt und Herkunft, und zwar von Anfang an, denn nachträglich lässt sich das nicht herstellen. Das ändert die Festlegung aus Version 1.1. Datenbank Version 4 mit Migration.
+1. **Hörverlauf** (Version 1.1, Baustein 3 „zuletzt und oft gehört“). Der Entwurf dort speichert je Titel nur die Anzahl und den letzten Zeitpunkt. Die Startseite braucht jede einzelne Wiedergabe mit Zeitpunkt und Herkunft, und zwar von Anfang an, denn nachträglich lässt sich das nicht herstellen. Das ändert die Festlegung aus Version 1.1. Datenbank Version 7 mit Migration.
 2. **Herkunft eindeutig merken:** Heute merkt sich die laufende Liste nur den Namen. „Herkunft antippen“ (Version 1.1) braucht dasselbe.
 3. **Die Startseite** aus diesen Daten. Die Regeln der Zeilen sind reine Funktionen und einzeln testbar.
 
