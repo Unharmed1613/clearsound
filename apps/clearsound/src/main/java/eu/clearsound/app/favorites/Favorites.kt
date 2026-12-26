@@ -41,16 +41,21 @@ fun rememberFavorites(): Favorites {
 /** [title] tells the many hearts of a list apart for TalkBack. */
 @Composable
 fun FavoriteButton(trackId: Long, title: String, iconSize: Dp = 22.dp) {
-    val c = LocalClearColors.current
     val favorites = LocalFavorites.current
-    val on = trackId in favorites
+    HeartButton(trackId in favorites, title, iconSize) { favorites.set(trackId, it) }
+}
+
+/** [name]: of the track or artist it belongs to. */
+@Composable
+fun HeartButton(on: Boolean, name: String, iconSize: Dp = 24.dp, onChange: (Boolean) -> Unit) {
+    val c = LocalClearColors.current
     IconToggleButton(
-        on, { favorites.set(trackId, it) },
+        on, onChange,
         colors = IconButtonDefaults.iconToggleButtonColors(contentColor = c.mark, checkedContentColor = c.heading),
     ) {
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-            stringResource(R.string.favorite, title), Modifier.size(iconSize),
+            stringResource(R.string.favorite, name), Modifier.size(iconSize),
         )
     }
 }

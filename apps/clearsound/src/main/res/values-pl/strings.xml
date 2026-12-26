@@ -197,4 +197,7 @@
     <string name="similar_artists">Podobni wykonawcy</string>
     <string name="other_releases">Inne wydawnictwa</string>
     <string name="biography_source">Źródło: %1$s</string>
+    <string name="favorite_artists">Ulubieni wykonawcy</string>
+    <string name="no_favorite_artists">Brak ulubionych wykonawców</string>
+    <string name="no_favorite_artists_text">Dotknij serca na stronie wykonawcy.</string>
 </resources>

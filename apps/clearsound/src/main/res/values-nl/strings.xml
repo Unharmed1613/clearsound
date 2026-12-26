@@ -181,4 +181,7 @@
     <string name="similar_artists">Vergelijkbare artiesten</string>
     <string name="other_releases">Andere uitgaven</string>
     <string name="biography_source">Bron: %1$s</string>
+    <string name="favorite_artists">Favoriete artiesten</string>
+    <string name="no_favorite_artists">Nog geen favoriete artiesten</string>
+    <string name="no_favorite_artists_text">Tik op het hart op de pagina van een artiest.</string>
 </resources>

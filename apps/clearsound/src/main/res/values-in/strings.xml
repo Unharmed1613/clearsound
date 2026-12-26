@@ -173,4 +173,7 @@
     <string name="similar_artists">Artis serupa</string>
     <string name="other_releases">Rilisan lain</string>
     <string name="biography_source">Sumber: %1$s</string>
+    <string name="favorite_artists">Artis favorit</string>
+    <string name="no_favorite_artists">Belum ada artis favorit</string>
+    <string name="no_favorite_artists_text">Ketuk ikon hati di halaman artis.</string>
 </resources>

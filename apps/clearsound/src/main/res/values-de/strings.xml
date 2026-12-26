@@ -181,4 +181,7 @@
     <string name="similar_artists">Ähnliche Interpreten</string>
     <string name="other_releases">Andere Veröffentlichungen</string>
     <string name="biography_source">Quelle: %1$s</string>
+    <string name="favorite_artists">Lieblingsinterpreten</string>
+    <string name="no_favorite_artists">Noch keine Lieblingsinterpreten</string>
+    <string name="no_favorite_artists_text">Tippe auf der Seite eines Interpreten auf das Herz.</string>
 </resources>

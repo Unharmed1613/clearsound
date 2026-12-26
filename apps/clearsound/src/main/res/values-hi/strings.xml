@@ -181,4 +181,7 @@
     <string name="similar_artists">मिलते-जुलते कलाकार</string>
     <string name="other_releases">दूसरी रिलीज़</string>
     <string name="biography_source">स्रोत: %1$s</string>
+    <string name="favorite_artists">पसंदीदा कलाकार</string>
+    <string name="no_favorite_artists">अभी कोई पसंदीदा कलाकार नहीं</string>
+    <string name="no_favorite_artists_text">किसी कलाकार के पेज पर दिल पर टैप करें।</string>
 </resources>

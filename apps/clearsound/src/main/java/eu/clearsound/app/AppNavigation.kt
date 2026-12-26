@@ -74,6 +74,7 @@ import eu.clearsound.app.albums.AlbumsTab
 import eu.clearsound.app.artists.ArtistAlbumsScreen
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
+import eu.clearsound.app.favorites.FavoriteArtistsScreen
 import eu.clearsound.app.favorites.FavoritesScreen
 import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.favorites.rememberFavorites
@@ -206,10 +207,11 @@ private fun ColumnScope.Screens(nav: NavHostController, miniPlayer: Boolean, onO
         }
         composable(Tab.LISTS.route) {
             TabScreen(nav) {
-                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }, it.onPlaylist())
+                ListsTab({ it.ifCurrent { nav.navigate("favorites") } }, { it.ifCurrent { nav.navigate("favorite-artists") } }, it.onPlaylist())
             }
         }
         composable("favorites") { FavoritesScreen(it.onBack()) }
+        composable("favorite-artists") { FavoriteArtistsScreen(it.onArtist(), it.onBack()) }
         composable("playlist/{id}", id) { PlaylistScreen(it.id(), it.onBack()) }
         composable(ARTIST_ROUTE, id) {
             ArtistScreen(

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,9 +42,9 @@ import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.PlaylistRow
 
-/** Favorites and playlists. */
+/** Favorites, favorite artists and playlists. */
 @Composable
-fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
+fun ListsTab(onFavorites: () -> Unit, onFavoriteArtists: () -> Unit, onPlaylist: (Long) -> Unit) {
     val c = LocalClearColors.current
     val edit = LocalEditLibrary.current
     val state by libraryState("playlists") { playlists }
@@ -50,14 +52,8 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
     val importPlaylist = rememberImportPlaylist(onPlaylist)
     var naming by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
-        item(key = "favorites") {
-            ListRow(
-                stringResource(R.string.tab_favorites), onClick = onFavorites,
-                leading = {
-                    Box(Modifier.size(56.dp), Alignment.Center) { Icon(Icons.Rounded.Favorite, contentDescription = null, tint = c.heading) }
-                },
-            )
-        }
+        item(key = "favorites") { SymbolRow(stringResource(R.string.tab_favorites), Icons.Rounded.Favorite, onFavorites) }
+        item(key = "favoriteArtists") { SymbolRow(stringResource(R.string.favorite_artists), Icons.Rounded.Person, onFavoriteArtists) }
         item(key = "playlists") { PlaylistsHeader({ naming = true }, importPlaylist) }
         if (playlists.isEmpty()) {
             item(key = "none") {
@@ -80,6 +76,13 @@ fun ListsTab(onFavorites: () -> Unit, onPlaylist: (Long) -> Unit) {
         )
     }
 }
+
+/** With a symbol where the playlists have their cover. */
+@Composable
+private fun SymbolRow(title: String, icon: ImageVector, onClick: () -> Unit) = ListRow(
+    title, onClick = onClick,
+    leading = { Box(Modifier.size(56.dp), Alignment.Center) { Icon(icon, contentDescription = null, tint = LocalClearColors.current.heading) } },
+)
 
 @Composable
 fun PlaylistListRow(list: PlaylistRow, onClick: () -> Unit) = ListRow(

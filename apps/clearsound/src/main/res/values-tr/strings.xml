@@ -181,4 +181,7 @@
     <string name="similar_artists">Benzer sanatçılar</string>
     <string name="other_releases">Diğer yayınlar</string>
     <string name="biography_source">Kaynak: %1$s</string>
+    <string name="favorite_artists">Favori sanatçılar</string>
+    <string name="no_favorite_artists">Henüz favori sanatçı yok</string>
+    <string name="no_favorite_artists_text">Bir sanatçının sayfasındaki kalbe dokunun.</string>
 </resources>

@@ -214,4 +214,7 @@
     <string name="similar_artists">فنانون مشابهون</string>
     <string name="other_releases">إصدارات أخرى</string>
     <string name="biography_source">المصدر: \u2068%1$s\u2069</string>
+    <string name="favorite_artists">الفنانون المفضلون</string>
+    <string name="no_favorite_artists">لا يوجد فنانون مفضلون بعد</string>
+    <string name="no_favorite_artists_text">اضغط على القلب في صفحة أحد الفنانين.</string>
 </resources>

@@ -197,4 +197,7 @@
     <string name="similar_artists">Схожі виконавці</string>
     <string name="other_releases">Інші релізи</string>
     <string name="biography_source">Джерело: %1$s</string>
+    <string name="favorite_artists">Улюблені виконавці</string>
+    <string name="no_favorite_artists">Улюблених виконавців ще немає</string>
+    <string name="no_favorite_artists_text">Натисніть на сердечко на сторінці виконавця.</string>
 </resources>

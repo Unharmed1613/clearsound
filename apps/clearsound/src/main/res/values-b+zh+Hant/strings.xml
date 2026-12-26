@@ -173,4 +173,7 @@
     <string name="similar_artists">相似藝人</string>
     <string name="other_releases">其他發行</string>
     <string name="biography_source">來源：%1$s</string>
+    <string name="favorite_artists">收藏的藝人</string>
+    <string name="no_favorite_artists">還沒有收藏的藝人</string>
+    <string name="no_favorite_artists_text">在藝人頁面點按愛心即可收藏。</string>
 </resources>

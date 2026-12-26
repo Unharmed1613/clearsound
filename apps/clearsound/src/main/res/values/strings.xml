@@ -182,4 +182,7 @@
     <string name="similar_artists">Similar artists</string>
     <string name="other_releases">Other releases</string>
     <string name="biography_source">Source: %1$s</string>
+    <string name="favorite_artists">Favorite artists</string>
+    <string name="no_favorite_artists">No favorite artists yet</string>
+    <string name="no_favorite_artists_text">Tap the heart on the page of an artist.</string>
 </resources>

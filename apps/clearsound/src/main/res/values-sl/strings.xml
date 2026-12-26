@@ -197,4 +197,7 @@
     <string name="similar_artists">Podobni izvajalci</string>
     <string name="other_releases">Druge izdaje</string>
     <string name="biography_source">Vir: %1$s</string>
+    <string name="favorite_artists">Priljubljeni izvajalci</string>
+    <string name="no_favorite_artists">Ni še priljubljenih izvajalcev</string>
+    <string name="no_favorite_artists_text">Dotaknite se srca na strani izvajalca.</string>
 </resources>

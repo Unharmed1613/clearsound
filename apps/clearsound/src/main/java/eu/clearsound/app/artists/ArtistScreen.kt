@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
+import eu.clearsound.app.favorites.FavoriteArtistButton
 import eu.clearsound.app.lists.PlaylistListRow
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
@@ -48,7 +49,7 @@ fun ArtistScreen(
     var allPopular by rememberSaveable { mutableStateOf(false) }
     // The last track may go while this is open.
     LaunchedEffect(state) { if (state != null && detail == null) onBack() }
-    Scaffold(containerColor = LocalClearColors.current.page, topBar = { ClearTopBar("", onBack) }) { padding ->
+    Scaffold(containerColor = LocalClearColors.current.page, topBar = { ClearTopBar("", onBack) { detail?.let { FavoriteArtistButton(it.artist) } } }) { padding ->
         if (detail == null) return@Scaffold
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "header") { ListHeader(detail.artist.displayName(), {}) { ArtistImage(detail.artist.picture, it) } }
