@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -96,6 +97,7 @@ class ArtistScreenTest {
     }
 
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
+    private fun tapIcon(description: String) = rule.onNodeWithContentDescription(description).performClick()
     private fun count(text: String, expected: Int) = rule.onAllNodesWithText(text).assertCountEquals(expected)
     private fun top(heading: String) = rule.onNode(hasText(heading) and isHeading()).fetchSemanticsNode().boundsInRoot.top
     private val sections = listOf("Popular", "Albums", "Playlists", "Similar artists", "Other releases")
@@ -111,25 +113,25 @@ class ArtistScreenTest {
         open(plain)
         rule.onNodeWithText("Album 1").assertIsDisplayed()
         for (section in sections - "Albums") count(section, 0)
-        count("More", 0)
+        rule.onAllNodesWithContentDescription("More").assertCountEquals(0)
     }
 
     @Test fun popularShowsFiveThenTen() {
         open(plain.copy(popular = tracks(10)))
         count("Track 5", 1)
         count("Track 6", 0)
-        tap("More")
+        tapIcon("More")
         count("Track 10", 1)
         screen.emulateSavedInstanceStateRestore()
         count("Track 10", 1)
-        tap("Less")
+        tapIcon("Less")
         count("Track 6", 0)
     }
 
     @Test fun fivePopularTracksNeedNoButton() {
         open(plain.copy(popular = tracks(5)))
         count("Track 5", 1)
-        count("More", 0)
+        rule.onAllNodesWithContentDescription("More").assertCountEquals(0)
     }
 
     @Test fun aPopularTrackPlaysOnFromThere() {
@@ -180,17 +182,17 @@ class ArtistScreenTest {
         val text = List(12) { "Line $it" }.joinToString("\n")
         open(plain.copy(biography = Biography(text, null, null, null)))
         val closed = height(text)
-        tap("More")
+        tapIcon("More")
         assertTrue(height(text) > closed * 2)
         screen.emulateSavedInstanceStateRestore()
         assertTrue(height(text) > closed * 2)
-        tap("Less")
+        tapIcon("Less")
         assertEquals(closed, height(text))
     }
 
     @Test fun shortBiographyNeedsNoButton() {
         open(full)
-        count("More", 0)
+        rule.onAllNodesWithContentDescription("More").assertCountEquals(0)
     }
 
     @Test fun sourceNamesTheLicenseAndOpens() {
@@ -201,6 +203,17 @@ class ArtistScreenTest {
         hasBrowser = false
         tap("Source: Wikipedia, CC BY-SA 4.0")
         rule.onNodeWithText("Singer.").assertIsDisplayed()
+    }
+
+    @Test fun sourceOfALongBiographyShowsOnlyWhenOpen() {
+        val text = List(12) { "Line $it" }.joinToString("\n")
+        open(plain.copy(biography = Biography(text, null, "Wikipedia", null)))
+        count("Source: Wikipedia", 0)
+        tapIcon("More")
+        fun y(shown: String) = rule.onNodeWithText(shown).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(y("Source: Wikipedia") > y(text))
+        tapIcon("Less")
+        count("Source: Wikipedia", 0)
     }
 
     @Test fun sourceWithoutAddressIsPlainText() {

@@ -30,7 +30,7 @@ Die Interpretenliste ist heute reiner Text, die Seite eines Interpreten zeigt nu
 
 - **Zu wem gehört der Ordner (V)?** Zuerst zählt der Name in der `artist.nfo`, dann der Ordnername, dann der Album-Interpret von mehr als der Hälfte der Alben darunter. Der erste Name, den es in der Bibliothek gibt, gewinnt. Passt keiner, bleibt der Ordner ungenutzt. So klappt es auch bei gemeinsamen Alben („Czarface • Ghostface Killah“) und bei Ordnern ohne Musik.
 - Eine fehlerhafte oder zu große Datei (über 256 KB) zählt wie keine. Die App ändert diese Dateien nie.
-- Die Biografie erscheint in der Sprache der Datei, zugeklappt auf 4 Zeilen mit „Mehr“. Darunter steht die Quelle mit Lizenz, antippbar (V).
+- Die Biografie erscheint in der Sprache der Datei, zugeklappt auf 3 Zeilen mit einem Pfeil nach unten am Ende der dritten Zeile; der ganze Text öffnet beim Antippen. Die Quelle mit Lizenz, antippbar, steht am Ende des Textes und erscheint erst aufgeklappt; passt der ganze Text in 3 Zeilen, steht sie gleich darunter (V, geändert 26.12.2026).
 
 ## Lieblingsinterpreten (T, 26.12.2026)
 
