@@ -41,6 +41,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Titles 0 until 9 exist; "album" is a list of the browsing tree. */
 class FakeSource : TrackSource {
@@ -49,6 +50,13 @@ class FakeSource : TrackSource {
 
     /** Holds back the answer for lists that start with this id. */
     val held = mutableMapOf<Long, CompletableDeferred<Unit>>()
+
+    /** What was reported as heard, with its origin. */
+    val played = CopyOnWriteArrayList<Pair<Long, String?>>()
+
+    override suspend fun played(id: Long, origin: String?) {
+        played += id to origin
+    }
 
     override suspend fun items(ids: List<Long>): List<MediaItem> {
         held[ids.first()]?.await()

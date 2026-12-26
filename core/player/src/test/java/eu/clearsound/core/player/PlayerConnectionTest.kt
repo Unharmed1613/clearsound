@@ -365,6 +365,92 @@ class PlayerConnectionTest {
         assertEquals(listOf("5", "6") to "b", service.exo.mediaIds() to state.origin)
     }
 
+    // Heard titles
+
+    private val played get() = TestService.source.played
+
+    /** Lets the player and the service live through [ms] together; [pass] moves the service only. */
+    private fun hear(ms: Long) {
+        repeat((ms / 100).toInt()) {
+            TestService.clock.advanceTime(100)
+            Thread.sleep(1)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        }
+        // Reports are written on another thread.
+        repeat(20) { waitUntil { true }; Thread.sleep(2) }
+    }
+
+    /** Titles of 100 seconds from the list "album". */
+    private fun playingAlbum() {
+        TestService.tracks.seconds = 100
+        connection.connect()
+        connection.play(PlayRequest(listOf(1, 2, 3), 0, origin = "album"))
+        waitUntil { service.exo.isPlaying && state.isPlaying && state.current?.id == 1L }
+    }
+
+    private val first = 1L to "album"
+
+    @Test fun titleCountsAfterHalf() {
+        playingAlbum()
+        hear(45_000)
+        assertEquals(emptyList<Pair<Long, String?>>(), played)
+        hear(10_000)
+        assertEquals(listOf(first), played)
+        hear(46_000)
+        assertEquals("2", service.exo.currentMediaItem!!.mediaId)
+        assertEquals(listOf(first), played)
+    }
+
+    @Test fun skippingAndSeekingCountNothing() {
+        playingAlbum()
+        hear(10_000)
+        connection.seekTo(90_000)
+        waitUntil { service.exo.currentPosition >= 90_000 }
+        hear(15_000)
+        assertEquals("2", service.exo.currentMediaItem!!.mediaId)
+        connection.next()
+        waitUntil { state.current?.id == 3L }
+        hear(10_000)
+        assertEquals(emptyList<Pair<Long, String?>>(), played)
+    }
+
+    @Test fun everyRepeatCounts() {
+        playingAlbum()
+        connection.cycleRepeat()
+        connection.cycleRepeat()
+        waitUntil { state.repeat == Repeat.ONE }
+        hear(205_000)
+        assertEquals(listOf(first, first), played)
+    }
+
+    @Test fun backToTheStartIsANewRun() {
+        playingAlbum()
+        hear(60_000)
+        connection.previous()
+        waitUntil { service.exo.currentPosition < 30_000 }
+        hear(60_000)
+        assertEquals(listOf(first, first), played)
+    }
+
+    @Test fun editingTheListDoesNotRestartTheRun() {
+        playingAlbum()
+        hear(30_000)
+        connection.playNext(listOf(5))
+        waitUntil { service.exo.mediaItemCount == 4 }
+        hear(25_000)
+        assertEquals(listOf(first), played)
+    }
+
+    @Test fun queuedTitleHasNoOrigin() {
+        playingAlbum()
+        connection.playNext(listOf(5))
+        waitUntil { service.exo.mediaItemCount == 4 }
+        connection.next()
+        waitUntil { state.current?.id == 5L && service.exo.isPlaying }
+        hear(55_000)
+        assertEquals(listOf<Pair<Long, String?>>(5L to null), played)
+    }
+
     // Queued titles
 
     private val queue get() = connection.queue.value

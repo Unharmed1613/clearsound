@@ -14,7 +14,7 @@ import androidx.media3.test.utils.FakeTimeline
 import java.io.IOException
 
 /** Titles of [seconds]. Those in [broken] cannot be read, those in [silent] hold nothing to hear. */
-class FakeTracks(vararg broken: Int, private val silent: Set<Int> = emptySet(), private val seconds: Long = 10) : MediaSource.Factory {
+class FakeTracks(vararg broken: Int, private val silent: Set<Int> = emptySet(), var seconds: Long = 10) : MediaSource.Factory {
     val broken = broken.toMutableSet()
     var attempts = 0
 

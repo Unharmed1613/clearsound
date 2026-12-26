@@ -29,6 +29,9 @@ interface TrackSource {
     suspend fun item(mediaId: String): MediaItem?
     suspend fun artwork(uri: Uri): Bitmap?
 
+    /** The title was really heard, not just started. [origin] as in [PlayRequest]; null for queued titles. */
+    suspend fun played(id: Long, origin: String?) {}
+
     /** Emits when music folders change; answers which of [ids] are to leave the list. */
     fun removed(ids: List<Long>): Flow<Set<Long>>
 

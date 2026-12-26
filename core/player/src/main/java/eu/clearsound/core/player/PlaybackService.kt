@@ -112,6 +112,7 @@ open class PlaybackService : MediaLibraryService() {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }
         sleep = SleepControl(player, scope, SystemClock::elapsedRealtime, ::tellState)
+        PlayCounter(player, scope, SystemClock::elapsedRealtime) { id, origin -> writer.launch { source.played(id, origin) } }
         callback = SessionCallback(scope, source, player, savedModes::join, { restoring.join() }, sleep::set, ::resumable)
         session = MediaLibrarySession.Builder(this, player, callback)
             .setBitmapLoader(CacheBitmapLoader(Covers()))
