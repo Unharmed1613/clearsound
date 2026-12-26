@@ -76,8 +76,7 @@ internal class SleepControl(
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                val atAnEnd = timer == SleepTimer.EndOfTitle || timer == SleepTimer.EndOfList
-                if (playbackState == Player.STATE_ENDED && atAnEnd) set(SleepTimer.Off)
+                if (playbackState == Player.STATE_ENDED && waitsForAnEnd) set(SleepTimer.Off)
             }
 
             // Which title is the last one changes with these.
@@ -92,7 +91,11 @@ internal class SleepControl(
                 set(SleepTimer.Off)
             }
         }
+        // Else the timer would end the next list the user starts. A time goes on.
+        player.onGaveUp = { if (waitsForAnEnd) set(SleepTimer.Off) }
     }
+
+    private val waitsForAnEnd get() = timer == SleepTimer.EndOfTitle || timer == SleepTimer.EndOfList
 
     /** Tells the player whether it has to stop when the current title ends. */
     private fun aim() {

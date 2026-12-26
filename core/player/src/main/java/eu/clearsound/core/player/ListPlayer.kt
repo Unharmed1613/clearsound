@@ -74,6 +74,9 @@ class ListPlayer(
     /** Told when the last title failed and was skipped, so the list has begun again. */
     var onFailedAtEnd: () -> Unit = {}
 
+    /** Told when playing stopped because nothing was left that could be played. */
+    var onGaveUp: () -> Unit = {}
+
     /** The next list, if it is this one, is the old one put back: it gets this order and brings its own queued titles. */
     private var expected: Pair<List<String>, List<Int>?>? = null
 
@@ -379,6 +382,7 @@ class ListPlayer(
                     else -> exo.seekTo(began, reaction.positionMs)
                 }
                 settle()
+                onGaveUp()
             }
         }
         onUnplayable(failed)

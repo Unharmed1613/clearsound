@@ -431,6 +431,44 @@ class PlayerConnectionTest {
         waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
     }
 
+    @Test fun unplayableLastTitleEndsTheTimerWithoutRepeat() {
+        TestService.tracks.broken += 2
+        playing(1, 2)
+        connection.setSleepTimer(SleepTimer.EndOfList)
+        waitUntil { state.sleepTimer == SleepTimer.EndOfList }
+        connection.seekTo(3_599_000)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertFalse(service.exo.pauseAtEndOfMediaItems)
+        // The next list plays on.
+        playing(1, 3)
+        connection.seekTo(3_599_000)
+        waitUntil { state.current?.id == 3L && service.exo.isPlaying }
+    }
+
+    @Test fun anUnplayableTitleEndsEndOfTitleToo() {
+        failsAlone(SleepTimer.EndOfTitle)
+        waitUntil { !service.exo.playWhenReady && state.sleepTimer == SleepTimer.Off }
+        assertFalse(service.exo.pauseAtEndOfMediaItems)
+    }
+
+    @Test fun aTimeStaysWhenATitleFails() {
+        val timer = inMinutes(30)
+        failsAlone(timer)
+        assertEquals(timer, state.sleepTimer)
+    }
+
+    /** Sets [timer] and then plays a single title that is broken. */
+    private fun failsAlone(timer: SleepTimer) {
+        TestService.tracks.broken += 2
+        playing(1)
+        connection.setSleepTimer(timer)
+        waitUntil { state.sleepTimer == timer }
+        val failed = mutableListOf<String>()
+        scope.launch { connection.unplayable.collect { failed += it } }
+        connection.play(PlayRequest(listOf(2), 0))
+        waitUntil { failed.isNotEmpty() && !service.exo.playWhenReady }
+    }
+
     // Where the list comes from
 
     @Test fun originReachesTheScreens() {
