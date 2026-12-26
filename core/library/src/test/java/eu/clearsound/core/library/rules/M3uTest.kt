@@ -5,16 +5,18 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class M3uTest {
-    private fun match(path: String, vararg known: String, folder: String? = null) =
-        matchM3u(listOf(path), folder, known.toList()).single()
+    private fun matchAll(paths: List<String>, folder: String?, known: List<String>) =
+        TrackMatcher(known.map { KnownTrack(it, null, emptyList(), "", false, 0) }).match(paths.map { ListEntry(it) }, folder)
+    private fun match(path: String, vararg known: String, folder: String? = null) = matchAll(listOf(path), folder, known.toList()).single()
+    private fun readPaths(text: ByteArray) = readPlaylists(text).single().entries.map { it.path }
 
     @Test fun readsPathsOnly() = assertEquals(
         listOf("Björk/01.mp3", "C:\\Musik\\a.mp3"),
-        readM3u("\uFEFF#EXTM3U\r\n#EXTINF:12,A - B\r\nBjörk/01.mp3\r\n\r\nhttp://x.org/a.mp3\r\n  C:\\Musik\\a.mp3  \r\n".toByteArray()),
+        readPaths("\uFEFF#EXTM3U\r\n#EXTINF:12,A - B\r\nBjörk/01.mp3\r\n\r\nhttp://x.org/a.mp3\r\n  C:\\Musik\\a.mp3  \r\n".toByteArray()),
     )
 
     @Test fun oldFilesAreWindows1252() =
-        assertEquals(listOf("Björk – Größe.mp3"), readM3u("Björk – Größe.mp3".toByteArray(charset("windows-1252"))))
+        assertEquals(listOf("Björk – Größe.mp3"), readPaths("Björk – Größe.mp3".toByteArray(charset("windows-1252"))))
 
     @Test fun pathNextToTheFileWins() = assertEquals(
         "p:Music/A/1.mp3", match("../A/1.mp3", "p:Other/A/1.mp3", "p:Music/A/1.mp3", folder = "p:Music/Lists"),
@@ -44,7 +46,7 @@ class M3uTest {
     }
 
     private val track = M3uTrack("p:Music/Björk/01.mp3", "p:Music", "Crying", listOf("Björk", "B"), 61_600)
-    private fun path(folder: String?, t: M3uTrack = track) = readM3u(writeM3u(listOf(t), folder).toByteArray()).single()
+    private fun path(folder: String?, t: M3uTrack = track) = readPaths(writeM3u(listOf(t), folder).toByteArray()).single()
 
     @Test fun writesTitleArtistAndLength() = assertEquals(
         "#EXTM3U\n#EXTINF:62,Björk, B - Crying\nBjörk/01.mp3\n", writeM3u(listOf(track), "p:Music"),
@@ -66,12 +68,12 @@ class M3uTest {
         val id = "p:Music/$name"
         val text = writeM3u(listOf(track.copy(documentId = id, title = "Zeile\nzwei")), "p:Music")
         assertEquals(3, text.trimEnd().lines().size)
-        assertEquals(listOf(id), matchM3u(readM3u(text.toByteArray()), "p:Music", listOf(id, "p:Music/other.mp3")))
+        assertEquals(listOf(id), matchAll(readPaths(text.toByteArray()).filterNotNull(), "p:Music", listOf(id, "p:Music/other.mp3")))
     }
 
     @Test(timeout = 5_000) fun manyEntriesStayFast() {
         val known = (0 until 5000).map { "p:Music/Album ${it / 10}/%02d.mp3".format(it % 10 + 1) }
         val paths = known.map { "D:\\Musik\\" + it.removePrefix("p:Music/").replace('/', '\\') }
-        assertEquals(known, matchM3u(paths, null, known))
+        assertEquals(known, matchAll(paths, null, known))
     }
 }

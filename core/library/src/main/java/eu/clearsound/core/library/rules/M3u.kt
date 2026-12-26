@@ -1,61 +1,56 @@
 package eu.clearsound.core.library.rules
 
 import java.net.URLDecoder
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
 
-private val drive = Regex("^/?[A-Za-z]:")
-private val address = Regex("^[a-z][a-z0-9+.-]+://", RegexOption.IGNORE_CASE)
+internal val drive = Regex("^/?[A-Za-z]:")
 private val lineBreaks = Regex("""[\r\n]+""")
-private const val FILE = "file://"
-
-/** The paths as they are written there, without comments and internet addresses. */
-fun readM3u(bytes: ByteArray): List<String> = decode(bytes).removePrefix("\uFEFF").lineSequence()
-    .map { it.trim() }
-    .filter { it.isNotEmpty() && !it.startsWith('#') && (it.startsWith(FILE, ignoreCase = true) || !address.containsMatchIn(it)) }
-    .toList()
-
-/** Old programs write the code page of Windows. */
-private fun decode(bytes: ByteArray): String = try {
-    Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
-} catch (_: CharacterCodingException) {
-    bytes.toString(charset("windows-1252"))
-}
+internal const val FILE = "file://"
 
 /**
- * Finds the file each path means among the document ids [known]: the one at that place next to the
- * list, which lies in [m3uFolder], else the one with the longest matching end of the path. Null if
- * there is none or several match equally well, as a missing track is better than a wrong one.
+ * Finds the files a path may mean among the document ids [known]: the one at that place next to the
+ * list, else those with the longest matching end of the path.
  */
-fun matchM3u(paths: List<String>, m3uFolder: String?, known: List<String>): List<String?> {
-    val files = known.map { KnownFile(it, parts(it).map(::nameKey)) }
-    val byPlace = files.associateBy { it.volume to it.path }
-    val byName = files.groupBy { it.path.last() }
+internal class PathFinder(known: List<String>) {
+    private val files = known.map { KnownFile(it, parts(it).map(::nameKey)) }
+    private val byPlace = files.associateBy { it.volume to it.path }
+    private val byName = files.groupBy { it.path.lastOrNull() }
 
-    fun nextToTheList(path: String): KnownFile? {
-        if (m3uFolder == null || path.startsWith('/') || drive.containsMatchIn(path)) return null
-        val place = resolve(parts(m3uFolder), path) ?: return null
-        return byPlace[volume(m3uFolder) to place.map(::nameKey)]
-    }
+    /** [byNameOnly]: of a longer path only the name of the file fits. */
+    class Found(val documentIds: List<String>, val byNameOnly: Boolean)
 
-    fun byEnd(path: String): KnownFile? {
-        val wanted = path.replace(drive, "").split('/').fold(emptyList<String>(), ::step).map(::nameKey)
-        val matches = byName[wanted.lastOrNull() ?: return null].orEmpty().groupBy { it.commonEnd(wanted) }
-        return matches.maxByOrNull { it.key }?.value?.singleOrNull()
-    }
-
-    fun find(path: String) = nextToTheList(path) ?: byEnd(path)
-
-    return paths.map { raw ->
+    /** [listFolder]: where the list lies. Null if no file has that name. */
+    fun find(raw: String, listFolder: String?): Found? {
         val path = (if (raw.startsWith(FILE, ignoreCase = true)) raw.substring(FILE.length) else raw).replace('\\', '/')
         // A percent sign may be part of the name, so the path as it is comes first.
-        (find(path) ?: decodePercent(path)?.let(::find))?.documentId
+        val asItIs = findPath(path, listFolder)
+        if (asItIs?.documentIds?.size == 1) return asItIs
+        return decodePercent(path)?.let { findPath(it, listFolder) } ?: asItIs
+    }
+
+    private fun findPath(path: String, listFolder: String?): Found? =
+        nextToTheList(path, listFolder)?.let { Found(listOf(it.documentId), false) } ?: byEnd(path)
+
+    private fun nextToTheList(path: String, listFolder: String?): KnownFile? {
+        if (listFolder == null || path.startsWith('/') || drive.containsMatchIn(path)) return null
+        val place = resolve(parts(listFolder), path) ?: return null
+        return byPlace[volume(listFolder) to place.map(::nameKey)]
+    }
+
+    private fun byEnd(path: String): Found? {
+        val wanted = path.replace(drive, "").split('/').fold(emptyList<String>(), ::step).map(::nameKey)
+        val matches = byName[wanted.lastOrNull() ?: return null].orEmpty().groupBy { it.commonEnd(wanted) }
+        val (length, best) = matches.maxByOrNull { it.key } ?: return null
+        return Found(best.map { it.documentId }, length == 1 && wanted.size > 1)
     }
 }
 
 private class KnownFile(val documentId: String, val path: List<String>) {
     val volume = volume(documentId)
-    fun commonEnd(other: List<String>): Int = path.asReversed().zip(other.asReversed()).takeWhile { (a, b) -> a == b }.size
+    fun commonEnd(other: List<String>): Int {
+        var length = 0
+        while (length < path.size && length < other.size && path[path.lastIndex - length] == other[other.lastIndex - length]) length++
+        return length
+    }
 }
 
 private fun volume(documentId: String) = documentId.substringBefore(':')

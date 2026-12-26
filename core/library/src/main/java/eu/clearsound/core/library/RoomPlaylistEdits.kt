@@ -4,8 +4,9 @@ import android.net.Uri
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.PlaylistTrack
 import eu.clearsound.core.library.rules.M3uTrack
-import eu.clearsound.core.library.rules.matchM3u
-import eu.clearsound.core.library.rules.readM3u
+import eu.clearsound.core.library.rules.KnownTrack
+import eu.clearsound.core.library.rules.TrackMatcher
+import eu.clearsound.core.library.rules.readPlaylists
 import eu.clearsound.core.library.rules.writeM3u
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,8 +39,9 @@ internal class RoomPlaylistEdits(
         dao.restore(with(removed) { PlaylistTrack(entry, playlistId, position, documentId) })
 
     override suspend fun importPlaylist(file: Uri): ImportResult = withContext(Dispatchers.Default) {
-        val paths = readM3u(files.read(file) ?: return@withContext ImportResult.Unreadable)
-        val found = matchM3u(paths, files.folder(file), dao.allFiles()).filterNotNull()
+        val paths = readPlaylists(files.read(file) ?: return@withContext ImportResult.Unreadable).flatMap { it.entries }
+        val known = dao.allFiles().map { KnownTrack(it, null, emptyList(), "", false, 0) }
+        val found = TrackMatcher(known).match(paths, files.folder(file)).filterNotNull()
         if (found.isEmpty()) return@withContext ImportResult.NothingFound(paths.size)
         val playlist = dao.createWith(files.name(file) ?: NAMELESS, found, now())
         ImportResult.Imported(playlist.id, playlist.name, found.size, paths.size)
