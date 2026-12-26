@@ -212,4 +212,7 @@
     <string name="no_history">Ancora niente qui</string>
     <string name="no_recent_text">Un brano conta come ascoltato dopo metà o dopo 4 minuti.</string>
     <string name="no_often_text">Qui compaiono i brani che hai ascoltato almeno due volte.</string>
+    <string name="keep_history">Salva la cronologia di ascolto</string>
+    <string name="clear_history">Cancella cronologia di ascolto</string>
+    <string name="clear_history_text">Cancellare la cronologia di ascolto? “Ascoltati di recente” e “Ascoltati spesso” saranno vuoti. Preferiti e playlist restano.</string>
 </resources>

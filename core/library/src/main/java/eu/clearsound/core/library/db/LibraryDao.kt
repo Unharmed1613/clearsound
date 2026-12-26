@@ -84,7 +84,20 @@ abstract class LibraryDao {
     /** Does nothing if the track is gone. */
     @Query("INSERT INTO play (documentId, playedAt, origin) SELECT documentId, :at, :origin FROM track WHERE id = :trackId")
     abstract suspend fun addPlay(trackId: Long, at: Long, origin: String?)
-    @Query("DELETE FROM play") abstract suspend fun clearPlays()
+
+    /** Also forgets gone files that only their plays had kept, because those rows name heard titles. */
+    @Transaction
+    open suspend fun clearPlays() {
+        deletePlays()
+        deleteForgottenLostFiles()
+    }
+
+    @Query("DELETE FROM play") protected abstract suspend fun deletePlays()
+    @Query(
+        """DELETE FROM lost_file WHERE documentId NOT IN (SELECT documentId FROM favorite)
+           AND documentId NOT IN (SELECT documentId FROM playlist_track)""",
+    )
+    protected abstract suspend fun deleteForgottenLostFiles()
 
     // Folders of artists
 

@@ -222,4 +222,7 @@
     <string name="no_history">Тут поки порожньо</string>
     <string name="no_recent_text">Трек вважається прослуханим після половини або 4 хвилин.</string>
     <string name="no_often_text">Тут з’являються треки, прослухані щонайменше двічі.</string>
+    <string name="keep_history">Зберігати історію прослуховування</string>
+    <string name="clear_history">Очистити історію прослуховування</string>
+    <string name="clear_history_text">Очистити історію прослуховування? Списки «Нещодавно прослухані» та «Часто прослухувані» стануть порожніми. Вибране та плейлисти збережуться.</string>
 </resources>

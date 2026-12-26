@@ -222,4 +222,7 @@
     <string name="no_history">Nic tu jeszcze nie ma</string>
     <string name="no_recent_text">Utwór liczy się jako wysłuchany po połowie lub po 4 minutach.</string>
     <string name="no_often_text">Tutaj pojawiają się utwory wysłuchane co najmniej dwa razy.</string>
+    <string name="keep_history">Zapisuj historię słuchania</string>
+    <string name="clear_history">Wyczyść historię słuchania</string>
+    <string name="clear_history_text">Wyczyścić historię słuchania? „Ostatnio odtwarzane” i „Często odtwarzane” będą puste. Ulubione i playlisty zostaną.</string>
 </resources>

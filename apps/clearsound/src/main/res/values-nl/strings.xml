@@ -202,4 +202,7 @@
     <string name="no_history">Hier staat nog niets</string>
     <string name="no_recent_text">Een nummer telt als beluisterd na de helft of na 4 minuten.</string>
     <string name="no_often_text">Nummers die je minstens twee keer hebt beluisterd, verschijnen hier.</string>
+    <string name="keep_history">Luistergeschiedenis bijhouden</string>
+    <string name="clear_history">Luistergeschiedenis wissen</string>
+    <string name="clear_history_text">Je luistergeschiedenis wissen? ‘Onlangs afgespeeld’ en ‘Vaak afgespeeld’ zijn dan leeg. Favorieten en afspeellijsten blijven.</string>
 </resources>

@@ -192,4 +192,7 @@
     <string name="no_history">Belum ada apa-apa di sini</string>
     <string name="no_recent_text">Lagu dihitung sudah didengar setelah separuhnya atau 4 menit.</string>
     <string name="no_often_text">Lagu yang sudah Anda dengar minimal dua kali muncul di sini.</string>
+    <string name="keep_history">Simpan riwayat putar</string>
+    <string name="clear_history">Hapus riwayat putar</string>
+    <string name="clear_history_text">Hapus riwayat putar Anda? “Baru diputar” dan “Sering diputar” akan kosong. Favorit dan playlist tetap ada.</string>
 </resources>

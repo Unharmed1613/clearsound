@@ -203,4 +203,7 @@
     <string name="no_history">Nothing here yet</string>
     <string name="no_recent_text">A track counts as heard after half of it or 4 minutes.</string>
     <string name="no_often_text">Tracks you have heard at least twice appear here.</string>
+    <string name="keep_history">Keep listening history</string>
+    <string name="clear_history">Clear listening history</string>
+    <string name="clear_history_text">Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.</string>
 </resources>

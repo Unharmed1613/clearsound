@@ -202,4 +202,7 @@
     <string name="no_history">Noch nichts da</string>
     <string name="no_recent_text">Ein Titel zählt als gehört, wenn die Hälfte oder 4 Minuten gelaufen sind.</string>
     <string name="no_often_text">Hier erscheinen Titel, die du mindestens zweimal gehört hast.</string>
+    <string name="keep_history">Hörverlauf merken</string>
+    <string name="clear_history">Hörverlauf löschen</string>
+    <string name="clear_history_text">Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Favoriten und Playlists bleiben.</string>
 </resources>

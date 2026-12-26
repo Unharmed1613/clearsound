@@ -222,4 +222,7 @@
     <string name="no_history">Tu še ni ničesar</string>
     <string name="no_recent_text">Skladba šteje kot poslušana po polovici ali po 4 minutah.</string>
     <string name="no_often_text">Tu se prikažejo skladbe, ki ste jih poslušali vsaj dvakrat.</string>
+    <string name="keep_history">Shranjuj zgodovino poslušanja</string>
+    <string name="clear_history">Izbriši zgodovino poslušanja</string>
+    <string name="clear_history_text">Želite izbrisati zgodovino poslušanja? Seznama »Nedavno predvajane« in »Pogosto predvajane« bosta prazna. Priljubljene in seznami predvajanja ostanejo.</string>
 </resources>

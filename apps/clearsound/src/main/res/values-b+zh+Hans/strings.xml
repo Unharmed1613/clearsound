@@ -192,4 +192,7 @@
     <string name="no_history">这里还没有内容</string>
     <string name="no_recent_text">歌曲播放过半或满 4 分钟即算听过。</string>
     <string name="no_often_text">至少听过两次的歌曲会显示在这里。</string>
+    <string name="keep_history">保存收听记录</string>
+    <string name="clear_history">清除收听记录</string>
+    <string name="clear_history_text">清除收听记录？“最近播放”和“经常播放”将清空。收藏和播放列表会保留。</string>
 </resources>

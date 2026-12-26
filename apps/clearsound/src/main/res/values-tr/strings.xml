@@ -202,4 +202,7 @@
     <string name="no_history">Burada henüz bir şey yok</string>
     <string name="no_recent_text">Bir parça, yarısı veya 4 dakikası çalınınca dinlenmiş sayılır.</string>
     <string name="no_often_text">En az iki kez dinlediğiniz parçalar burada görünür.</string>
+    <string name="keep_history">Dinleme geçmişini sakla</string>
+    <string name="clear_history">Dinleme geçmişini sil</string>
+    <string name="clear_history_text">Dinleme geçmişiniz silinsin mi? “Son dinlenenler” ve “Sık dinlenenler” boşalır. Favoriler ve çalma listeleri kalır.</string>
 </resources>

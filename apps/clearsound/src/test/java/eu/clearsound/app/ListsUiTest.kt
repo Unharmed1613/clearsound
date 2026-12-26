@@ -34,6 +34,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.core.app.ActivityOptionsCompat
+import eu.clearsound.app.settings.keepsHistory
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
@@ -49,7 +50,9 @@ import eu.clearsound.core.library.TrackRow
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.player.PlayRequest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -126,6 +129,35 @@ class ListsUiTest {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickers) { ClearTheme { AppNavigation(player, settings) } }
         }
         tap("Lists")
+    }
+
+    // Listening history in the settings
+
+    private fun openSettings() {
+        openLists()
+        press("Settings")
+    }
+
+    @Test fun clearingTheHistoryAsksFirst() {
+        openSettings()
+        tap("Clear listening history")
+        shows("Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.")
+        tap("Cancel")
+        assertEquals(0, library.historyCleared)
+        tap("Clear listening history")
+        tap("Delete")
+        assertEquals(1, library.historyCleared)
+    }
+
+    @Test fun historySwitchIsOnAtFirst() {
+        library.recentlyPlayed.value = listOf(track(1))
+        openSettings()
+        rule.onNodeWithText("Keep listening history").assertIsOn()
+        tap("Keep listening history")
+        rule.onNodeWithText("Keep listening history").assertIsOff()
+        assertEquals(false, runBlocking { keepsHistory(settings).first() })
+        assertEquals(0, library.historyCleared)
+        assertEquals(1, library.recentlyPlayed.value.size)
     }
 
     // The tab

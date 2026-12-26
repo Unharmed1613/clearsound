@@ -50,7 +50,9 @@ open class FakeLibrary : LibraryRepository {
     override suspend fun addPlay(trackId: Long, origin: String?) {
         plays += trackId to origin
     }
+    var historyCleared = 0
     override suspend fun clearPlayHistory() {
+        historyCleared++
         plays.clear()
         recentlyPlayed.value = emptyList()
         oftenPlayed.value = emptyList()

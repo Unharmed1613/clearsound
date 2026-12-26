@@ -243,4 +243,7 @@
     <string name="no_history">لا يوجد شيء هنا بعد</string>
     <string name="no_recent_text">تُحتسب الأغنية مسموعة بعد تشغيل نصفها أو 4 دقائق.</string>
     <string name="no_often_text">تظهر هنا الأغاني التي استمعت إليها مرتين على الأقل.</string>
+    <string name="keep_history">حفظ سجل الاستماع</string>
+    <string name="clear_history">مسح سجل الاستماع</string>
+    <string name="clear_history_text">هل تريد مسح سجل الاستماع؟ ستصبح «المشغَّلة مؤخرًا» و«المشغَّلة كثيرًا» فارغتين. ستبقى المفضلة وقوائم التشغيل.</string>
 </resources>

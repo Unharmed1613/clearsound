@@ -1,8 +1,11 @@
 package eu.clearsound.app.player
 
 import android.app.Application
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.app.FakeLibrary
+import eu.clearsound.app.settings.keepsHistory
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistDetail
@@ -20,6 +23,8 @@ import eu.clearsound.core.player.PlayRequest
 import eu.clearsound.core.player.TrackSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -54,7 +60,7 @@ class LibraryTrackSourceTest {
             else FolderListing(path, listOf(FolderEntry("$path/CD1", "CD1")), listOf(row(1), row(2))),
         )
     }.apply { playable = listOf(1L, 2L, 3L, 9L).map { playable(it) } + playable(4, "p%3AN", emptyList()) }
-    private val source = LibraryTrackSource(ApplicationProvider.getApplicationContext(), library) { null }
+    private val source = LibraryTrackSource(ApplicationProvider.getApplicationContext(), library, { null })
 
     @Test fun itemsCarryWhatPlayerAndNotificationShow() = runTest {
         val (first, second) = source.items(listOf(2, 99, 4))
@@ -156,6 +162,20 @@ class LibraryTrackSourceTest {
     @Test fun playedReachesTheLibrary() = runTest {
         source.played(2, "often")
         assertEquals(listOf(2L to "often"), library.plays)
+    }
+
+    @Test fun nothingIsKeptWhenTurnedOff() = runTest {
+        val off = LibraryTrackSource(ApplicationProvider.getApplicationContext(), library, { null }, keepsHistory = { false })
+        off.played(2, null)
+        assertEquals(emptyList<Pair<Long, String?>>(), library.plays)
+    }
+
+    @Test fun historyIsKeptIfTheSettingsCannotBeRead() = runTest {
+        val broken = object : DataStore<Preferences> {
+            override val data = flow<Preferences> { throw IOException("broken") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = throw IOException("broken")
+        }
+        assertEquals(true, keepsHistory(broken).first())
     }
 
     @Test fun listsHoldTheHistory() = runTest {

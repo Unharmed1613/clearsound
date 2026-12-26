@@ -202,4 +202,7 @@
     <string name="no_history">यहाँ अभी कुछ नहीं है</string>
     <string name="no_recent_text">आधा या 4 मिनट चलने के बाद गाना सुना हुआ माना जाता है।</string>
     <string name="no_often_text">कम से कम दो बार सुने गए गाने यहाँ दिखते हैं।</string>
+    <string name="keep_history">सुनने का इतिहास रखें</string>
+    <string name="clear_history">सुनने का इतिहास मिटाएँ</string>
+    <string name="clear_history_text">सुनने का इतिहास मिटाएँ? “हाल ही में सुने गए” और “अक्सर सुने गए” खाली हो जाएँगे। पसंदीदा और प्लेलिस्ट बने रहेंगे।</string>
 </resources>

@@ -37,6 +37,7 @@ class LibraryTrackSource(
     context: Context,
     private val library: LibraryRepository,
     private val loadCover: suspend (CoverRef) -> ByteArray?,
+    private val keepsHistory: suspend () -> Boolean = { true },
 ) : TrackSource {
     private val tree = LibraryTree(context, library, ::items)
 
@@ -57,7 +58,9 @@ class LibraryTrackSource(
         return Uri.parse((track ?: throw FileNotFoundException("$uri is gone")).uri)
     }
 
-    override suspend fun played(id: Long, origin: String?) = library.addPlay(id, origin)
+    override suspend fun played(id: Long, origin: String?) {
+        if (keepsHistory()) library.addPlay(id, origin)
+    }
 
     override suspend fun listFor(mediaId: String): PlayRequest? = tree.listFor(mediaId)
     override suspend fun children(parentId: String): List<MediaItem> = tree.children(parentId)

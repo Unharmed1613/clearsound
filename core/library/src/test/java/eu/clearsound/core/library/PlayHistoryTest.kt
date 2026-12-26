@@ -1,7 +1,9 @@
 package eu.clearsound.core.library
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.db.TrackWrite
@@ -118,6 +120,38 @@ class PlayHistoryTest {
         assertEquals(emptyList<String>(), often())
         assertEquals(1, count("favorite"))
         assertEquals(1, count("playlist_track"))
+    }
+
+    /** Those rows hold titles of heard files. */
+    @Test fun clearingForgetsGoneFilesThatOnlyPlaysKept() = runTest {
+        val (a, b, c) = add("1", "2", "3")
+        hear(a, b, c)
+        db.dao().addFavorite(b, 1)
+        db.playlists().createWith("P", listOf("p:M/3.mp3"), 1)
+        db.dao().removeTracks(listOf(a, b, c))
+        assertEquals(3, count("lost_file"))
+        db.dao().clearPlays()
+        val left = db.query("SELECT title FROM lost_file ORDER BY title", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        assertEquals(listOf("2", "3"), left)
+    }
+
+    @Test fun repositoryAddsAndClearsPlays() = runTest {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        val library = RoomLibraryRepository(context, db) { 100 }
+        val (a, b) = add("1", "2")
+        library.addPlay(a, "often")
+        library.addPlay(b, null)
+        db.dao().removeTracks(listOf(b))
+        val rows = db.query("SELECT playedAt, origin FROM play ORDER BY id", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) }
+        }
+        assertEquals(listOf<Pair<Long, String?>>(100L to "often", 100L to null), rows)
+        library.clearPlayHistory()
+        assertEquals(0, count("play"))
+        assertEquals(0, count("lost_file"))
     }
 
     @Test fun playOfAGoneTrackIsIgnored() = runTest {
