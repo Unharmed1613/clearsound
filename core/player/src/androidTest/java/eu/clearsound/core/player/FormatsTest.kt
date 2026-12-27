@@ -31,9 +31,9 @@ import kotlin.math.abs
 private val FILES = listOf(
     "two-artists.mp3", "two-artists.flac", "two-artists.ogg", "two-artists.opus", "two-artists.m4a",
     "no-tags.aac", "no-tags.wav", "broken.flac", "empty.mp3",
-)
+) + GAPLESS_FILES
 
-/** Generated tones of one second. Their addresses must be resolved, like those of the library. */
+/** Generated tones. Their addresses must be resolved, like those of the library. */
 @OptIn(UnstableApi::class)
 class AssetPlaybackService : PlaybackService() {
     override fun trackSource() = object : TrackSource {
@@ -52,7 +52,8 @@ class AssetPlaybackService : PlaybackService() {
     }
 
     override fun equalizer() = equalizer
-    override fun extraProcessors() = listOf(TeeAudioProcessor(Loudness))
+    override fun extraProcessors() = listOf(TeeAudioProcessor(Loudness), TeeAudioProcessor(Recording))
+    override fun buildPlayer() = super.buildPlayer().apply { addAnalyticsListener(Recording.outputs) }
 
     companion object {
         val equalizer = MutableStateFlow<EqualizerGains?>(null)

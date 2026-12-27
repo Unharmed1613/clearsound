@@ -1,17 +1,21 @@
 """Creates tagged test music from generated sine tones. No foreign recordings.
 
-Usage: python make-test-music.py <target folder> [--many 5000 | --artists | --playlists]
+Usage: python make-test-music.py <target folder> [--many 5000 | --artists | --playlists | --gapless]
 --many creates a large collection instead: 200 artists, 10 tracks per album, with guests,
 samplers, CD folders and folder pictures.
 --artists creates folders of artists with artist.jpg and artist.nfo, as other programs write them.
 --playlists creates two albums with M3U files and lists as streaming services export them.
+--gapless creates one tone cut in two in every format, to measure the seam between two titles.
 Needs ffmpeg on the PATH and mutagen (install it in a venv outside the repository).
 """
 import argparse
 import base64
+import math
 import random
 import struct
 import subprocess
+import tempfile
+import wave
 import zlib
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -243,12 +247,42 @@ def playlists(target: Path) -> None:
     (lists / "lines.txt").write_text("\n".join(f"{band} - {title}" for title, _ in chosen) + "\n", "utf-8")
 
 
+GAPLESS_SECONDS = 3
+GAPLESS_CUT = 66_283
+
+
+def gapless(target: Path) -> None:
+    """A tone that goes on from part 1 to part 2. Neither its period nor the frames of the codecs fit the cut."""
+    def write(path: Path, samples: list[int], rate: int) -> None:
+        with wave.open(str(path), "wb") as out:
+            out.setparams((2, 2, rate, 0, "NONE", ""))
+            out.writeframes(b"".join(struct.pack("<hh", value, value) for value in samples))
+
+    with tempfile.TemporaryDirectory() as temp:
+        for ending in ("flac", "wav", "mp3", "m4a", "ogg", "opus"):
+            rate = 48_000 if ending == "opus" else 44_100
+            tone = [round(16_384 * math.sin(2 * math.pi * 441.3 * i / rate)) for i in range(GAPLESS_SECONDS * rate)]
+            for number, part in enumerate((tone[:GAPLESS_CUT], tone[GAPLESS_CUT:]), 1):
+                path = target / f"part-{number}.{ending}"
+                if ending == "wav":
+                    write(path, part, rate)
+                    continue
+                source = Path(temp) / "part.wav"
+                write(source, part, rate)
+                subprocess.run(
+                    ["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-map_metadata", "-1",
+                     "-fflags", "+bitexact", "-b:a", "192k", *CODECS[ending], str(path)],
+                    check=True,
+                )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
     parser.add_argument("--many", type=int, default=0)
     parser.add_argument("--artists", action="store_true")
     parser.add_argument("--playlists", action="store_true")
+    parser.add_argument("--gapless", action="store_true")
     args = parser.parse_args()
     args.target.mkdir(parents=True, exist_ok=True)
     if args.many:
@@ -257,6 +291,8 @@ def main() -> None:
         artists(args.target)
     elif args.playlists:
         playlists(args.target)
+    elif args.gapless:
+        gapless(args.target)
     else:
         base_set(args.target)
 
