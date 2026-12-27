@@ -73,7 +73,7 @@ class HomeScreenTest {
     private val links = HomeLinks(
         search = { opened += "search" }, artists = { opened += "artists" }, albums = { opened += "albums" },
         songs = { opened += "songs" }, genres = { opened += "genres" },
-        folders = { opened += "folders" }, lists = { opened += "lists" },
+        years = { opened += "years" }, folders = { opened += "folders" }, lists = { opened += "lists" },
         album = { opened += "album $it" }, artist = { opened += "artist $it" }, playlist = { opened += "playlist $it" },
     )
 
@@ -128,7 +128,7 @@ class HomeScreenTest {
 
     private fun node(text: String) = rule.onNodeWithText(text, substring = true)
     private fun tap(text: String) = node(text).performClick()
-    private val buttons = listOf("Artists", "Albums", "Songs", "Genres", "Folders", "Lists")
+    private val buttons = listOf("Artists", "Albums", "Songs", "Genres", "Years", "Folders", "Lists")
     private val titles = listOf(
         "Continue listening", "Recently played", "Your mix", "Your artists", "Not heard in a while", "New in the library", "Never heard", "Playlists",
     )
@@ -137,7 +137,7 @@ class HomeScreenTest {
         show(null)
         val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         for (name in listOf("Artist, album or track") + buttons) rule.onNodeWithText(name).assertIsDisplayed().assert(button).performClick()
-        assertEquals(listOf("search", "artists", "albums", "songs", "genres", "folders", "lists"), opened)
+        assertEquals(listOf("search", "artists", "albums", "songs", "genres", "years", "folders", "lists"), opened)
         rule.onAllNodes(isHeading()).assertCountEquals(0)
     }
 

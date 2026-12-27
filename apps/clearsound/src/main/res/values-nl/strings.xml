@@ -14,6 +14,9 @@
     <string name="songs">Nummers</string>
     <string name="genres">Genres</string>
     <string name="no_genre">Geen genre</string>
+    <string name="years">Jaren</string>
+    <string name="decade">Jaren %1$s</string>
+    <string name="no_year">Zonder jaar</string>
     <string name="tab_folders">Mappen</string>
     <string name="tab_lists">Lijsten</string>
     <string name="tab_favorites">Favoriete nummers</string>

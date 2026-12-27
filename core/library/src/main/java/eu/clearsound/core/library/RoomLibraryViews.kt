@@ -235,6 +235,22 @@ internal class RoomLibraryViews(
         )
     }
 
+    override val years: Flow<List<YearRow>> = live {
+        dao.albums().groupingBy { it.knownYear() }.eachCount().map { (year, count) -> YearRow(year, count) }
+            .sortedByDescending { it.year ?: Int.MIN_VALUE }
+    }
+
+    override fun albumsOf(years: IntRange?): Flow<AlbumSelection> = live {
+        val albums = dao.albums().filter { album -> album.knownYear().let { if (years == null) it == null else it != null && it in years } }
+            .sortedByName { it.title }.sortedByDescending { it.knownYear() ?: 0 }
+        if (albums.isEmpty()) return@live AlbumSelection(emptyList(), emptyList())
+        val tracks = dao.tracks().groupBy { it.track.albumId }
+        AlbumSelection(albums.map { it.toRow() }, albums.flatMap { tracks[it.id].orEmpty().inAlbumOrder() }.map { it.track.id })
+    }
+
+    /** Some tags say 0 or 19955. */
+    private fun Album.knownYear() = year?.takeIf { it in 1000..2999 }
+
     override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = live {
         artistLinks(listOf(trackId))[trackId].orEmpty()
     }

@@ -113,6 +113,12 @@ data class GenreRow(val id: Long, val name: String?, val albumCount: Int)
 
 /** [albums]: all with a track of the genre. [trackIds]: only the tracks of the genre, in the order of the albums. */
 data class GenreDetail(val genre: GenreRow, val albums: List<AlbumRow>, val trackIds: List<Long>)
+
+/** [year] is null for albums without one. */
+data class YearRow(val year: Int?, val albumCount: Int)
+
+/** Albums, and the ids of their tracks in the same order. */
+data class AlbumSelection(val albums: List<AlbumRow>, val trackIds: List<Long>)
 data class FolderEntry(val path: String, val name: String)
 data class FolderListing(val path: String?, val folders: List<FolderEntry>, val tracks: List<TrackRow>)
 data class SearchResult(val artists: List<ArtistRow>, val albums: List<AlbumRow>, val tracks: List<TrackRow>)
@@ -191,6 +197,12 @@ interface LibraryViews {
 
     /** Null if there is no such genre (any more). */
     fun genre(id: Long): Flow<GenreDetail?>
+
+    /** The latest first, the albums without one last. A year that cannot be right counts as none. */
+    val years: Flow<List<YearRow>>
+
+    /** The latest first. [years] is null for the albums without one. */
+    fun albumsOf(years: IntRange?): Flow<AlbumSelection>
 
     /** In the order of the tag. Empty without an artist, or if the track is gone. */
     fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>>

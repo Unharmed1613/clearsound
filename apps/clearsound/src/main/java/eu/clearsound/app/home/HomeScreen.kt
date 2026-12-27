@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MusicNote
@@ -81,6 +82,7 @@ private fun grown(width: Dp): Dp = width * LocalDensity.current.fontScale.coerce
 /** Where the start page leads to. */
 class HomeLinks(
     val search: () -> Unit, val artists: () -> Unit, val albums: () -> Unit, val songs: () -> Unit, val genres: () -> Unit,
+    val years: () -> Unit,
     val folders: () -> Unit, val lists: () -> Unit,
     val album: (Long) -> Unit, val artist: (Long) -> Unit, val playlist: (Long) -> Unit,
 )
@@ -103,6 +105,7 @@ fun HomeContent(home: Home?, links: HomeLinks, noMusic: Boolean = false) {
                 ViewButton(stringResource(R.string.tab_albums), Icons.Outlined.Album, links.albums)
                 ViewButton(stringResource(R.string.songs), Icons.Outlined.MusicNote, links.songs)
                 ViewButton(stringResource(R.string.genres), Icons.Outlined.LocalOffer, links.genres)
+                ViewButton(stringResource(R.string.years), Icons.Outlined.DateRange, links.years)
                 ViewButton(stringResource(R.string.tab_folders), Icons.Outlined.Folder, links.folders)
                 ViewButton(stringResource(R.string.tab_lists), Icons.AutoMirrored.Outlined.QueueMusic, links.lists)
             }

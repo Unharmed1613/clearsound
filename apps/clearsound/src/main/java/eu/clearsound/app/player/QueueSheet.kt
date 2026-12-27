@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
+import eu.clearsound.app.genres.label
 import eu.clearsound.app.ui.EditableRow
 import eu.clearsound.app.ui.ListRow
 import eu.clearsound.app.ui.Message
@@ -157,6 +158,7 @@ private fun ListOrigin.displayName(): String = when (this) {
     ListOrigin.Mix -> stringResource(R.string.home_mix)
     ListOrigin.Songs -> stringResource(R.string.songs)
     is ListOrigin.Genre -> name.ifEmpty { stringResource(R.string.no_genre) }
+    is ListOrigin.Years -> years.label()
     is ListOrigin.Album -> title.ifEmpty { stringResource(R.string.unknown_album) }
     is ListOrigin.Folder -> name
     is ListOrigin.Playlist -> name

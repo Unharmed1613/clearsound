@@ -14,6 +14,9 @@
     <string name="songs">Lagu</string>
     <string name="genres">Genre</string>
     <string name="no_genre">Tanpa genre</string>
+    <string name="years">Tahun</string>
+    <string name="decade">%1$s-an</string>
+    <string name="no_year">Tanpa tahun</string>
     <string name="tab_folders">Folder</string>
     <string name="tab_lists">Daftar</string>
     <string name="tab_favorites">Lagu favorit</string>

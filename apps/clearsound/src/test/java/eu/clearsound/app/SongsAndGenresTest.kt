@@ -10,12 +10,14 @@ import androidx.compose.ui.test.performClick
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
+import eu.clearsound.core.library.AlbumSelection
 import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.GenreDetail
 import eu.clearsound.core.library.GenreRow
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.NO_GENRE_ID
 import eu.clearsound.core.library.TrackRow
+import eu.clearsound.core.library.YearRow
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.player.PlayRequest
@@ -44,6 +46,10 @@ class SongsAndGenresTest {
         override val tracks = flowOf(listOf(track(1), track(2), track(3)))
         override val genres = flowOf(listOf(GenreRow(3, "Pop", 1), GenreRow(NO_GENRE_ID, null, 2)))
         override fun genre(id: Long) = pop
+        override val years = flowOf(listOf(YearRow(2001, 1), YearRow(1993, 2), YearRow(null, 1)))
+        override fun albumsOf(years: IntRange?) = flowOf(
+            AlbumSelection(listOf(album), when (years) { 1990..1999 -> listOf(1, 2, 3); 1993..1993 -> listOf(1, 2); null -> listOf(3); else -> emptyList() }),
+        )
         override fun album(id: Long) = flowOf(AlbumDetail(album, listOf(track(1))))
     }
     private val player = FakePlayer()
@@ -78,6 +84,22 @@ class SongsAndGenresTest {
         tap("Pop")
         tap("Debut")
         rule.onNodeWithContentDescription("Favorite: Debut").assertIsDisplayed()
+    }
+
+    @Test fun decadeAndYearOpenDifferentLists() {
+        for (years in listOf("1990s", "1993", "No year")) {
+            tap("Years")
+            tap(years)
+            tap("Play")
+            repeat(2) {
+                rule.onNodeWithContentDescription("Back").performClick()
+                rule.waitForIdle()
+            }
+        }
+        assertEquals(
+            listOf(listOf(1L, 2, 3) to "years#1990-1999/", listOf(1L, 2) to "years#1993-1993/", listOf(3L) to "years/"),
+            player.requests.map { it.ids to it.origin },
+        )
     }
 
     @Test fun aGenreThatGoesClosesItsPage() {

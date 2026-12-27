@@ -14,6 +14,9 @@
     <string name="songs">गाने</string>
     <string name="genres">शैलियाँ</string>
     <string name="no_genre">कोई शैली नहीं</string>
+    <string name="years">साल</string>
+    <string name="decade">%1$s का दशक</string>
+    <string name="no_year">बिना साल</string>
     <string name="tab_folders">फ़ोल्डर</string>
     <string name="tab_lists">सूचियाँ</string>
     <string name="tab_favorites">पसंदीदा गाने</string>

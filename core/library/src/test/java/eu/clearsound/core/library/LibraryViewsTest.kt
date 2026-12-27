@@ -515,6 +515,16 @@ class LibraryViewsTest {
         assertEquals(listOf(ids["3"], ids["1"]), detail.trackIds)
     }
 
+    @Test fun yearsRunFromNewToOldAndADecadeHoldsItsYears() = runTest {
+        for ((i, year) in listOf(1990, 2000, 1999, null, 1990, 0, 19_955).withIndex()) add("$i.mp3", album = "Album ${9 - i}", year = year)
+        assertEquals(listOf(2000 to 1, 1999 to 1, 1990 to 2, null to 3), views.years.first().map { it.year to it.albumCount })
+        val decade = views.albumsOf(1990..1999).first()
+        assertEquals(listOf("Album 7", "Album 5", "Album 9"), decade.albums.map { it.title })
+        assertEquals(listOf("2", "4", "0"), decade.trackIds.map { id -> views.tracks.first().single { it.id == id }.title })
+        assertEquals(3, views.albumsOf(null).first().albums.size)
+        assertEquals(AlbumSelection(emptyList(), emptyList()), views.albumsOf(1800..1809).first())
+    }
+
     @Test fun aGenreGoesWithItsLastTrack() = runTest {
         add("1.mp3", genre = "Rock")
         val rock = views.genres.first().single().id

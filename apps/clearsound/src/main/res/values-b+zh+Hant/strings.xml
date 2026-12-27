@@ -14,6 +14,9 @@
     <string name="songs">歌曲</string>
     <string name="genres">曲風</string>
     <string name="no_genre">無曲風</string>
+    <string name="years">年份</string>
+    <string name="decade">%1$s 年代</string>
+    <string name="no_year">無年份</string>
     <string name="tab_folders">資料夾</string>
     <string name="tab_lists">清單</string>
     <string name="tab_favorites">收藏的歌曲</string>

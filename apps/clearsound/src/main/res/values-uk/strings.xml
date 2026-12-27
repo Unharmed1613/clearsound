@@ -14,6 +14,9 @@
     <string name="songs">Треки</string>
     <string name="genres">Жанри</string>
     <string name="no_genre">Без жанру</string>
+    <string name="years">Роки</string>
+    <string name="decade">Десятиліття %1$s-х</string>
+    <string name="no_year">Без року</string>
     <string name="tab_folders">Папки</string>
     <string name="tab_lists">Списки</string>
     <string name="tab_favorites">Улюблені треки</string>

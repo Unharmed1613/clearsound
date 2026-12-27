@@ -24,6 +24,7 @@ class ListOriginTest {
         ListOrigin.Folder("100% Rock#1", "primary:Musik/100% Rock#1"), ListOrigin.Folder("Björk", "primary:Musik/Björk"),
         ListOrigin.Folder("Rock"),
         ListOrigin.Playlist("Sommer", 3), ListOrigin.Playlist("a/b #2", 4),
+        ListOrigin.Years(1990..1999), ListOrigin.Years(1993..1993), ListOrigin.Years(null),
     ).forEach { assertEquals(it, decodeOrigin(it.encode())) }
 
     @Test fun oldFormIsStillRead() = listOf(
@@ -47,9 +48,10 @@ class ListOriginTest {
         assertNull(ListOrigin.Album("Debut", 7).route(library))
         assertNull(ListOrigin.Folder("Rock", "p:M/Rock").route(library))
         assertNull(ListOrigin.Genre("Rock", 3).route(library))
+        assertNull(ListOrigin.Years(1990..1999).route(library))
         assertNull(ListOrigin.Mix.route(library))
     }
 
     @Test fun unknownTextShowsNothing() =
-        listOf(null, "", "mood/3", "mood#3/x", "album", "album#7").forEach { assertNull(decodeOrigin(it)) }
+        listOf(null, "", "mood/3", "mood#3/x", "years#x/", "years#1990/x", "years#1990-/", "album", "album#7").forEach { assertNull(decodeOrigin(it)) }
 }

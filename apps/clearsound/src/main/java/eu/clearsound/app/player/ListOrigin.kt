@@ -10,6 +10,7 @@ private const val OFTEN = "often"
 private const val MIX = "mix"
 private const val SONGS = "songs"
 private const val GENRE = "genre"
+private const val YEARS = "years"
 private const val ALBUM = "album"
 private const val FOLDER = "folder"
 private const val PLAYLIST = "playlist"
@@ -35,6 +36,8 @@ sealed interface ListOrigin {
     data class Album(val title: String, val id: Long? = null) : ListOrigin
     /** [name] is empty for the tracks without a genre. */
     data class Genre(val name: String, val id: Long? = null) : ListOrigin
+    /** A year, a decade, or null for the albums without a year. */
+    data class Years(val years: IntRange?) : ListOrigin
     data class Folder(val name: String, val path: String? = null) : ListOrigin
     data class Playlist(val name: String, val id: Long? = null) : ListOrigin
 }
@@ -47,6 +50,7 @@ fun ListOrigin.encode(): String = when (this) {
     ListOrigin.Songs -> SONGS
     is ListOrigin.Album -> named(ALBUM, id?.toString(), title)
     is ListOrigin.Genre -> named(GENRE, id?.toString(), name)
+    is ListOrigin.Years -> named(YEARS, years?.let { "${it.first}-${it.last}" }, "")
     // Encoded, the path has no "/", so the name begins after the first one.
     is ListOrigin.Folder -> named(FOLDER, path?.let(Uri::encode), name)
     is ListOrigin.Playlist -> named(PLAYLIST, id?.toString(), name)
@@ -71,12 +75,22 @@ fun decodeOrigin(text: String?): ListOrigin? = when {
         when (head.substringBefore('#')) {
             ALBUM -> ListOrigin.Album(name, key?.toLongOrNull())
             GENRE -> ListOrigin.Genre(name, key?.toLongOrNull())
+            YEARS -> if (key == null) ListOrigin.Years(null) else yearsOf(key)
             FOLDER -> ListOrigin.Folder(name, key?.let(Uri::decode))
             PLAYLIST -> ListOrigin.Playlist(name, key?.toLongOrNull())
             else -> null
         }
     }
 }
+
+private fun yearsOf(text: String): ListOrigin.Years? {
+    val first = text.substringBefore('-').toIntOrNull() ?: return null
+    val last = text.substringAfter('-', "").toIntOrNull() ?: return null
+    return ListOrigin.Years(first..last)
+}
+
+/** The page of these years. 0 stands for none. */
+fun yearsRoute(years: IntRange?) = "years/${years?.first ?: 0}/${years?.last ?: 0}"
 
 /** Without the ids, which only mean something on the phone they come from. Folders keep their path. */
 fun ListOrigin.withoutIds(): ListOrigin = when (this) {
@@ -95,6 +109,7 @@ suspend fun ListOrigin.route(library: LibraryViews): String? = when (this) {
     ListOrigin.Songs -> "songs"
     is ListOrigin.Album -> id?.takeIf { library.album(it).first() != null }?.let { "album/$it" }
     is ListOrigin.Genre -> id?.takeIf { library.genre(it).first() != null }?.let { "genre/$it" }
+    is ListOrigin.Years -> yearsRoute(years).takeIf { library.albumsOf(years).first().albums.isNotEmpty() }
     // A folder is there as long as there is music in or below it.
     is ListOrigin.Folder -> path
         ?.takeIf { library.folder(it).first().run { folders.isNotEmpty() || tracks.isNotEmpty() } }

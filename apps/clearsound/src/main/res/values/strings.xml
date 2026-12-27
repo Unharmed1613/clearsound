@@ -15,6 +15,10 @@
     <string name="songs">Songs</string>
     <string name="genres">Genres</string>
     <string name="no_genre">No genre</string>
+    <string name="years">Years</string>
+    <!-- The first year of a decade, as in "1990s". -->
+    <string name="decade">%1$ss</string>
+    <string name="no_year">No year</string>
     <string name="tab_folders">Folders</string>
     <string name="tab_lists">Lists</string>
     <string name="tab_favorites">Favorite songs</string>

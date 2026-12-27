@@ -96,6 +96,8 @@ import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
 import eu.clearsound.app.genres.GenreScreen
 import eu.clearsound.app.genres.GenresContent
+import eu.clearsound.app.genres.YearsContent
+import eu.clearsound.app.genres.YearsScreen
 import eu.clearsound.app.home.HomeLinks
 import eu.clearsound.app.home.HomeTab
 import eu.clearsound.app.home.HomeViewModel
@@ -114,6 +116,7 @@ import eu.clearsound.app.player.OpenedFileViewModel
 import eu.clearsound.app.player.PlayerSheet
 import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
+import eu.clearsound.app.player.yearsRoute
 import eu.clearsound.app.search.SearchScreen
 import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.settings.EqualizerScreen
@@ -330,7 +333,7 @@ private class Links(val nav: NavController) {
     fun NavBackStackEntry.homeLinks(): HomeLinks {
         fun start(tab: Tab): () -> Unit = { ifCurrent { nav.openStart(tab) } }
         return HomeLinks(
-            to("search"), start(Tab.ARTISTS), start(Tab.ALBUMS), to("songs"), to("genres"), to("folders"), start(Tab.LISTS),
+            to("search"), start(Tab.ARTISTS), start(Tab.ALBUMS), to("songs"), to("genres"), to("years"), to("folders"), start(Tab.LISTS),
             onAlbum(), onArtist(), onPlaylist(),
         )
     }
@@ -363,6 +366,14 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
         TabScreen(nav, stringResource(R.string.genres), it.onBack()) { GenresContent { genre -> it.to("genre/$genre")() } }
     }
     composable("genre/{id}", id) { GenreScreen(it.id(), it.onAlbum(), it.onBack()) }
+    composable("years") {
+        TabScreen(nav, stringResource(R.string.years), it.onBack()) { YearsContent { years -> it.to(yearsRoute(years))() } }
+    }
+    composable("years/{from}/{to}", listOf("from", "to").map { navArgument(it) { type = NavType.IntType } }) {
+        val from = requireNotNull(it.arguments).getInt("from")
+        val years = if (from == 0) null else from..requireNotNull(it.arguments).getInt("to")
+        YearsScreen(years, it.onAlbum(), it.onBack())
+    }
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
     composable("settings") { SettingsScreen(it.to("equalizer"), it.to("info"), it.onBack()) }
     composable("equalizer") { EqualizerScreen(it.onBack()) }

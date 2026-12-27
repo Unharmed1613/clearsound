@@ -14,6 +14,9 @@
     <string name="songs">Utwory</string>
     <string name="genres">Gatunki</string>
     <string name="no_genre">Bez gatunku</string>
+    <string name="years">Lata</string>
+    <string name="decade">Lata %1$s</string>
+    <string name="no_year">Bez roku</string>
     <string name="tab_folders">Foldery</string>
     <string name="tab_lists">Listy</string>
     <string name="tab_favorites">Ulubione utwory</string>

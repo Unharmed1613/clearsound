@@ -15,6 +15,9 @@
     <string name="songs">الأغاني</string>
     <string name="genres">الأنواع</string>
     <string name="no_genre">بدون نوع</string>
+    <string name="years">السنوات</string>
+    <string name="decade">عقد \u2068%1$s\u2069</string>
+    <string name="no_year">بدون سنة</string>
     <string name="tab_folders">المجلدات</string>
     <string name="tab_lists">القوائم</string>
     <string name="tab_favorites">الأغاني المفضلة</string>
