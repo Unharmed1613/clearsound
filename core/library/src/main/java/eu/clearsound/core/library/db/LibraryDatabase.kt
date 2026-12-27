@@ -8,12 +8,12 @@ import androidx.room.RoomDatabase
     entities = [
         MusicFolder::class, Track::class, Artist::class, Album::class, TrackArtist::class, AlbumArtist::class,
         Favorite::class, Playlist::class, PlaylistTrack::class, LostFile::class,
-        ArtistFolder::class, FavoriteArtist::class, PlaylistFile::class, Play::class,
+        ArtistFolder::class, FavoriteArtist::class, PlaylistFile::class, Play::class, FavoriteAlbum::class,
     ],
-    version = 7,
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
-        AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class LibraryDatabase : RoomDatabase() {

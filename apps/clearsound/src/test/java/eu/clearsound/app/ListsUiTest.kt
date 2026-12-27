@@ -165,7 +165,7 @@ class ListsUiTest {
     @Test fun listsShowFavoritesAndPlaylists() {
         openLists()
         listOf("Autofahrt", "1 track", "Sommer", "4 tracks").forEach(::shows)
-        tap("Favorites")
+        tap("Favorite songs")
         shows("No favorites yet")
         press("Back")
         shows("Sommer")
@@ -175,7 +175,7 @@ class ListsUiTest {
         library.lists.value = emptyList()
         openLists()
         shows("No playlists yet. Create one with +.")
-        shows("Favorites")
+        shows("Favorite songs")
     }
 
     @Test fun newPlaylistNeedsAFreeName() {
@@ -201,7 +201,7 @@ class ListsUiTest {
 
     @Test fun historyListsStandBelowFavorites() {
         openLists()
-        val tops = listOf("Favorites", "Favorite artists", "Recently played", "Often played", "Playlists")
+        val tops = listOf("Favorite songs", "Favorite albums", "Favorite artists", "Recently played", "Often played", "Playlists")
             .map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
         assertEquals(tops.sorted(), tops)
     }
@@ -585,9 +585,9 @@ class ListsUiTest {
         tap("AC/DC: Live?")
         export()
         press("Back")
-        tap("Favorites")
+        tap("Favorite songs")
         export()
-        assertEquals(listOf<Any?>("AC_DC_ Live_.m3u8", "Favorites.m3u8"), asked)
+        assertEquals(listOf<Any?>("AC_DC_ Live_.m3u8", "Favorite songs.m3u8"), asked)
         assertEquals(listOf("export [1] to $file", "export [2] to $file"), library.edits)
     }
 
@@ -632,7 +632,7 @@ class ListsUiTest {
 
     @Test fun emptyFavoritesHaveNoMenu() {
         openLists()
-        tap("Favorites")
+        tap("Favorite songs")
         button("More actions").assertDoesNotExist()
     }
 

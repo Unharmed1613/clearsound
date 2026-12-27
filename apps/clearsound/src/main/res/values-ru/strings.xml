@@ -13,7 +13,7 @@
     <string name="tab_albums">Альбомы</string>
     <string name="tab_folders">Папки</string>
     <string name="tab_lists">Списки</string>
-    <string name="tab_favorites">Избранное</string>
+    <string name="tab_favorites">Любимые треки</string>
     <string name="playlists">Плейлисты</string>
     <string name="new_playlist">Новый плейлист</string>
     <string name="add_playlist">Добавить плейлист</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">«%1$s» теперь в очереди</string>
     <string name="go_to_artist">Перейти к: %1$s</string>
     <string name="open_artist">открыть страницу исполнителя</string>
+    <string name="open_album">открыть страницу альбома</string>
     <string name="view">Вид</string>
     <string name="view_large">Крупная плитка</string>
     <string name="view_small">Мелкая плитка</string>
@@ -204,6 +205,9 @@
     <string name="favorite_artists">Любимые исполнители</string>
     <string name="no_favorite_artists">Любимых исполнителей пока нет</string>
     <string name="no_favorite_artists_text">Нажмите на сердечко на странице исполнителя.</string>
+    <string name="favorite_albums">Любимые альбомы</string>
+    <string name="no_favorite_albums">Любимых альбомов пока нет</string>
+    <string name="no_favorite_albums_text">Нажмите на сердечко на странице альбома.</string>
     <string name="import_hint">Выберите файл плейлиста (M3U, CSV или TXT), например из другого плеера или экспортированный из стримингового сервиса. clearsound ищет треки в ваших папках с музыкой. Ничего не скачивается.</string>
     <string name="choose_file">Выбрать файл</string>
     <string name="import_found">Найдено треков: %1$d из %2$d</string>

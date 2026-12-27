@@ -13,7 +13,7 @@
     <string name="tab_albums">Album</string>
     <string name="tab_folders">Folder</string>
     <string name="tab_lists">Daftar</string>
-    <string name="tab_favorites">Favorit</string>
+    <string name="tab_favorites">Lagu favorit</string>
     <string name="playlists">Playlist</string>
     <string name="new_playlist">Playlist baru</string>
     <string name="add_playlist">Tambah playlist</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">“%1$s” ditambahkan ke antrean</string>
     <string name="go_to_artist">Buka %1$s</string>
     <string name="open_artist">buka halaman artis</string>
+    <string name="open_album">buka halaman album</string>
     <string name="view">Tampilan</string>
     <string name="view_large">Petak besar</string>
     <string name="view_small">Petak kecil</string>
@@ -180,6 +181,9 @@
     <string name="favorite_artists">Artis favorit</string>
     <string name="no_favorite_artists">Belum ada artis favorit</string>
     <string name="no_favorite_artists_text">Ketuk ikon hati di halaman artis.</string>
+    <string name="favorite_albums">Album favorit</string>
+    <string name="no_favorite_albums">Belum ada album favorit</string>
+    <string name="no_favorite_albums_text">Ketuk ikon hati di halaman album.</string>
     <string name="import_hint">Pilih file playlist (M3U, CSV, atau TXT), misalnya dari pemutar lain atau hasil ekspor dari layanan streaming. clearsound mencari lagunya di folder musik Anda. Tidak ada yang diunduh.</string>
     <string name="choose_file">Pilih file</string>
     <string name="import_found">%1$d dari %2$d lagu ditemukan</string>

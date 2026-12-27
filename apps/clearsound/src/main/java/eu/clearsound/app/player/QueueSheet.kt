@@ -104,7 +104,7 @@ fun QueueSheet(currentIndex: Int, origin: ListOrigin?, onOpen: (route: String) -
         val rest = 1 + waiting.size
         // Always the full height: the sheet stays where it is, however few titles are left.
         Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
-            LazyColumn(Modifier.fillMaxWidth(), state = list) {
+            LazyColumn(Modifier.align(Alignment.TopCenter).fillMaxWidth(), state = list) {
                 fun LazyListScope.rows(positions: IntRange) = itemsIndexed(
                     entries.subList(positions.first, positions.last + 1), key = { _, entry -> entry.entry },
                 ) { i, entry ->

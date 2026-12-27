@@ -13,7 +13,7 @@
     <string name="tab_albums">Alben</string>
     <string name="tab_folders">Ordner</string>
     <string name="tab_lists">Listen</string>
-    <string name="tab_favorites">Favoriten</string>
+    <string name="tab_favorites">Lieblingssongs</string>
     <string name="playlists">Playlists</string>
     <string name="new_playlist">Neue Playlist</string>
     <string name="add_playlist">Playlist hinzufügen</string>
@@ -45,10 +45,10 @@
     <string name="exported_message">Playlist gespeichert</string>
     <string name="export_failed">Die Playlist konnte nicht gespeichert werden.</string>
     <string name="no_file_picker">Auf diesem Gerät gibt es keine App zum Auswählen von Dateien.</string>
-    <string name="no_favorites">Noch keine Favoriten</string>
-    <string name="no_favorites_text">Öffne das Menü neben einem Titel und wähle „Zu Favoriten“.</string>
-    <string name="favorite_add">Zu Favoriten</string>
-    <string name="favorite_remove">Aus Favoriten entfernen</string>
+    <string name="no_favorites">Noch keine Lieblingssongs</string>
+    <string name="no_favorites_text">Öffne das Menü neben einem Titel und wähle „Zu Lieblingssongs“.</string>
+    <string name="favorite_add">Zu Lieblingssongs</string>
+    <string name="favorite_remove">Aus Lieblingssongs entfernen</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s Bit</string>
     <string name="favorite">Favorit: %1$s</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">„%1$s“ eingereiht</string>
     <string name="go_to_artist">Zu %1$s</string>
     <string name="open_artist">Interpretenseite öffnen</string>
+    <string name="open_album">Albumseite öffnen</string>
     <string name="view">Ansicht</string>
     <string name="view_large">Große Kacheln</string>
     <string name="view_small">Kleine Kacheln</string>
@@ -110,7 +111,7 @@
     <string name="repeat_list">Ganze Liste</string>
     <string name="repeat_one">Dieser Titel</string>
     <string name="close_player">Player schließen</string>
-    <string name="current_list">Laufende Liste</string>
+    <string name="current_list">Wiedergabeliste</string>
     <string name="position">Stelle im Titel</string>
     <string name="position_of">%1$s von %2$s</string>
     <string name="sleep_timer">Einschlaf-Timer</string>
@@ -188,6 +189,9 @@
     <string name="favorite_artists">Lieblingsinterpreten</string>
     <string name="no_favorite_artists">Noch keine Lieblingsinterpreten</string>
     <string name="no_favorite_artists_text">Tippe auf der Seite eines Interpreten auf das Herz.</string>
+    <string name="favorite_albums">Lieblingsalben</string>
+    <string name="no_favorite_albums">Noch keine Lieblingsalben</string>
+    <string name="no_favorite_albums_text">Tippe auf der Seite eines Albums auf das Herz.</string>
     <string name="import_hint">Wähle eine Playlist-Datei (M3U, CSV oder TXT), zum Beispiel aus einem anderen Player oder exportiert aus einem Streamingdienst. clearsound sucht die Titel in deinen Musikordnern. Heruntergeladen wird nichts.</string>
     <string name="choose_file">Datei wählen</string>
     <string name="import_found">%1$d von %2$d Titeln gefunden</string>
@@ -230,5 +234,5 @@
     <string name="equalizer_electronic">Elektronisch</string>
     <string name="keep_history">Hörverlauf merken</string>
     <string name="clear_history">Hörverlauf löschen</string>
-    <string name="clear_history_text">Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Favoriten und Playlists bleiben.</string>
+    <string name="clear_history_text">Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Lieblingssongs und Playlists bleiben.</string>
 </resources>

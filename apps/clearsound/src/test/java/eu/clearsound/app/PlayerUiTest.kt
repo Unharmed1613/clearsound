@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -88,6 +90,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-w400dp-h800dp")
@@ -592,6 +595,24 @@ class PlayerUiTest {
         button("Position in the track").assertHeightIsAtLeast(44.dp)
     }
 
+    /** Material breaks it around the marker, ends it with a dot and starts it further in than the cover. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun barIsOneThinLineFromEdgeToEdge() {
+        player.nowPlaying(2, durationMs = 240_000, positionMs = 120_000)
+        openPlayer()
+        val node = button("Position in the track")
+        val bar = node.captureToImage().toPixelMap()
+        val page = bar[bar.width / 4, 0]
+        val left = node.fetchSemanticsNode().boundsInRoot.left
+        val cover = picture().boundsInRoot
+        // Within the round ends.
+        val line = ((cover.left - left).toInt() + 2 until (cover.right - left).toInt() - 2).map { bar[it, bar.height / 2] }
+        assertEquals("gaps", 0, line.count { it == page })
+        assertEquals("colors behind the marker", 1, line.takeLast(bar.width / 3).distinct().size)
+        val thickness = (0 until bar.height).count { bar[bar.width / 4, it] != page }
+        assertTrue("$thickness px thick", thickness <= with(rule.density) { 6.dp.toPx() })
+    }
+
     @Test fun barWithoutDurationIsDisabled() {
         player.nowPlaying(2, durationMs = null, positionMs = 83_000)
         openPlayer()
@@ -648,7 +669,7 @@ class PlayerUiTest {
 
     @Test fun favoritesPlayAsOneList() {
         open()
-        rule.openTab("Lists"); tap("Favorites")
+        rule.openTab("Lists"); tap("Favorite songs")
         rule.onNodeWithText("No favorites yet").assertIsDisplayed()
         library.hearts.value = listOf(9, 4, 7)
         rule.waitForIdle()
@@ -784,7 +805,7 @@ class PlayerUiTest {
         fun back() = button("Back").performClick()
         rule.openTab("Albums"); tap("Debut"); check(2); back()
         rule.openTab("Library"); tap("Folders"); tap("M"); check(5); back()
-        rule.openTab("Lists"); tap("Favorites"); check(7); back()
+        rule.openTab("Lists"); tap("Favorite songs"); check(7); back()
         rule.openTab("Artists"); tap("Björk"); check(9); back()
         search(); check(6)
     }
@@ -988,9 +1009,15 @@ class PlayerUiTest {
         missing("After that")
     }
 
+    @Test fun aShortListStandsAtTheTop() {
+        openQueue(queueOf(1, 2, 3))
+        val heading = rule.onNodeWithText("Current list").fetchSemanticsNode().boundsInRoot
+        assertTrue("${top("Entry 2")} right below $heading", top("Entry 2") - heading.bottom < 60)
+    }
+
     @Test fun queueSaysWhereItComesFrom() {
         openQueue(origin = "album/Debut")
-        val texts = listOf("folder/M" to "M", "favorites" to "Favorites", "album/" to "Unknown album", "playlist/Sommer" to "Sommer")
+        val texts = listOf("folder/M" to "M", "favorites" to "Favorite songs", "album/" to "Unknown album", "playlist/Sommer" to "Sommer")
         rule.onNodeWithText("Playing from: Debut").assertIsDisplayed()
         texts.forEach { (origin, name) ->
             player.state.value = player.state.value.copy(origin = origin)
@@ -1010,9 +1037,9 @@ class PlayerUiTest {
         open()
         rule.onNodeWithTag("miniPlayer").performClick()
         rule.waitForIdle()
-        button("Laufende Liste").performClick()
+        button("Wiedergabeliste").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Wiedergabe von: Favoriten").assertIsDisplayed()
+        rule.onNodeWithText("Wiedergabe von: Lieblingssongs").assertIsDisplayed()
     }
 
     private fun originRow(name: String) = rule.onNodeWithText("Playing from: $name")
@@ -1074,7 +1101,7 @@ class PlayerUiTest {
         rule.waitForIdle()
         assertPlayerClosed()
         rule.onNodeWithText("No tracks yet").assertIsDisplayed()
-        listOf("favorites" to "Favorites", "recent" to "Recently played", "often" to "Often played").forEach { (origin, name) ->
+        listOf("favorites" to "Favorite songs", "recent" to "Recently played", "often" to "Often played").forEach { (origin, name) ->
             player.state.value = player.state.value.copy(origin = origin)
             openPlayerList()
             originRow(name).performClick()

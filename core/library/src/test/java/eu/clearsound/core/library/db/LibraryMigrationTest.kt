@@ -152,4 +152,22 @@ class LibraryMigrationTest {
             db.close()
         }
     }
+
+    @Test fun everythingSurvivesVersion8() = runTest {
+        create("old7.db", 7) {
+            it.execSQL("INSERT INTO favorite VALUES ('p:M/1.mp3', 5)")
+            it.execSQL("INSERT INTO favorite_artist VALUES ('björk', 'Björk', 5)")
+            it.execSQL("INSERT INTO playlist VALUES (3, 'Summer', 5)")
+            it.execSQL("INSERT INTO playlist_track VALUES (1, 3, 0, 'p:M/1.mp3')")
+            it.execSQL("INSERT INTO play VALUES (1, 'p:M/1.mp3', 9, NULL)")
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old7.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            fun count(table: String) = db.query("SELECT COUNT(*) FROM $table", null).use { c -> c.moveToFirst(); c.getInt(0) }
+            assertEquals(listOf(1, 1, 1, 1, 1), listOf("favorite", "favorite_artist", "playlist", "playlist_track", "play").map(::count))
+            assertEquals(0, count("favorite_album"))
+        } finally {
+            db.close()
+        }
+    }
 }

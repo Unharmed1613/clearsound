@@ -7,6 +7,7 @@ import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistDetail
 import eu.clearsound.core.library.ArtistLink
 import eu.clearsound.core.library.ArtistRow
+import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.CoverSource
 import eu.clearsound.core.library.FolderListing
 import eu.clearsound.core.library.ImportResult
@@ -80,6 +81,13 @@ open class FakeLibrary : LibraryRepository {
             if (favorite) listOf(ArtistRow(artistId, "Artist $artistId", 1, 0)) + others else others
         }
 
+    override val favoriteAlbums = MutableStateFlow(emptyList<AlbumRow>())
+    override suspend fun setFavoriteAlbum(albumId: Long, favorite: Boolean) =
+        favoriteAlbums.update { all ->
+            val others = all.filter { it.id != albumId }
+            if (favorite) listOf(AlbumRow(albumId, "Album $albumId", null, false, null, CoverRef(albumId, 1))) + others else others
+        }
+
     /** What the playlist screens show. */
     val lists = MutableStateFlow(emptyList<PlaylistDetail>())
 
@@ -123,6 +131,8 @@ open class FakeLibrary : LibraryRepository {
     override fun album(id: Long): Flow<AlbumDetail?> = emptyFlow()
     var trackArtists: (Long) -> List<ArtistLink> = { emptyList() }
     override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = flowOf(trackArtists(trackId))
+    var trackAlbum: (Long) -> Long? = { null }
+    override fun albumOfTrack(trackId: Long): Flow<Long?> = flowOf(trackAlbum(trackId))
     override fun folder(path: String?): Flow<FolderListing> = emptyFlow()
     override fun search(query: String): Flow<SearchResult> {
         searches += query

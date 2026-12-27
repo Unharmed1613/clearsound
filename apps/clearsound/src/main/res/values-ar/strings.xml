@@ -14,7 +14,7 @@
     <string name="tab_albums">الألبومات</string>
     <string name="tab_folders">المجلدات</string>
     <string name="tab_lists">القوائم</string>
-    <string name="tab_favorites">المفضلة</string>
+    <string name="tab_favorites">الأغاني المفضلة</string>
     <string name="playlists">قوائم التشغيل</string>
     <string name="new_playlist">قائمة تشغيل جديدة</string>
     <string name="add_playlist">إضافة قائمة تشغيل</string>
@@ -76,6 +76,7 @@
     <string name="queued_message">تمت إضافة «\u2068%1$s\u2069» إلى قائمة الانتظار</string>
     <string name="go_to_artist">الانتقال إلى \u2068%1$s\u2069</string>
     <string name="open_artist">فتح صفحة الفنان</string>
+    <string name="open_album">فتح صفحة الألبوم</string>
     <string name="view">العرض</string>
     <string name="view_large">مربعات كبيرة</string>
     <string name="view_small">مربعات صغيرة</string>
@@ -221,6 +222,9 @@
     <string name="favorite_artists">الفنانون المفضلون</string>
     <string name="no_favorite_artists">لا يوجد فنانون مفضلون بعد</string>
     <string name="no_favorite_artists_text">اضغط على القلب في صفحة أحد الفنانين.</string>
+    <string name="favorite_albums">الألبومات المفضلة</string>
+    <string name="no_favorite_albums">لا توجد ألبومات مفضلة بعد</string>
+    <string name="no_favorite_albums_text">اضغط على القلب في صفحة أحد الألبومات.</string>
     <string name="import_hint">اختر ملف قائمة تشغيل (M3U أو CSV أو TXT)، مثلًا من مشغّل آخر أو مُصدَّرًا من خدمة بث. يبحث clearsound عن الأغاني في مجلدات الموسيقى لديك. لا يُنزَّل أي شيء.</string>
     <string name="choose_file">اختيار ملف</string>
     <string name="import_found">عُثر على %1$d من أصل %2$d من الأغاني</string>

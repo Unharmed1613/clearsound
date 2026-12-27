@@ -151,6 +151,44 @@ class ArtistLinksTest {
         rule.onNodeWithText("Page of 1").assertIsDisplayed()
     }
 
+    private fun assertAlbumPage() {
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Favorite: Debut").assertIsDisplayed()
+    }
+
+    @Test fun titleInThePlayerOpensTheAlbum() {
+        library.trackAlbum = { if (it == 2L) 7L else null }
+        openPlayer()
+        rule.onNode(hasText("Now 2") and hasAnyAncestor(hasTestTag("player"))).performClick()
+        assertAlbumPage()
+    }
+
+    @Test fun coverInThePlayerOpensTheAlbum() {
+        library.trackAlbum = { if (it == 2L) 7L else null }
+        openPlayer()
+        rule.onNodeWithTag("cover").performClick()
+        assertAlbumPage()
+    }
+
+    @Test fun titleOfAMissingTrackIsPlainText() {
+        openPlayer()
+        rule.onNode(hasText("Now 2") and hasAnyAncestor(hasTestTag("player"))).assertHasNoClickAction()
+    }
+
+    @Test fun heartOnTheAlbumPutsItIntoTheFavoriteAlbums() {
+        openAlbum()
+        rule.onNodeWithContentDescription("Favorite: Debut").performClick()
+        assertEquals(listOf(7L), library.favoriteAlbums.value.map { it.id })
+        rule.openTab("Lists")
+        tap("Favorite albums")
+        rule.onNodeWithText("Album 7").performClick()
+        rule.onNodeWithContentDescription("Favorite: Debut").performClick()
+        assertEquals(emptyList<AlbumRow>(), library.favoriteAlbums.value)
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("No favorite albums yet").assertIsDisplayed()
+    }
+
     @Test fun severalArtistsInThePlayerAreAChoice() {
         library.trackArtists = { listOf(bjork, guest) }
         openPlayer()

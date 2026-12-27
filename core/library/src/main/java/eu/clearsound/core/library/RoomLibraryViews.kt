@@ -78,6 +78,8 @@ internal class RoomLibraryViews(
 
     override val favoriteArtists: Flow<List<ArtistRow>> = live(*ARTIST_TABLES, "favorite_artist") { dao.favoriteArtists().toArtistRows() }
 
+    override val favoriteAlbums: Flow<List<AlbumRow>> = live(*LIBRARY_TABLES, "favorite_album") { dao.favoriteAlbums().map { it.toRow() } }
+
     override val playlists: Flow<List<PlaylistRow>> = live(*LIBRARY_TABLES, *PLAYLIST_TABLES) { playlistRows() }
 
     private suspend fun playlistRows(): List<PlaylistRow> {
@@ -195,6 +197,8 @@ internal class RoomLibraryViews(
     override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = live {
         artistLinks(listOf(trackId))[trackId].orEmpty()
     }
+
+    override fun albumOfTrack(trackId: Long): Flow<Long?> = live("track") { dao.albumOfTrack(trackId) }
 
     override fun folder(path: String?): Flow<FolderListing> = live {
         if (path == null) {

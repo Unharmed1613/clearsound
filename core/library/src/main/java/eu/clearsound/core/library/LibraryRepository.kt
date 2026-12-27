@@ -29,6 +29,7 @@ interface LibraryRepository : LibraryViews, PlaylistEdits {
     /** Gives the track a heart or takes it away. */
     suspend fun setFavorite(trackId: Long, favorite: Boolean)
     suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean)
+    suspend fun setFavoriteAlbum(albumId: Long, favorite: Boolean)
 
     /** Does nothing if the track is gone. */
     suspend fun addPlay(trackId: Long, origin: String?)

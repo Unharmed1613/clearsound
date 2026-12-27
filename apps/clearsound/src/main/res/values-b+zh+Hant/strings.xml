@@ -13,7 +13,7 @@
     <string name="tab_albums">專輯</string>
     <string name="tab_folders">資料夾</string>
     <string name="tab_lists">清單</string>
-    <string name="tab_favorites">收藏</string>
+    <string name="tab_favorites">收藏的歌曲</string>
     <string name="playlists">播放清單</string>
     <string name="new_playlist">新增播放清單</string>
     <string name="add_playlist">加入播放清單</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">已將「%1$s」加入佇列</string>
     <string name="go_to_artist">前往 %1$s</string>
     <string name="open_artist">開啟藝人頁面</string>
+    <string name="open_album">開啟專輯頁面</string>
     <string name="view">檢視方式</string>
     <string name="view_large">大圖磚</string>
     <string name="view_small">小圖磚</string>
@@ -180,6 +181,9 @@
     <string name="favorite_artists">收藏的藝人</string>
     <string name="no_favorite_artists">還沒有收藏的藝人</string>
     <string name="no_favorite_artists_text">在藝人頁面點按愛心即可收藏。</string>
+    <string name="favorite_albums">收藏的專輯</string>
+    <string name="no_favorite_albums">還沒有收藏的專輯</string>
+    <string name="no_favorite_albums_text">在專輯頁面點按愛心即可收藏。</string>
     <string name="import_hint">請選擇播放清單檔案（M3U、CSV 或 TXT），例如來自其他播放器或從串流服務匯出的檔案。clearsound 會在您的音樂資料夾中尋找歌曲，不會下載任何內容。</string>
     <string name="choose_file">選擇檔案</string>
     <string name="import_found">找到 %1$d/%2$d 首歌曲</string>

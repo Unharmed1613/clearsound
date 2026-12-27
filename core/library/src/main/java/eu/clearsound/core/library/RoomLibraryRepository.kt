@@ -92,6 +92,9 @@ class RoomLibraryRepository(
     override suspend fun setFavoriteArtist(artistId: Long, favorite: Boolean) =
         if (favorite) dao.addFavoriteArtist(artistId, now()) else dao.removeFavoriteArtist(artistId)
 
+    override suspend fun setFavoriteAlbum(albumId: Long, favorite: Boolean) =
+        if (favorite) dao.addFavoriteAlbum(albumId, now()) else dao.removeFavoriteAlbum(albumId)
+
     override suspend fun addPlay(trackId: Long, origin: String?) = dao.addPlay(trackId, now(), origin)
 
     override suspend fun clearPlayHistory() = dao.clearPlays()

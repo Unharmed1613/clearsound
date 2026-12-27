@@ -13,7 +13,7 @@
     <string name="tab_albums">Álbuns</string>
     <string name="tab_folders">Pastas</string>
     <string name="tab_lists">Listas</string>
-    <string name="tab_favorites">Favoritos</string>
+    <string name="tab_favorites">Faixas favoritas</string>
     <string name="playlists">Playlists</string>
     <string name="new_playlist">Nova playlist</string>
     <string name="add_playlist">Adicionar playlist</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">“%1$s” entrou na fila</string>
     <string name="go_to_artist">Ir para %1$s</string>
     <string name="open_artist">abrir a página do artista</string>
+    <string name="open_album">abrir a página do álbum</string>
     <string name="view">Visualização</string>
     <string name="view_large">Blocos grandes</string>
     <string name="view_small">Blocos pequenos</string>
@@ -196,6 +197,9 @@
     <string name="favorite_artists">Artistas favoritos</string>
     <string name="no_favorite_artists">Nenhum artista favorito ainda</string>
     <string name="no_favorite_artists_text">Toque no coração na página de um artista.</string>
+    <string name="favorite_albums">Álbuns favoritos</string>
+    <string name="no_favorite_albums">Nenhum álbum favorito ainda</string>
+    <string name="no_favorite_albums_text">Toque no coração na página de um álbum.</string>
     <string name="import_hint">Escolha um arquivo de playlist (M3U, CSV ou TXT), por exemplo de outro player ou exportado de um serviço de streaming. O clearsound procura as faixas nas suas pastas de música. Nada é baixado.</string>
     <string name="choose_file">Escolher arquivo</string>
     <string name="import_found">%1$d de %2$d faixas encontradas</string>

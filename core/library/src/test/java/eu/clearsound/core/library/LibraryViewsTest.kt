@@ -473,6 +473,34 @@ class LibraryViewsTest {
         assertEquals(listOf("A"), views.favoriteArtists.first().map { it.name })
     }
 
+    @Test fun heartsOfAlbumsSurviveRemovingTheFolder() = runTest {
+        suspend fun music() {
+            add("1.mp3", album = "X")
+            add("2.mp3", album = "Y")
+        }
+        suspend fun album(title: String) = views.albums.first().single { it.title == title }.id
+        suspend fun hearts() = views.favoriteAlbums.first().map { it.title }
+        music()
+        db.dao().addFavoriteAlbum(album("X"), 1)
+        db.dao().addFavoriteAlbum(album("Y"), 2)
+        assertEquals(listOf("Y", "X"), hearts())
+        db.dao().removeFolder(folderId)
+        assertEquals(emptyList<String>(), hearts())
+        folderId = db.dao().insertFolder(MusicFolder(treeUri = "content://x/tree/p%3AM", documentId = "p:M", name = "M"))
+        music()
+        assertEquals(listOf("Y", "X"), hearts())
+        db.dao().removeFavoriteAlbum(album("Y"))
+        assertEquals(listOf("X"), hearts())
+    }
+
+    @Test fun trackLeadsToItsAlbum() = runTest {
+        add("1.mp3")
+        val album = views.albums.first().single().id
+        val track = onlyAlbum().tracks.single().id
+        assertEquals(album, views.albumOfTrack(track).first())
+        assertEquals(null, views.albumOfTrack(track + 1).first())
+    }
+
     @Test fun unknownArtistHasNoHeart() = runTest {
         add("1.mp3", artist = null)
         db.dao().addFavoriteArtist(UNKNOWN_ARTIST_ID, 1)

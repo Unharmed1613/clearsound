@@ -35,7 +35,7 @@ private val CLOSE_VELOCITY = 800.dp
  * the navigation, so it opens and closes the same everywhere.
  */
 @Composable
-fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit) {
+fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit) {
     // 0: covers the screen, 1: gone. Already open after a rotation, it does not rise again.
     val hidden = remember { Animatable(if (open) 0f else 1f) }
     val close by rememberUpdatedState(onClose)
@@ -44,7 +44,7 @@ fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onEqualizer: () -> Unit
     LaunchedEffect(open) {
         val velocity = releaseVelocity
         releaseVelocity = 0f
-        hidden.animateTo(if (open) 0f else 1f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, 0.001f), velocity)
+        hidden.animateTo(if (open) 0f else 1f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium, 0.001f), velocity)
     }
     if (!open && hidden.value >= 1f) return
 
@@ -80,7 +80,7 @@ fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onEqualizer: () -> Unit
                 ),
             color = LocalClearColors.current.page,
         ) {
-            PlayerScreen(shown, onArtist, onEqualizer, close)
+            PlayerScreen(shown, onArtist, onAlbum, onEqualizer, close)
         }
     }
 }

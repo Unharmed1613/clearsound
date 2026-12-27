@@ -2,6 +2,9 @@ package eu.clearsound.app
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -84,6 +87,7 @@ import eu.clearsound.app.albums.AlbumsTab
 import eu.clearsound.app.artists.ArtistAlbumsScreen
 import eu.clearsound.app.artists.ArtistScreen
 import eu.clearsound.app.artists.ArtistsTab
+import eu.clearsound.app.favorites.FavoriteAlbumsScreen
 import eu.clearsound.app.favorites.FavoriteArtistsScreen
 import eu.clearsound.app.favorites.FavoritesScreen
 import eu.clearsound.app.favorites.LocalFavorites
@@ -132,6 +136,8 @@ import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.player.PlayerControl
 import java.time.ZoneId
+
+private const val PAGE_FADE_MS = 120
 
 private enum class Tab(val route: String, val label: Int, val icon: ImageVector) {
     HOME("home", R.string.tab_library, Icons.Outlined.LibraryMusic),
@@ -194,11 +200,15 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
                     playerOpen = false
                     nav.openPage("artist/$artist")
                 }
+                val openAlbum = { album: Long ->
+                    playerOpen = false
+                    nav.openPage("album/$album")
+                }
                 val openEqualizer = {
                     playerOpen = false
                     nav.openPage("equalizer")
                 }
-                PlayerSheet(open = playerOpen && hasList, openArtist, openEqualizer) { playerOpen = false }
+                PlayerSheet(open = playerOpen && hasList, openArtist, openAlbum, openEqualizer) { playerOpen = false }
                 // Clear of the buttons: above the mini player, below those of the full player.
                 val above = if (playerOpen && hasList) 16.dp else if (hasList) 88.dp else 8.dp
                 SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = above))
@@ -255,7 +265,11 @@ private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, min
     // The other tabs are not below this one, so Back has to lead to the first.
     BackHandler(entry != null && nav.previousBackStackEntry == null && nav.currentTab(entry) != Tab.HOME) { nav.openTab(Tab.HOME) }
     val links = remember(nav) { Links(nav) }
-    NavHost(nav, startDestination = Tab.HOME.graph, modifier = Modifier.weight(1f)) {
+    NavHost(
+        nav, startDestination = Tab.HOME.graph, modifier = Modifier.weight(1f),
+        // The default takes 700 ms, which feels slow on every tap.
+        enterTransition = { fadeIn(tween(PAGE_FADE_MS)) }, exitTransition = { fadeOut(tween(PAGE_FADE_MS)) },
+    ) {
         with(links) {
             navigation(Tab.HOME.route, Tab.HOME.graph) {
                 composable(Tab.HOME.route) { TabScreen(nav, showSearch = false) { HomeTab(home, it.homeLinks()) } }
@@ -273,7 +287,8 @@ private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, min
                 composable(Tab.LISTS.route) {
                     TabScreen(nav) {
                         ListsTab(
-                            it.to("favorites"), it.to("favorite-artists"), it.to("recent"), it.to("often"), it.onPlaylist(),
+                            it.to("favorites"), it.to("favorite-albums"), it.to("favorite-artists"), it.to("recent"), it.to("often"),
+                            it.onPlaylist(),
                         )
                     }
                 }
@@ -310,6 +325,7 @@ private class Links(val nav: NavController) {
 private fun NavGraphBuilder.pages(links: Links) = with(links) {
     val id = listOf(navArgument("id") { type = NavType.LongType })
     composable("favorites") { FavoritesScreen(it.onBack()) }
+    composable("favorite-albums") { FavoriteAlbumsScreen(it.onAlbum(), it.onBack()) }
     composable("favorite-artists") { FavoriteArtistsScreen(it.onArtist(), it.onBack()) }
     composable("recent") { HistoryScreen(HistoryKind.RECENT, it.onBack()) }
     composable("often") { HistoryScreen(HistoryKind.OFTEN, it.onBack()) }

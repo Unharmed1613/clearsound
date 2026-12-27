@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -39,6 +40,14 @@ fun AlbumsTab(onAlbum: (Long) -> Unit) {
     // One grid for all views, so that the place in the list stays when the view changes.
     val grid = rememberLazyGridState()
     StartAtTopWhenResorted(order) { grid.scrollToItem(0) }
+    AlbumGrid(albums, view, state = grid, onAlbum = onAlbum)
+}
+
+@Composable
+fun AlbumGrid(
+    albums: List<AlbumRow>, view: AlbumView, modifier: Modifier = Modifier, state: LazyGridState = rememberLazyGridState(),
+    onAlbum: (Long) -> Unit,
+) {
     val list = view == AlbumView.LIST
     LazyVerticalGrid(
         when (view) {
@@ -46,8 +55,8 @@ fun AlbumsTab(onAlbum: (Long) -> Unit) {
             AlbumView.SMALL -> GridCells.Adaptive(100.dp)
             AlbumView.LIST -> GridCells.Fixed(1)
         },
-        Modifier.fillMaxSize(),
-        grid,
+        modifier.fillMaxSize(),
+        state,
         // The rows of the list bring their own margins.
         contentPadding = if (list) PaddingValues() else PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -145,11 +145,11 @@ class LibraryTrackSourceTest {
     @Test fun listsHoldFavoritesAndPlaylists() = runTest {
         playlist()
         val lists = idOf(TrackSource.ROOT, "Lists")
-        assertEquals(listOf("Favorites", "Sommer"), titles(lists))
-        assertEquals(listOf("Title 9", "Title 2"), titles(idOf(lists, "Favorites")))
+        assertEquals(listOf("Favorite songs", "Sommer"), titles(lists))
+        assertEquals(listOf("Title 9", "Title 2"), titles(idOf(lists, "Favorite songs")))
         assertEquals(listOf("Title 3", "Title 2", "Title 3"), titles(idOf(lists, "Sommer")))
         assertEquals("Sommer", source.item("playlist/3")!!.mediaMetadata.title)
-        assertEquals("Favorites", source.item("favorites")!!.mediaMetadata.title)
+        assertEquals("Favorite songs", source.item("favorites")!!.mediaMetadata.title)
         assertNull(source.item("playlist/4"))
         assertEquals(emptyList<String>(), titles("playlist/4"))
     }

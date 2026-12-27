@@ -152,6 +152,9 @@ interface LibraryViews {
     /** Artists with a heart, the latest first. Only those with music in the library. */
     val favoriteArtists: Flow<List<ArtistRow>>
 
+    /** Albums with a heart, the latest first. Only those with music in the library. */
+    val favoriteAlbums: Flow<List<AlbumRow>>
+
     val playlists: Flow<List<PlaylistRow>>
 
     /** Null if there is no such playlist (any more). */
@@ -166,6 +169,9 @@ interface LibraryViews {
 
     /** In the order of the tag. Empty without an artist, or if the track is gone. */
     fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>>
+
+    /** Null if the track is gone. */
+    fun albumOfTrack(trackId: Long): Flow<Long?>
 
     /** Null shows the music folders themselves. */
     fun folder(path: String?): Flow<FolderListing>

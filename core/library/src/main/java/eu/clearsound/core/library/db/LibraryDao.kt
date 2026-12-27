@@ -79,6 +79,11 @@ abstract class LibraryDao {
     @Query("DELETE FROM favorite_artist WHERE nameKey = (SELECT nameKey FROM artist WHERE id = :artistId)")
     abstract suspend fun removeFavoriteArtist(artistId: Long)
 
+    @Query("INSERT OR IGNORE INTO favorite_album (groupKey, addedAt) SELECT groupKey, :at FROM album WHERE id = :albumId")
+    abstract suspend fun addFavoriteAlbum(albumId: Long, at: Long)
+    @Query("DELETE FROM favorite_album WHERE groupKey = (SELECT groupKey FROM album WHERE id = :albumId)")
+    abstract suspend fun removeFavoriteAlbum(albumId: Long)
+
     // Play history
 
     /** Does nothing if the track is gone. */

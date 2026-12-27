@@ -13,7 +13,7 @@
     <string name="tab_albums">Albümler</string>
     <string name="tab_folders">Klasörler</string>
     <string name="tab_lists">Listeler</string>
-    <string name="tab_favorites">Favoriler</string>
+    <string name="tab_favorites">Favori parçalar</string>
     <string name="playlists">Çalma listeleri</string>
     <string name="new_playlist">Yeni çalma listesi</string>
     <string name="add_playlist">Çalma listesi ekle</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">“%1$s” sıraya eklendi</string>
     <string name="go_to_artist">Sanatçıya git: %1$s</string>
     <string name="open_artist">sanatçı sayfasını aç</string>
+    <string name="open_album">albüm sayfasını aç</string>
     <string name="view">Görünüm</string>
     <string name="view_large">Büyük kutucuklar</string>
     <string name="view_small">Küçük kutucuklar</string>
@@ -188,6 +189,9 @@
     <string name="favorite_artists">Favori sanatçılar</string>
     <string name="no_favorite_artists">Henüz favori sanatçı yok</string>
     <string name="no_favorite_artists_text">Bir sanatçının sayfasındaki kalbe dokunun.</string>
+    <string name="favorite_albums">Favori albümler</string>
+    <string name="no_favorite_albums">Henüz favori albüm yok</string>
+    <string name="no_favorite_albums_text">Bir albümün sayfasındaki kalbe dokunun.</string>
     <string name="import_hint">Bir çalma listesi dosyası (M3U, CSV veya TXT) seçin; örneğin başka bir oynatıcıdan ya da bir yayın hizmetinden dışa aktarılmış bir dosya. clearsound parçaları müzik klasörlerinizde arar. Hiçbir şey indirilmez.</string>
     <string name="choose_file">Dosya seç</string>
     <string name="import_found">Bulunan parça: %1$d / %2$d</string>

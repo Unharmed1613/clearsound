@@ -213,7 +213,7 @@ class AppNavigationTest {
         rule.onNodeWithText("All albums").performClick(); check("all albums")
         rule.onNodeWithText("Album 4").performClick(); check("album")
         rule.openTab("Lists")
-        rule.onNodeWithText("Favorites").performClick(); check("favorites"); button("Back")
+        rule.onNodeWithText("Favorite songs").performClick(); check("favorites"); button("Back")
         rule.onNodeWithText("Favorite artists").performClick(); check("favorite artists"); button("Back")
         rule.onNodeWithText("Summer").performClick(); check("playlist"); button("Back")
         button("Search"); check("search"); button("Back")

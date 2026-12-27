@@ -28,7 +28,7 @@ import kotlin.math.sign
 /** As a part of the width of the cover. */
 private const val FAR_ENOUGH = 0.3f
 private val FLICK = 600.dp
-private const val GLIDE_OUT_MS = 150
+private const val GLIDE_OUT_MS = 100
 
 /** How much of the way the cover follows where there is no title. */
 private const val RESISTANCE = 0.25f
@@ -84,7 +84,7 @@ fun SwipeCover(
                             }
                             offset.snapTo(-direction)
                         }
-                        offset.animateTo(0f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, 0.001f))
+                        offset.animateTo(0f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium, 0.001f))
                     }
                 },
             ),

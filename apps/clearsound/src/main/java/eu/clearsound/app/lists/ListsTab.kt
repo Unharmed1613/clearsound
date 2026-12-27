@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Person
@@ -44,10 +45,11 @@ import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.PlaylistRow
 
-/** Favorites, favorite artists, what was heard and playlists. */
+/** Favorite songs, albums and artists, what was heard and playlists. */
 @Composable
 fun ListsTab(
-    onFavorites: () -> Unit, onFavoriteArtists: () -> Unit, onRecent: () -> Unit, onOften: () -> Unit, onPlaylist: (Long) -> Unit,
+    onFavorites: () -> Unit, onFavoriteAlbums: () -> Unit, onFavoriteArtists: () -> Unit, onRecent: () -> Unit, onOften: () -> Unit,
+    onPlaylist: (Long) -> Unit,
 ) {
     val c = LocalClearColors.current
     val edit = LocalEditLibrary.current
@@ -57,6 +59,7 @@ fun ListsTab(
     var naming by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
         item(key = "favorites") { SymbolRow(stringResource(R.string.tab_favorites), Icons.Rounded.Favorite, onFavorites) }
+        item(key = "favoriteAlbums") { SymbolRow(stringResource(R.string.favorite_albums), Icons.Rounded.Album, onFavoriteAlbums) }
         item(key = "favoriteArtists") { SymbolRow(stringResource(R.string.favorite_artists), Icons.Rounded.Person, onFavoriteArtists) }
         item(key = "recent") { SymbolRow(stringResource(R.string.recently_played), Icons.Rounded.History, onRecent) }
         item(key = "often") { SymbolRow(stringResource(R.string.often_played), Icons.AutoMirrored.Rounded.TrendingUp, onOften) }

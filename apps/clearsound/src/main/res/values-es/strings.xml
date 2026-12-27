@@ -13,7 +13,7 @@
     <string name="tab_albums">Álbumes</string>
     <string name="tab_folders">Carpetas</string>
     <string name="tab_lists">Listas</string>
-    <string name="tab_favorites">Favoritos</string>
+    <string name="tab_favorites">Canciones favoritas</string>
     <string name="playlists">Listas de reproducción</string>
     <string name="new_playlist">Nueva lista de reproducción</string>
     <string name="add_playlist">Añadir lista de reproducción</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">«%1$s» se ha añadido a la cola</string>
     <string name="go_to_artist">Ir a %1$s</string>
     <string name="open_artist">abrir la página del artista</string>
+    <string name="open_album">abrir la página del álbum</string>
     <string name="view">Vista</string>
     <string name="view_large">Mosaicos grandes</string>
     <string name="view_small">Mosaicos pequeños</string>
@@ -196,6 +197,9 @@
     <string name="favorite_artists">Artistas favoritos</string>
     <string name="no_favorite_artists">Aún no hay artistas favoritos</string>
     <string name="no_favorite_artists_text">Toca el corazón en la página de un artista.</string>
+    <string name="favorite_albums">Álbumes favoritos</string>
+    <string name="no_favorite_albums">Aún no hay álbumes favoritos</string>
+    <string name="no_favorite_albums_text">Toca el corazón en la página de un álbum.</string>
     <string name="import_hint">Elige un archivo de lista de reproducción (M3U, CSV o TXT), por ejemplo de otro reproductor o exportado de un servicio de streaming. clearsound busca las canciones en tus carpetas de música. No se descarga nada.</string>
     <string name="choose_file">Elegir archivo</string>
     <string name="import_found">%1$d de %2$d canciones encontradas</string>

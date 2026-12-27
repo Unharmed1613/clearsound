@@ -14,7 +14,7 @@
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Folders</string>
     <string name="tab_lists">Lists</string>
-    <string name="tab_favorites">Favorites</string>
+    <string name="tab_favorites">Favorite songs</string>
     <string name="playlists">Playlists</string>
     <string name="new_playlist">New playlist</string>
     <string name="add_playlist">Add playlist</string>
@@ -76,6 +76,7 @@
     <string name="queued_message">“%1$s” added to the queue</string>
     <string name="go_to_artist">Go to %1$s</string>
     <string name="open_artist">open artist page</string>
+    <string name="open_album">open album page</string>
     <string name="view">View</string>
     <string name="view_large">Large tiles</string>
     <string name="view_small">Small tiles</string>
@@ -189,6 +190,9 @@
     <string name="favorite_artists">Favorite artists</string>
     <string name="no_favorite_artists">No favorite artists yet</string>
     <string name="no_favorite_artists_text">Tap the heart on the page of an artist.</string>
+    <string name="favorite_albums">Favorite albums</string>
+    <string name="no_favorite_albums">No favorite albums yet</string>
+    <string name="no_favorite_albums_text">Tap the heart on the page of an album.</string>
     <string name="import_hint">Choose a playlist file (M3U, CSV or TXT), for example from another player or exported from a streaming service. clearsound looks for the tracks in your music folders. Nothing is downloaded.</string>
     <string name="choose_file">Choose file</string>
     <string name="import_found">%1$d of %2$d tracks found</string>

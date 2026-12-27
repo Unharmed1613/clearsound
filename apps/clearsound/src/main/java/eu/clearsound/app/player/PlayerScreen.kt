@@ -1,5 +1,6 @@
 package eu.clearsound.app.player
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -7,11 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -42,13 +45,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -61,9 +68,9 @@ import eu.clearsound.app.lists.PlaylistButton
 import eu.clearsound.app.ui.ArtistLinks
 import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.MenuEntry
-import eu.clearsound.app.ui.RoundThumb
+import eu.clearsound.app.ui.SeekThumb
+import eu.clearsound.app.ui.SeekTrack
 import eu.clearsound.app.ui.TrackMenu
-import eu.clearsound.app.ui.clearSliderColors
 import eu.clearsound.app.ui.formatTime
 import eu.clearsound.app.ui.library
 import eu.clearsound.core.design.LocalClearColors
@@ -76,8 +83,13 @@ import kotlinx.coroutines.delay
 
 private val SMALLEST_COVER = 96.dp
 
+/** Buttons at the edge move out by the room around their icon, so that the icon ends where the cover does. */
+private val ICON_MARGIN = 12.dp
+
 @Composable
-fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit) {
+fun PlayerScreen(
+    state: PlayerState, onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit,
+) {
     val current = state.current ?: return
     var showSleep by rememberSaveable { mutableStateOf(false) }
     // The artists of the last title must not stay with this one.
@@ -85,6 +97,11 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onEqualizer: () -
         val library = library()
         remember { library.artistsOfTrack(current.id) }.collectAsStateWithLifecycle(emptyList()).value
     }
+    val album = key(current.id) {
+        val library = library()
+        remember { library.albumOfTrack(current.id) }.collectAsStateWithLifecycle(null).value
+    }
+    val openAlbum = album?.let { { onAlbum(it) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Header(current, artists, onArtist, onEqualizer, onClose)
         val onSleep = { showSleep = true }
@@ -94,13 +111,13 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onEqualizer: () -
             val scrolling = Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0)
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                    SwipeableCover(current, state, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
-                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist, onSleep) }
+                    SwipeableCover(current, state, openAlbum, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
+                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist, openAlbum, onSleep) }
                 }
             } else {
                 val room = constraints.maxHeight
-                CoverAbove(room, scrolling.padding(horizontal = 24.dp), { SwipeableCover(current, state, Modifier.fillMaxSize()) }) {
-                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist, onSleep) }
+                CoverAbove(room, scrolling.padding(horizontal = 24.dp), { SwipeableCover(current, state, openAlbum, Modifier.fillMaxSize()) }) {
+                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist, openAlbum, onSleep) }
                 }
             }
         }
@@ -109,10 +126,12 @@ fun PlayerScreen(state: PlayerState, onArtist: (Long) -> Unit, onEqualizer: () -
 }
 
 @Composable
-private fun SwipeableCover(current: NowPlaying, state: PlayerState, modifier: Modifier) {
+private fun SwipeableCover(current: NowPlaying, state: PlayerState, onAlbum: (() -> Unit)?, modifier: Modifier) {
     val player = LocalPlayer.current
     SwipeCover(state.hasPrevious, state.hasNext, player::previousTitle, player::next, modifier) {
-        NowPlayingCover(current, Modifier.fillMaxSize())
+        // Nameless for TalkBack: the title below leads to the same page.
+        val link = if (onAlbum == null) Modifier else Modifier.clearAndSetSemantics {}.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAlbum)
+        NowPlayingCover(current, Modifier.fillMaxSize().then(link))
     }
 }
 
@@ -157,18 +176,26 @@ private fun Header(
 
 @Composable
 private fun Controls(
-    current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit, onSleep: () -> Unit,
+    current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit, onAlbum: (() -> Unit)?, onSleep: () -> Unit,
 ) {
     val c = LocalClearColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(current.title, style = MaterialTheme.typography.headlineSmall, color = c.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            val link = if (onAlbum == null) Modifier else {
+                Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.open_album), role = Role.Button, onClick = onAlbum)
+            }
+            Text(
+                current.title, link, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = c.heading,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
             if (current.artist.isNotEmpty()) {
-                ArtistLinks(current.artist, artists, onArtist, maxLines = 2)
+                ArtistLinks(current.artist, artists, onArtist, maxLines = 2, closeToTitle = true)
             }
         }
-        FavoriteButton(current.id, current.title, iconSize = 28.dp)
-        PlaylistButton(current.id, current.title, iconSize = 28.dp)
+        Row(Modifier.offset(x = 10.dp)) {
+            FavoriteButton(current.id, current.title, iconSize = 28.dp)
+            PlaylistButton(current.id, current.title, iconSize = 28.dp)
+        }
     }
     val target = remember(current.id) { SeekTarget() }
     LeftToRight {
@@ -192,7 +219,7 @@ private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: ()
     ) {
         ModeButton(
             Icons.Rounded.Shuffle, stringResource(R.string.shuffle), state.shuffle,
-            stringResource(if (state.shuffle) R.string.shuffle_on else R.string.shuffle_off),
+            stringResource(if (state.shuffle) R.string.shuffle_on else R.string.shuffle_off), Modifier.offset(x = -ICON_MARGIN),
         ) { player.setShuffle(!state.shuffle) }
         val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading, disabledContentColor = c.body.copy(alpha = 0.38f))
         val duration = state.current?.durationMs
@@ -217,13 +244,13 @@ private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: ()
                     Repeat.ONE -> R.string.repeat_one
                 },
             ),
-            player::cycleRepeat,
+            Modifier.offset(x = ICON_MARGIN), player::cycleRepeat,
         )
     }
     // The list is right below repeat.
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).offset(x = ICON_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         ModeButton(
-            Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), state.sleepTimer != SleepTimer.Off, sleepText(state.sleepTimer), onSleep,
+            Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), state.sleepTimer != SleepTimer.Off, sleepText(state.sleepTimer), onClick = onSleep,
         )
         IconButton(LocalOpenQueue.current, colors = IconButtonDefaults.iconButtonColors(contentColor = c.mark)) {
             Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.current_list))
@@ -233,10 +260,10 @@ private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: ()
 
 /** Shuffle, repeat and sleep timer: a filled circle when on, so color is not the only sign. */
 @Composable
-private fun ModeButton(icon: ImageVector, label: String, on: Boolean, state: String, onClick: () -> Unit) {
+private fun ModeButton(icon: ImageVector, label: String, on: Boolean, state: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = LocalClearColors.current
     IconButton(
-        onClick, Modifier.semantics { stateDescription = state },
+        onClick, modifier.semantics { stateDescription = state },
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = if (on) c.tint else androidx.compose.ui.graphics.Color.Transparent,
             contentColor = if (on) c.heading else c.mark,
@@ -270,14 +297,15 @@ private fun SeekBar(current: NowPlaying, target: SeekTarget) {
         },
         onValueChangeFinished = { target.release(player) },
         enabled = duration != null,
-        modifier = Modifier.padding(top = 12.dp).semantics {
+        modifier = Modifier.semantics {
             contentDescription = label
             stateDescription = spoken
         },
-        colors = clearSliderColors(),
-        thumb = { RoundThumb(duration != null) },
+        thumb = { SeekThumb(duration != null) },
+        track = { SeekTrack(it) },
     )
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+    // Closer to the line than the room for the finger ends.
+    Row(Modifier.fillMaxWidth().offset(y = (-8).dp), Arrangement.SpaceBetween) {
         Text(formatTime(shown), style = MaterialTheme.typography.bodyMedium, color = c.body)
         if (duration != null) Text(formatTime(duration), style = MaterialTheme.typography.bodyMedium, color = c.body)
     }

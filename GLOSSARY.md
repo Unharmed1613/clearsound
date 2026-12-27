@@ -46,15 +46,18 @@ Das Bild zu einem Album, aus dem Tag der Datei oder aus `cover.jpg` im Ordner.
 _Avoid_: Artwork, Albumbild
 
 **Favorit** (`Favorite`):
-Ein **Titel** mit Herz. Alle Favoriten bilden eine automatische Liste, zuletzt gemerkte zuerst. Das Herz gehört zur Datei und übersteht das Entfernen und erneute Hinzufügen ihres **Musikordners**.
+Ein **Titel** mit Herz; die Liste heißt in der App „Lieblingssongs“. Alle Favoriten bilden eine automatische Liste, zuletzt gemerkte zuerst. Das Herz gehört zur Datei und übersteht das Entfernen und erneute Hinzufügen ihres **Musikordners**.
 
 **Lieblingsinterpret** (`FavoriteArtist`):
 Ein **Interpret** mit Herz, in einer eigenen Liste neben den **Favoriten**. Das Herz hängt am Namen.
 _Avoid_: Favorit (das ist ein Titel)
 
+**Lieblingsalbum** (`FavoriteAlbum`):
+Ein Album mit Herz, in einer eigenen Liste. Das Herz hängt an dem, was die Titel zu einem Album macht (`groupKey`), nicht an der Album-Id.
+
 ## Wiedergabe
 
-**Laufende Liste** (`Queue`):
+**Laufende Liste** (`Queue`, in der App „Wiedergabeliste“):
 Die **Titel**, die gerade nacheinander gespielt werden, z. B. ein Album. Sie liegt im Player, nicht in der **Bibliothek**. Kommende Titel lassen sich verschieben und entfernen.
 _Avoid_: Playlist (das ist eine gespeicherte Liste)
 

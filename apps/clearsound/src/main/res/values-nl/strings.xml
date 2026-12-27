@@ -13,7 +13,7 @@
     <string name="tab_albums">Albums</string>
     <string name="tab_folders">Mappen</string>
     <string name="tab_lists">Lijsten</string>
-    <string name="tab_favorites">Favorieten</string>
+    <string name="tab_favorites">Favoriete nummers</string>
     <string name="playlists">Afspeellijsten</string>
     <string name="new_playlist">Nieuwe afspeellijst</string>
     <string name="add_playlist">Afspeellijst toevoegen</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">‘%1$s’ toegevoegd aan de wachtrij</string>
     <string name="go_to_artist">Naar %1$s</string>
     <string name="open_artist">artiestpagina openen</string>
+    <string name="open_album">albumpagina openen</string>
     <string name="view">Weergave</string>
     <string name="view_large">Grote tegels</string>
     <string name="view_small">Kleine tegels</string>
@@ -188,6 +189,9 @@
     <string name="favorite_artists">Favoriete artiesten</string>
     <string name="no_favorite_artists">Nog geen favoriete artiesten</string>
     <string name="no_favorite_artists_text">Tik op het hart op de pagina van een artiest.</string>
+    <string name="favorite_albums">Favoriete albums</string>
+    <string name="no_favorite_albums">Nog geen favoriete albums</string>
+    <string name="no_favorite_albums_text">Tik op het hart op de pagina van een album.</string>
     <string name="import_hint">Kies een afspeellijstbestand (M3U, CSV of TXT), bijvoorbeeld uit een andere speler of geëxporteerd uit een streamingdienst. clearsound zoekt de nummers in je muziekmappen. Er wordt niets gedownload.</string>
     <string name="choose_file">Bestand kiezen</string>
     <string name="import_found">%1$d van %2$d nummers gevonden</string>

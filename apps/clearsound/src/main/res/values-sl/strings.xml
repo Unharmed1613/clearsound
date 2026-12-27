@@ -13,7 +13,7 @@
     <string name="tab_albums">Albumi</string>
     <string name="tab_folders">Mape</string>
     <string name="tab_lists">Seznami</string>
-    <string name="tab_favorites">Priljubljene</string>
+    <string name="tab_favorites">Priljubljene skladbe</string>
     <string name="playlists">Seznami predvajanja</string>
     <string name="new_playlist">Nov seznam predvajanja</string>
     <string name="add_playlist">Dodaj seznam predvajanja</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">»%1$s« je zdaj v čakalni vrsti</string>
     <string name="go_to_artist">Pojdi na: %1$s</string>
     <string name="open_artist">odpri stran izvajalca</string>
+    <string name="open_album">odpri stran albuma</string>
     <string name="view">Pogled</string>
     <string name="view_large">Velike ploščice</string>
     <string name="view_small">Majhne ploščice</string>
@@ -204,6 +205,9 @@
     <string name="favorite_artists">Priljubljeni izvajalci</string>
     <string name="no_favorite_artists">Ni še priljubljenih izvajalcev</string>
     <string name="no_favorite_artists_text">Dotaknite se srca na strani izvajalca.</string>
+    <string name="favorite_albums">Priljubljeni albumi</string>
+    <string name="no_favorite_albums">Ni še priljubljenih albumov</string>
+    <string name="no_favorite_albums_text">Dotaknite se srca na strani albuma.</string>
     <string name="import_hint">Izberite datoteko s seznamom predvajanja (M3U, CSV ali TXT), na primer iz drugega predvajalnika ali izvoženo iz pretočne storitve. clearsound poišče skladbe v vaših glasbenih mapah. Nič se ne prenese.</string>
     <string name="choose_file">Izberi datoteko</string>
     <string name="import_found">Najdene skladbe: %1$d od %2$d</string>

@@ -43,6 +43,9 @@ abstract class QueryDao {
     @Query("$COUNTED_ARTIST WHERE a.id IN (:ids)") abstract suspend fun artists(ids: List<Long>): List<CountedArtist>
     @Query("$COUNTED_ARTIST JOIN favorite_artist f ON f.nameKey = a.nameKey ORDER BY f.addedAt DESC, f.rowid DESC")
     abstract suspend fun favoriteArtists(): List<CountedArtist>
+    @Query("SELECT al.* FROM album al JOIN favorite_album f ON f.groupKey = al.groupKey ORDER BY f.addedAt DESC, f.rowid DESC")
+    abstract suspend fun favoriteAlbums(): List<Album>
+    @Query("SELECT albumId FROM track WHERE id = :trackId") abstract suspend fun albumOfTrack(trackId: Long): Long?
     @Query("SELECT * FROM artist WHERE search IN (:keys)") abstract suspend fun artistsBySearch(keys: List<String>): List<Artist>
 
     /** Who is on the same tracks, the most frequent first. */

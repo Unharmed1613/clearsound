@@ -31,7 +31,7 @@ import eu.clearsound.core.library.ArtistLink
 @Composable
 fun ArtistLinks(
     names: String, artists: List<ArtistLink>, onArtist: (Long) -> Unit,
-    textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, closeToTitle: Boolean = false,
 ) {
     val c = LocalClearColors.current
     val line = @Composable {
@@ -40,7 +40,9 @@ fun ArtistLinks(
             textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         )
     }
-    if (artists.isEmpty()) return line()
+    // The room for the finger is then all below the names. It is there from the start, so that nothing moves when the links arrive.
+    val alignment = if (closeToTitle) Alignment.TopStart else Alignment.CenterStart
+    if (artists.isEmpty()) return if (closeToTitle) Box(Modifier.heightIn(min = 48.dp)) { line() } else line()
     var choosing by remember(artists) { mutableStateOf(false) }
     Box {
         Box(
@@ -50,7 +52,7 @@ fun ArtistLinks(
                     if (artists.size == 1) onArtist(artists.single().id) else choosing = true
                 }
                 .heightIn(min = 48.dp),
-            contentAlignment = Alignment.CenterStart,
+            contentAlignment = alignment,
         ) { line() }
         DropdownMenu(choosing, { choosing = false }, containerColor = c.raised) {
             MenuEntries(artists.map { MenuEntry(it.name) { onArtist(it.id) } }) { choosing = false }

@@ -183,3 +183,7 @@ data class ArtistFolder(
 /** An artist with a heart. It belongs to the name, so it outlives a music folder that is taken away and added again. */
 @Entity(tableName = "favorite_artist")
 data class FavoriteArtist(@PrimaryKey val nameKey: String, val name: String, val addedAt: Long)
+
+/** An album with a heart. It belongs to what makes the album one, so it outlives a music folder that is taken away and added again. */
+@Entity(tableName = "favorite_album")
+data class FavoriteAlbum(@PrimaryKey val groupKey: String, val addedAt: Long)

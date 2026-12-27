@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import eu.clearsound.app.R
+import eu.clearsound.app.favorites.FavoriteAlbumButton
 import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
@@ -49,6 +50,7 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
         topBar = {
             ClearTopBar("", onBack) {
                 if (detail != null) {
+                    FavoriteAlbumButton(detail.album)
                     TrackMenu(
                         stringResource(R.string.more_actions), detail.tracks.map { it.id }, detail.album.displayTitle(),
                         menuOpen, { menuOpen = it },

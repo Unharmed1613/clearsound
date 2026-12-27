@@ -13,7 +13,7 @@
     <string name="tab_albums">एल्बम</string>
     <string name="tab_folders">फ़ोल्डर</string>
     <string name="tab_lists">सूचियाँ</string>
-    <string name="tab_favorites">पसंदीदा</string>
+    <string name="tab_favorites">पसंदीदा गाने</string>
     <string name="playlists">प्लेलिस्ट</string>
     <string name="new_playlist">नई प्लेलिस्ट</string>
     <string name="add_playlist">प्लेलिस्ट जोड़ें</string>
@@ -75,6 +75,7 @@
     <string name="queued_message">“%1$s” को कतार में जोड़ा गया</string>
     <string name="go_to_artist">%1$s पर जाएँ</string>
     <string name="open_artist">कलाकार का पेज खोलें</string>
+    <string name="open_album">एल्बम का पेज खोलें</string>
     <string name="view">दृश्य</string>
     <string name="view_large">बड़ी टाइलें</string>
     <string name="view_small">छोटी टाइलें</string>
@@ -188,6 +189,9 @@
     <string name="favorite_artists">पसंदीदा कलाकार</string>
     <string name="no_favorite_artists">अभी कोई पसंदीदा कलाकार नहीं</string>
     <string name="no_favorite_artists_text">किसी कलाकार के पेज पर दिल पर टैप करें।</string>
+    <string name="favorite_albums">पसंदीदा एल्बम</string>
+    <string name="no_favorite_albums">अभी कोई पसंदीदा एल्बम नहीं</string>
+    <string name="no_favorite_albums_text">किसी एल्बम के पेज पर दिल पर टैप करें।</string>
     <string name="import_hint">कोई प्लेलिस्ट फ़ाइल (M3U, CSV या TXT) चुनें, जैसे किसी दूसरे प्लेयर की या किसी स्ट्रीमिंग सेवा से एक्सपोर्ट की गई। clearsound गानों को आपके संगीत फ़ोल्डरों में खोजता है। कुछ भी डाउनलोड नहीं होता।</string>
     <string name="choose_file">फ़ाइल चुनें</string>
     <string name="import_found">%2$d में से %1$d गाने मिले</string>
