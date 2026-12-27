@@ -17,7 +17,7 @@ Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 8 von [Version 1.3](
 ## Global Constraints
 
 - Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig `feature/backup`.
-- Die Datenbank bleibt bei Version 9.
+- Die Datenbank bleibt bei Version 10 (aus Teil 6).
 - Einlesen löscht nie etwas. Eine kaputte Datei ändert gar nichts.
 - `core/library` deutet weder Herkunft noch Einstellungen.
 - Kein Internet, kein automatisches Hochladen.

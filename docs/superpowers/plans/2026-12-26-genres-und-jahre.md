@@ -1,6 +1,6 @@
 # Genres und Jahre: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 7 von [Version 1.3](2026-12-26-version-1-3.md).
+Am 26.12.2026 von Timo freigegeben. **Die Genres sind seit 27.12.2026 gebaut und in `main` (`b73a448`), die Jahre sind noch offen.** Teil 7 von [Version 1.3](2026-12-26-version-1-3.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,12 +12,12 @@ Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 7 von [Version 1.3](
 
 **Spec:** Platz 12 der Prio-Liste. Genres als Knopf oben auf der Startseite (Timo, 25.12.2026), für 1.3 gewählt am 26.12.2026; Rest unter „Festlegungen“.
 
-**Voraussetzung:** Teil 6 ist fertig (Datenbank 8).
+**Voraussetzung:** keine mehr. Die Genres wurden vor Teil 6 gebaut, die Jahre brauchen keine Änderung der Datenbank.
 
 ## Global Constraints
 
-- Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig `feature/genres`.
-- Datenbank 8 → 9. Nach dem Update wird die Musik einmal neu eingelesen; Titel, Herzen, Playlists und Hörverlauf bleiben.
+- Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig für die Jahre: `feature/years`.
+- Datenbank 8 → 9, mit den Genres erledigt. Nach dem Update wird die Musik einmal neu eingelesen; Titel, Herzen, Playlists und Hörverlauf bleiben.
 - Die Leiste unten bleibt bei vier Reitern.
 
 ## Festlegungen in diesem Plan
@@ -29,7 +29,7 @@ Vorschläge von Claude:
 3. **Genre-Seite:** oben „Abspielen“ und „Zufall“ nur mit den Titeln dieses Genres, darunter alle Alben mit mindestens einem solchen Titel. Ein Tipp öffnet das ganze Album.
 4. **Jahre:** nach Jahrzehnten gegliedert, das neueste zuerst. Ein Tipp auf „1990er“ öffnet das ganze Jahrzehnt, auf „1993“ nur das Jahr. Es zählt das Jahr des Albums, wie auf der Albumseite.
 5. **Ohne Angabe:** „Ohne Genre“ und „Ohne Jahr“ stehen am Ende, wenn es solche Titel gibt.
-6. **Startseite:** sechs Knöpfe in der Reihenfolge Interpreten, Alben, Genres, Jahre, Ordner, Listen.
+6. **Startseite:** Seit 27.12.2026 stehen dort Interpreten, Alben, Songs, Genres, Ordner, Listen („Songs“ von Timo). Wohin der Knopf für die Jahre kommt, ist damit wieder offen und vor dem Bau mit Timo zu klären.
 
 ## Review Focus
 
@@ -50,7 +50,7 @@ Vorschläge von Claude:
 
 ---
 
-### Task 1: Mehrere Genres je Titel
+### Task 1: Mehrere Genres je Titel (fertig, 27.12.2026)
 
 **Files:** wie oben, erste Zeile; Test Create `rules/GenresTest.kt`, Modify `db/LibraryDaoTest.kt`, `db/LibraryMigrationTest.kt`, `TagLibReaderTest.kt` (Gerätetest)
 
@@ -75,7 +75,7 @@ data class TrackGenre(val trackId: Long, val genreId: Long)
 - `writeTracks` ersetzt die Genres eines bekannten Titels; ungenutzte Genres werden dort und in `removeTracks` gelöscht, wie `deleteUnusedArtists`.
 - `AutoMigration(from = 8, to = 9, spec = …)`, in `onPostMigrate` `UPDATE track SET lastModified = NULL`, wie in `MIGRATION_3_4`: Der nächste Scan liest dann alles neu.
 
-- [ ] **Step 1: Tests schreiben**
+- [x] **Step 1: Tests schreiben**
 
 ```kotlin
 @Test fun splitsOnlyAtSemicolons() {
@@ -86,12 +86,14 @@ data class TrackGenre(val trackId: Long, val genreId: Long)
   - `LibraryDaoTest`: zwei Titel mit „Rock“ und „rock“ → ein Genre „Rock“; ein Titel mit zwei Genres; neu gelesen mit anderem Genre → das alte ist weg, wenn es niemand mehr hat; Musikordner entfernt → keine Genres übrig.
   - `LibraryMigrationTest.everythingSurvivesVersion9` aus `8.json` mit Herz, Playlist, Verlauf und Ordner für Favoriten; `lastModified` ist null.
   - `TagLibReaderTest`: je eine erzeugte MP3 und FLAC mit zwei Genres → beide gelesen.
-- [ ] **Step 2:** `.\gradlew.bat :core:library:testDebugUnitTest --tests "*GenresTest*"` → Kompilierfehler.
-- [ ] **Step 3: Umsetzen.** `make-test-music.py`: Titel mit zwei Genres.
-- [ ] **Step 4: Alle Tests von `core/library`, dazu `:core:library:connectedDebugAndroidTest`** → bestanden, `9.json` ist entstanden.
-- [ ] **Step 5: Commit** `Keep every genre of a track`
+- [x] **Step 2:** `.\gradlew.bat :core:library:testDebugUnitTest --tests "*GenresTest*"` → Kompilierfehler.
+- [x] **Step 3: Umsetzen.** `make-test-music.py`: Titel mit zwei Genres.
+- [x] **Step 4: Alle Tests von `core/library`, dazu `:core:library:connectedDebugAndroidTest`** → bestanden, `9.json` ist entstanden.
+- [x] **Step 5: Commit** `Keep every genre of a track`
 
-### Task 2: Genres und Jahre abfragen
+### Task 2: Genres und Jahre abfragen (Genres fertig, Jahre offen)
+
+Gebaut sind `genres` und `genre(id)`; die Seite liefert ein `GenreDetail` statt `Pair<GenreRow, AlbumSelection>`. Offen sind `YearRow`, `years`, `albumsOf` und ihre Tests.
 
 **Files:** Modify `LibraryViews.kt`, `RoomLibraryViews.kt`, `db/QueryDao.kt`, `FakeLibrary.kt`; Test Modify `LibraryViewsTest.kt`
 
@@ -125,7 +127,9 @@ fun albumsOf(years: IntRange?): Flow<AlbumSelection>
 - [ ] **Step 3: Alle Tests von `core/library`** → bestanden.
 - [ ] **Step 4: Commit** `List genres and years`
 
-### Task 3: Seiten und Knöpfe
+### Task 3: Seiten und Knöpfe (Genres fertig, Jahre offen)
+
+Gebaut sind `GenresScreen.kt`, `ListOrigin.Genre`, der Knopf und die Texte dazu, geprüft in `SongsAndGenresTest`. Offen sind `YearsScreen.kt`, `ListOrigin.Years`, der Knopf und die Texte zu den Jahren.
 
 **Files:** Create `genres/GenresScreen.kt`, `genres/YearsScreen.kt`; Modify `albums/AlbumsScreen.kt`, `home/HomeScreen.kt`, `AppNavigation.kt`, `player/ListOrigin.kt`, `QueueSheet.kt`, `res/values*/strings.xml`; Test Create `GenresUiTest.kt`, Modify `HomeScreenTest.kt`, `player/ListOriginTest.kt`
 
@@ -160,7 +164,7 @@ In Sprachen ohne eigene Form für Jahrzehnte steht „1990–1999“.
 - [ ] **Step 3: Alle Tests von `apps/clearsound`** → bestanden.
 - [ ] **Step 4: Commit** `Show genres and years`
 
-### Task 4: Im Emulator prüfen und Unterlagen
+### Task 4: Im Emulator prüfen und Unterlagen (für die Jahre)
 
 - [ ] **Step 1: Alles bauen:** `.\gradlew.bat test :apps:clearsound:lintDebug :apps:clearsound:assembleDebug --parallel` → fehlerfrei.
 - [ ] **Step 2: Update prüfen:** Debug-Version aus Teil 6 mit 5.000 erzeugten Titeln, Herzen und Playlists, dann diese darüber → einmal neu eingelesen, alles noch da, Genres vollständig. Ein Genre mit allen 5.000 Titeln abspielen, ohne Ruckeln.

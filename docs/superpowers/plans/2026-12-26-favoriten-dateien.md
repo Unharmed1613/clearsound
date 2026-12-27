@@ -12,12 +12,12 @@ Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 6 von [Version 1.3](
 
 **Spec:** Kein eigener Entwurf. Auftrag von Timo vom 26.12.2026 („Favoriten außerhalb der App ablegen“, in `clearsound-funktionen.md`); der Vorschlag für die Form steht unter „Festlegungen“.
 
-**Voraussetzung:** Teil 5 ist fertig. Die Datenbank hat seit 1.2 Version 7.
+**Voraussetzung:** Teil 5 ist fertig. Die Datenbank hat seit dem 27.12.2026 Version 9 (Lieblingsalben 8, Genres 9).
 
 ## Global Constraints
 
 - Es gilt „Gilt für alle acht Teile“ aus dem [Überblick](2026-12-26-version-1-3.md). Zweig `feature/favorite-files`.
-- Datenbank 7 → 8.
+- Datenbank 9 → 10.
 - Geschrieben wird nur in dem Unterordner, den clearsound selbst angelegt hat, und dort nur in Dateien, die es selbst angelegt hat. Musikdateien und fremde Playlist-Dateien bleiben unberührt.
 - Aus ist der Normalfall. Ohne gewählten Ordner geschieht nichts.
 - Eine Playlist oder ein Favorit verliert keinen Eintrag, nur weil Musik gerade nicht erreichbar ist.
@@ -51,7 +51,7 @@ Vorschläge von Claude, am 26.12.2026 mit dem Plan freigegeben:
 | `core/library/…/rules/MirrorFiles.kt` (neu), `rules/M3u.kt` | welche Dateien mit welchem Inhalt |
 | `core/library/…/mirror/MirrorStore.kt`, `SafMirrorStore.kt` (neu) | Dateien im Ordner anlegen, schreiben, umbenennen, löschen |
 | `core/library/…/mirror/Mirror.kt`, `MirrorWorker.kt` (neu) | Unterschiede schreiben, wann |
-| `core/library/…/db/Entities.kt`, `MirrorDao.kt` (neu), `LibraryDatabase.kt` | Tabellen, Version 8 |
+| `core/library/…/db/Entities.kt`, `MirrorDao.kt` (neu), `LibraryDatabase.kt` | Tabellen, Version 10 |
 | `core/library/…/LibraryRepository.kt`, `RoomLibraryRepository.kt`, `Library.kt`, `scan/ScanWorker.kt` | Zugang für die App |
 | `apps/clearsound/…/settings/MirrorSettings.kt` (neu), `SettingsScreen.kt`, `MainActivity.kt` | wählen, Stand sehen, ausschalten |
 
@@ -147,7 +147,7 @@ class Mirror(db: LibraryDatabase, store: MirrorStore, now: () -> Long) {
 }
 ```
 
-- Version 8 mit `AutoMigration(from = 7, to = 8)`.
+- Version 10 mit `AutoMigration(from = 9, to = 10)`.
 - **Titel ohne Datei:** Die Listen kommen aus `favorite` und `playlist_track`, links verbunden mit `track` und `lost_file`, nicht aus den Ansichten der App. Der Pfad folgt aus der `documentId`, Name und Länge aus `track`, sonst aus `lost_file`, sonst steht nur der Pfad da.
 - Musikordner ist der freigegebene Ordner, in dem die Datei liegt, sonst null.
 - **Reihenfolge bei neuen Dateien:** leer anlegen, in `mirror_file` und mit `PlaylistDao.exported(documentId)` eintragen, dann erst schreiben. Eine leere Datei ergibt keine Playlist, deshalb stört ein Scan dazwischen nicht. Nach dem Umbenennen gilt dasselbe für die neue `documentId`.
@@ -162,9 +162,9 @@ class Mirror(db: LibraryDatabase, store: MirrorStore, now: () -> Long) {
   - `aMissingFolderIsReported`: `list` gibt null → `NOT_REACHABLE`, keine weiteren Aufrufe; danach wieder da → `OK`, ohne doppelte Dateien.
   - `aFailedWriteIsTriedAgain`.
   - `theScanMakesNoPlaylistOfIt`: Ordner im Musikordner, Scan vor und nach dem Schreiben → keine neue Playlist.
-  - `LibraryMigrationTest.everythingSurvivesVersion8` aus `7.json` mit Herz, Playlist und Verlauf.
+  - `LibraryMigrationTest.everythingSurvivesVersion10` aus `9.json` mit Herz, Playlist und Verlauf.
 - [ ] **Step 2: Fehlschlag prüfen, dann umsetzen.**
-- [ ] **Step 3: Alle Tests von `core/library`** → bestanden, `schemas/…/8.json` ist entstanden.
+- [ ] **Step 3: Alle Tests von `core/library`** → bestanden, `schemas/…/10.json` ist entstanden.
 - [ ] **Step 4: Commit** `Keep files of favorites and playlists up to date`
 
 ### Task 4: Wählen und auslösen
