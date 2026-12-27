@@ -1,6 +1,6 @@
 # Equalizer: Bauplan
 
-Am 26.12.2026 von Timo freigegeben, noch nicht gebaut. Teil 3 von [Version 1.3](2026-12-26-version-1-3.md).
+Am 26.12.2026 von Timo freigegeben, am 27.12.2026 gebaut und im Emulator geprüft. Offen ist nur Timos Handy (Klang mit Kopfhörern und Lautsprecher). Abweichung: Laute Spitzen werden kurz leiser gemacht statt abgeschnitten, weil auch reines Absenken sie erhöhen kann. Teil 3 von [Version 1.3](2026-12-26-version-1-3.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -91,7 +91,7 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
 - Werte über dem Höchstwert werden begrenzt, nie umgebrochen. Grund: Die Absenkung gilt je Ton; Spitzen aus mehreren Tönen können sie knapp überschreiten.
 - Der Zustand der Filter bleibt über `onFlush` erhalten und wird nur bei `onReset` oder anderem Format gelöscht. Grund: Sonst knackt es an lückenlosen Übergängen.
 
-- [ ] **Step 1: Tests schreiben**
+- [x] **Step 1: Tests schreiben**
 
 ```kotlin
 @Test fun flatChangesNothing() =
@@ -117,10 +117,10 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
   - `changingWhilePlayingDoesNotClick`: 0 auf −12 dB mitten im Sinus → der Unterschied zweier Nachbarwerte ist nie mehr als 1,2-mal der größte im Original.
   - `aFlushKeepsTheSound`: Sinus, geteilt durch `flush` → dasselbe Ergebnis wie ungeteilt.
   - `otherFormatsPassBy`: 24 Bit → `isActive` falsch, keine Ausnahme.
-- [ ] **Step 2:** `.\gradlew.bat :core:player:testDebugUnitTest --tests "*Equalizer*"` → Kompilierfehler.
-- [ ] **Step 3: Umsetzen.**
-- [ ] **Step 4: Derselbe Lauf** → bestanden.
-- [ ] **Step 5: Commit** `Add an equalizer that never distorts`
+- [x] **Step 2:** `.\gradlew.bat :core:player:testDebugUnitTest --tests "*Equalizer*"` → Kompilierfehler.
+- [x] **Step 3: Umsetzen.**
+- [x] **Step 4: Derselbe Lauf** → bestanden.
+- [x] **Step 5: Commit** `Add an equalizer that never distorts`
 
 ### Task 2: In den Player einbauen und speichern
 
@@ -147,11 +147,11 @@ suspend fun setEqualizer(settings: DataStore<Preferences>, setting: EqualizerSet
 - Schlüssel `eq_on` (Boolean), `eq_preset` (Name), `eq_custom` („0,0,0,0,0“). Unbekannter Name oder kaputte Werte gelten als Anfangswert, Zahlen werden auf −12 bis 12 begrenzt. Bei `IOException` ausgeschaltet, danach neu lesen wie bei `keepsHistory`.
 - `buildPlayer` übergibt eine `DefaultRenderersFactory`, deren `buildAudioSink` den Equalizer und `extraProcessors()` einsetzt und die übrigen Parameter weiterreicht.
 
-- [ ] **Step 1: Tests schreiben:** `settingComesBack`; `brokenValuesAreTheDefault` (`eq_preset = "X"`, `eq_custom = "1,zwei"`, `"99,0,0,0,0"` → 12); `anUnreadableFileMeansOff`; `customValuesOutlastAPreset`; `PlaybackServiceTest.theServiceFollowsTheEqualizer`: der Flow gibt Werte und dann null aus → der Processor des Dienstes hat sie, und nach `onDestroy` wird nicht mehr gelesen.
-- [ ] **Step 2: Fehlschlag prüfen, dann umsetzen.**
-- [ ] **Step 3: Alle Tests von `core/player` und `*EqualizerSettingTest*`** → bestanden.
-- [ ] **Step 4: Gerätetest:** `$env:ANDROID_SERIAL = "emulator-5582"; .\gradlew.bat :core:player:connectedDebugAndroidTest` → alle Formate spielen wie vorher.
-- [ ] **Step 5: Commit** `Run the music through the equalizer`
+- [x] **Step 1: Tests schreiben:** `settingComesBack`; `brokenValuesAreTheDefault` (`eq_preset = "X"`, `eq_custom = "1,zwei"`, `"99,0,0,0,0"` → 12); `anUnreadableFileMeansOff`; `customValuesOutlastAPreset`; `PlaybackServiceTest.theServiceFollowsTheEqualizer`: der Flow gibt Werte und dann null aus → der Processor des Dienstes hat sie, und nach `onDestroy` wird nicht mehr gelesen.
+- [x] **Step 2: Fehlschlag prüfen, dann umsetzen.**
+- [x] **Step 3: Alle Tests von `core/player` und `*EqualizerSettingTest*`** → bestanden.
+- [x] **Step 4: Gerätetest:** `$env:ANDROID_SERIAL = "emulator-5582"; .\gradlew.bat :core:player:connectedDebugAndroidTest` → alle Formate spielen wie vorher.
+- [x] **Step 5: Commit** `Run the music through the equalizer`
 
 ### Task 3: Seite zum Einstellen
 
@@ -172,15 +172,15 @@ suspend fun setEqualizer(settings: DataStore<Preferences>, setting: EqualizerSet
 
 Dazu `equalizer_<voreinstellung>` aus der Tabelle oben.
 
-- [ ] **Step 1: Tests schreiben:** `choosingAPresetMovesTheSliders`; `movingASliderMakesItCustom` (startet bei den Werten der Voreinstellung); `offDisablesEverythingButTheSwitch`; `theLastValueIsAlwaysSaved` (zehn Werte in 100 ms); `slidersRunLeftToRightInArabic`; `reachableFromSettingsAndPlayer`; jeder Regler hat Frequenz und Wert als Beschreibung.
-- [ ] **Step 2: Fehlschlag prüfen, dann umsetzen.**
-- [ ] **Step 3: Alle Tests von `apps/clearsound`** → bestanden.
-- [ ] **Step 4: Commit** `Add the equalizer page`
+- [x] **Step 1: Tests schreiben:** `choosingAPresetMovesTheSliders`; `movingASliderMakesItCustom` (startet bei den Werten der Voreinstellung); `offDisablesEverythingButTheSwitch`; `theLastValueIsAlwaysSaved` (zehn Werte in 100 ms); `slidersRunLeftToRightInArabic`; `reachableFromSettingsAndPlayer`; jeder Regler hat Frequenz und Wert als Beschreibung.
+- [x] **Step 2: Fehlschlag prüfen, dann umsetzen.**
+- [x] **Step 3: Alle Tests von `apps/clearsound`** → bestanden.
+- [x] **Step 4: Commit** `Add the equalizer page`
 
 ### Task 4: Im Emulator prüfen und Unterlagen
 
-- [ ] **Step 1: Alles bauen:** `.\gradlew.bat test :apps:clearsound:lintDebug :apps:clearsound:assembleDebug --parallel` → fehlerfrei.
-- [ ] **Step 2: Durchspielen** auf `emulator-5582`: ein- und ausschalten, Voreinstellungen, Regler ziehen bei laufender Musik; App beenden und öffnen → Stand bleibt; Einschlaf-Timer mit Leiserwerden bei eingeschaltetem Equalizer.
-- [ ] **Step 3: Ansichten:** hell und dunkel, Deutsch und Arabisch, 200 % Schrift, Querformat. Einstellungen zurückstellen.
-- [ ] **Step 4: Unterlagen:** `GLOSSARY.md` (Equalizer, Voreinstellung), `CLAUDE.md` (`core/player`), im Projektordner Changelog, Funktionen und Entscheidungen. Für Timos Handy vormerken: Klang mit Kopfhörern und Lautsprecher.
-- [ ] **Step 5: Commit** `Document the equalizer`
+- [x] **Step 1: Alles bauen:** `.\gradlew.bat test :apps:clearsound:lintDebug :apps:clearsound:assembleDebug --parallel` → fehlerfrei.
+- [x] **Step 2: Durchspielen** auf `emulator-5582`: ein- und ausschalten, Voreinstellungen, Regler ziehen bei laufender Musik; App beenden und öffnen → Stand bleibt; Einschlaf-Timer mit Leiserwerden bei eingeschaltetem Equalizer.
+- [x] **Step 3: Ansichten:** hell und dunkel, Deutsch und Arabisch, 200 % Schrift, Querformat. Einstellungen zurückstellen.
+- [x] **Step 4: Unterlagen:** `GLOSSARY.md` (Equalizer, Voreinstellung), `CLAUDE.md` (`core/player`), im Projektordner Changelog, Funktionen und Entscheidungen. Für Timos Handy vormerken: Klang mit Kopfhörern und Lautsprecher.
+- [x] **Step 5: Commit** `Document the equalizer`
