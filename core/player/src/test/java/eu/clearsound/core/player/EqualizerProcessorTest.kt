@@ -127,15 +127,52 @@ class EqualizerProcessorTest {
         assertArrayEquals(bytes, processor.run(bytes))
     }
 
-    @Test fun aFlushKeepsTheSound() {
+    /** The player lets the first title run out, then flushes for the next. */
+    @Test fun theSeamBetweenTwoTitlesKeepsTheSound() {
         val bytes = tone(1_000.0, RATE).bytes()
         val half = bytes.size / 2 / 2 * 2
         val whole = processor(gains(6, 0, -12, 0, 0), channels = 1).let { it.run(bytes.copyOfRange(0, half)) + it.run(bytes.copyOfRange(half, bytes.size)) }
         val split = processor(gains(6, 0, -12, 0, 0), channels = 1)
         val first = split.run(bytes.copyOfRange(0, half))
         split.configure(AudioFormat(RATE, 1, C.ENCODING_PCM_16BIT))
+        split.queueEndOfStream()
         split.flush(StreamMetadata.DEFAULT)
         assertArrayEquals(whole, first + split.run(bytes.copyOfRange(half, bytes.size)))
+    }
+
+    /** Nothing ran out, so this is a jump, and the bass from before must not thump into the new place. */
+    @Test fun aJumpLeavesTheOldSoundBehind() {
+        val processor = processor(gains(6, 4, 0, 0, 0), channels = 1)
+        processor.run(tone(40.0, RATE, height = 1.0).bytes())
+        processor.flush(StreamMetadata.DEFAULT)
+        val silence = ByteArray(8_000)
+        assertArrayEquals(silence, processor.run(silence))
+    }
+
+    /** Filters shift the parts of a sound against each other, so its peaks grow even when a band is only lowered. */
+    @Test fun loudMusicDoesNotDistortWhenABandIsLowered() {
+        val loud = ShortArray(RATE) { if (it / 220 % 2 == 0) Short.MAX_VALUE else Short.MIN_VALUE }
+        val out = processor(gains(-12, 0, 0, 0, 0), channels = 1).run(loud.bytes()).shorts().drop(RATE / 5)
+        val cutOff = out.count { it == Short.MAX_VALUE || it == Short.MIN_VALUE } * 100.0 / out.size
+        assertTrue("$cutOff % cut off", cutOff < 1)
+        assertTrue("and stays loud", out.maxOf { abs(it.toInt()) } > 30_000)
+    }
+
+    /** Nor may the loudness jump back when it is switched off while peaks are being held back. */
+    @Test fun switchingOffAfterLoudPeaksDoesNotClick() {
+        val processor = processor(gains(-12, 0, 0, 0, 0), channels = 1)
+        processor.run(ShortArray(RATE) { if (it / 220 % 2 == 0) Short.MAX_VALUE else Short.MIN_VALUE }.bytes())
+        processor.gains = null
+        val tone = tone(100.0, RATE * 2)
+        val out = processor.run(tone.bytes()).shorts().drop(RATE / 10).toShortArray()
+        assertTrue(biggestStep(out) <= 1.2 * biggestStep(tone))
+    }
+
+    @Test fun bothSidesAreHeldBackAlike() {
+        val loud = ShortArray(RATE) { if (it / 220 % 2 == 0) Short.MAX_VALUE else Short.MIN_VALUE }
+        val both = ShortArray(RATE * 2) { if (it % 2 == 0) loud[it / 2] else (loud[it / 2] / 2).toShort() }
+        val out = processor(gains(-12, 0, 0, 0, 0)).run(both.bytes()).shorts()
+        for (i in out.indices step 2) assertEquals(out[i] / 2.0, out[i + 1].toDouble(), 2.0)
     }
 
     @Test fun anotherFormatStartsAfresh() {

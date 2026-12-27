@@ -14,6 +14,12 @@ import kotlin.math.pow
 private const val STEP_DB = 0.1
 private const val STEPS_PER_SECOND = 1_000
 
+/** How long it takes until most of the loudness is back after a peak. */
+private const val RELEASE_SECONDS = 0.5
+
+/** Close enough to full loudness that nobody hears the rest. */
+private const val ALL_BACK = 0.999
+
 /** Quieter than anything one can hear; still counting on would only cost time. */
 private const val NOTHING = 1e-15
 
@@ -26,7 +32,7 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
     /** From any thread; audible with the next buffer. */
     @Volatile var gains: EqualizerGains? = null
 
-    /** What [curve] and all below belong to. They outlast a flush, or the seam between two titles would click. */
+    /** What [curve] and all below belong to. They outlast the seam between two titles, or it would click. */
     private var format = AudioFormat.NOT_SET
     private var curve = EqualizerCurve(48_000)
     /** Two values for each band of each channel. */
@@ -36,6 +42,11 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
     private var untilStep = 0
     private var volume = 1.0
     private var volumeStep = 0.0
+    private var frame = DoubleArray(0)
+    /** Below 1 while peaks have to be held back. */
+    private var limit = 1.0
+    private var release = 0.0
+    private var ranOut = false
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat = when (inputAudioFormat.encoding) {
         C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT -> inputAudioFormat
@@ -43,17 +54,33 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
         else -> AudioFormat.NOT_SET
     }
 
+    override fun onQueueEndOfStream() {
+        ranOut = true
+    }
+
     override fun onFlush(streamMetadata: StreamMetadata) {
+        // Without having run out it is a jump, and the old bass would thump into the new place.
+        if (!ranOut) forget()
+        ranOut = false
         if (inputAudioFormat == format || inputAudioFormat == AudioFormat.NOT_SET) return
         format = inputAudioFormat
         curve = EqualizerCurve(format.sampleRate)
         memory = DoubleArray(format.channelCount * curve.bands * 2)
+        frame = DoubleArray(format.channelCount)
+        release = 1 / (RELEASE_SECONDS * format.sampleRate)
+        limit = 1.0
         fresh = true
+    }
+
+    private fun forget() {
+        memory.fill(0.0)
+        limit = 1.0
     }
 
     override fun onReset() {
         format = AudioFormat.NOT_SET
         memory = DoubleArray(0)
+        ranOut = false
     }
 
     override fun queueInput(input: ByteBuffer) {
@@ -61,8 +88,8 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
         val target = gains
         val output = replaceOutputBuffer(input.remaining())
         if (fresh) begin(target)
-        if (now.all { it == 0.0 } && isFlat(target)) {
-            memory.fill(0.0)
+        if (now.all { it == 0.0 } && isFlat(target) && limit > ALL_BACK) {
+            forget()
             output.put(input)
         } else {
             process(input, output, target)
@@ -86,19 +113,37 @@ internal class EqualizerProcessor : BaseAudioProcessor() {
     private fun process(input: ByteBuffer, output: ByteBuffer, target: EqualizerGains?) {
         val channels = format.channelCount
         val float = format.encoding == C.ENCODING_PCM_FLOAT
+        val full = if (float) 1.0 else -Short.MIN_VALUE.toDouble()
         while (input.hasRemaining()) {
             if (untilStep == 0) step(target)
             untilStep--
             volume += volumeStep
+            var peak = 0.0
             for (channel in 0 until channels) {
+                val sample = filter(channel, if (float) input.getFloat().toDouble() else input.getShort().toDouble())
+                frame[channel] = sample
+                peak = maxOf(peak, abs(sample))
+            }
+            holdBack(peak, full)
+            for (sample in frame) {
+                val held = sample * limit
                 if (float) {
-                    output.putFloat(filter(channel, input.getFloat().toDouble()).coerceIn(-1.0, 1.0).toFloat())
+                    output.putFloat(held.coerceIn(-1.0, 1.0).toFloat())
                 } else {
-                    val sample = Math.rint(filter(channel, input.getShort().toDouble()))
-                    output.putShort(sample.coerceIn(Short.MIN_VALUE.toDouble(), Short.MAX_VALUE.toDouble()).toInt().toShort())
+                    output.putShort(Math.rint(held).coerceIn(Short.MIN_VALUE.toDouble(), Short.MAX_VALUE.toDouble()).toInt().toShort())
                 }
             }
         }
+    }
+
+    /**
+     * The curve only keeps single tones from getting louder. Filters also shift the parts of a sound against
+     * each other, so peaks can grow even when a band is only lowered. Then everything gets quieter for a
+     * moment, all channels alike, instead of being cut off.
+     */
+    private fun holdBack(peak: Double, full: Double) {
+        limit += (1 - limit) * release
+        if (peak * limit > full) limit = full / peak
     }
 
     /** A little closer to [target], for the samples until the next step. */

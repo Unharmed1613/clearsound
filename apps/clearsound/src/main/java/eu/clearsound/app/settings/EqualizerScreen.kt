@@ -71,7 +71,7 @@ private class EqualizerViewModel(settings: DataStore<Preferences>) : ViewModel()
     private val changes = Channel<EqualizerSetting>(Channel.CONFLATED)
 
     init {
-        viewModelScope.launch { equalizerSetting(settings).takeWhile { !touched }.collect { setting.value = it } }
+        viewModelScope.launch { storedEqualizer(settings).takeWhile { !touched }.collect { setting.value = it } }
         // Not of the page: it ends by itself, after the last change is stored.
         CoroutineScope(Dispatchers.Main).launch {
             for (change in changes) {

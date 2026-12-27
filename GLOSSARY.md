@@ -109,6 +109,13 @@ _Avoid_: Springen (das ist der Wechsel des Titels), Vorhören
 Der Knopf in Androids Schnelleinstellungen, der die **laufende Liste** weiterspielt oder pausiert, auch wenn die App beendet ist. Gibt es nichts zum Weiterhören, öffnet er die App.
 _Avoid_: Widget (das gibt es nicht), Kachel für die Cover auf der **Startseite**
 
+**Equalizer** (`EqualizerSetting`, `EqualizerGains`):
+Hebt oder senkt fünf Bereiche von tief bis hoch, für alles, was spielt. Wird etwas angehoben, wird das Ganze um die höchste Anhebung leiser, damit nichts verzerrt.
+_Avoid_: Lautstärkeausgleich (der gleicht Titel aneinander an und ist nicht gebaut)
+
+**Voreinstellung** (`EqualizerPreset`):
+Feste Werte für den **Equalizer**, etwa Bass oder Stimme. Bewegt man einen Regler, wird daraus „Eigene“; diese Werte bleiben gemerkt.
+
 **Player-Dienst** (`PlaybackService`):
 Der Hintergrunddienst, der spielt. Benachrichtigung, Sperrbildschirm, Bluetooth-Tasten und später Android Auto steuern ihn.
 

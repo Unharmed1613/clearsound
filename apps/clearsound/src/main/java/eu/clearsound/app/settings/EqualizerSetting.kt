@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import eu.clearsound.core.player.EQUALIZER_BANDS
 import eu.clearsound.core.player.EQUALIZER_RANGE_DB
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 private val ON = booleanPreferencesKey("eq_on")
 private val PRESET = stringPreferencesKey("eq_preset")
@@ -37,7 +38,10 @@ data class EqualizerSetting(
 }
 
 /** Off as long as the settings cannot be read. */
-fun equalizerSetting(settings: DataStore<Preferences>): Flow<EqualizerSetting> = reading(settings, EqualizerSetting()) { stored ->
+fun equalizerSetting(settings: DataStore<Preferences>): Flow<EqualizerSetting> = storedEqualizer(settings).map { it ?: EqualizerSetting() }
+
+/** Null as long as the settings cannot be read, so that nobody stores the default over them. */
+fun storedEqualizer(settings: DataStore<Preferences>): Flow<EqualizerSetting?> = reading(settings, null) { stored ->
     EqualizerSetting(
         stored[ON] ?: false,
         EqualizerPreset.entries.firstOrNull { it.name == stored[PRESET] } ?: EqualizerPreset.FLAT,

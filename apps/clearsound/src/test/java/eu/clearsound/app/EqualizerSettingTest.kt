@@ -10,6 +10,7 @@ import eu.clearsound.app.settings.EqualizerPreset
 import eu.clearsound.app.settings.EqualizerSetting
 import eu.clearsound.app.settings.equalizerSetting
 import eu.clearsound.app.settings.setEqualizer
+import eu.clearsound.app.settings.storedEqualizer
 import java.io.IOException
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -73,5 +74,7 @@ class EqualizerSettingTest {
             }
         }
         assertEquals(listOf(false, true), equalizerSetting(shaky).take(2).toList().map { it.on })
+        reads = 0
+        assertEquals("the page must not take that for a choice", listOf(null, EqualizerPreset.ROCK), storedEqualizer(shaky).take(2).toList().map { it?.preset })
     }
 }

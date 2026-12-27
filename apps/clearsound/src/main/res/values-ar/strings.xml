@@ -258,9 +258,9 @@
     <string name="equalizer">معادل الصوت</string>
     <string name="equalizer_hint">عند رفع نطاق ما ينخفض مستوى الصوت كله قليلًا حتى لا يتشوّه.</string>
     <string name="equalizer_custom">مخصص</string>
-    <string name="equalizer_hertz">%1$s هرتز</string>
-    <string name="equalizer_kilohertz">%1$s كيلوهرتز</string>
-    <string name="equalizer_db">%1$s ديسيبل</string>
+    <string name="equalizer_hertz">\u2068%1$s\u2069 هرتز</string>
+    <string name="equalizer_kilohertz">\u2068%1$s\u2069 كيلوهرتز</string>
+    <string name="equalizer_db">\u2068%1$s\u2069 ديسيبل</string>
     <string name="equalizer_flat">محايد</string>
     <string name="equalizer_bass">الجهير</string>
     <string name="equalizer_treble">الترددات العالية</string>
