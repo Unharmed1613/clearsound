@@ -81,6 +81,10 @@ _Avoid_: externer Titel, Import
 Lieblingssongs, Lieblingsinterpreten und **Playlists** als M3U-Dateien in einem eigenen Ordner, von der App laufend auf dem neuesten Stand gehalten. Sie gehen nur hinaus: Änderungen an den Dateien kommen nicht zurück.
 _Avoid_: Export (das ist eine einzelne, einmal gespeicherte Playlist), Sicherung
 
+**Sicherung** (`Backup`):
+Eine Datei mit **Favoriten**, **Playlists**, **Hörverlauf** und Einstellungen, aber ohne Musik. Einlesen ergänzt, was fehlt, und löscht nichts. Was zu einer noch fehlenden Datei gehört, wartet, bis der **Scan** sie findet.
+_Avoid_: Export, Synchronisierung
+
 **Gehört** (`played`):
 Ein **Titel** zählt als gehört, wenn in einem Durchlauf die Hälfte oder 4 Minuten wirklich gelaufen sind, je nachdem, was zuerst kommt. Vorspulen und Pausen zählen nicht. Ein neuer Durchlauf beginnt mit jedem Titelwechsel, jeder Wiederholung und beim Zurückgehen an den Anfang.
 _Avoid_: Abgespielt (das ist auch ein nur angefangener Titel)
