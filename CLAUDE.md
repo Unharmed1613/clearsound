@@ -18,7 +18,7 @@ If a test run dies with "Unable to establish loopback connection", Java cannot c
 
 The tag reader and the decoders need a real Android: `.\gradlew.bat :core:library:connectedDebugAndroidTest` and `.\gradlew.bat :core:player:connectedDebugAndroidTest` (plays every format; `GaplessTest` measures the seam between two titles, and its `@Ignore`d formats wait for a newer Media3), with `$env:ANDROID_SERIAL = "emulator-5582"`, otherwise it also runs on every other connected device.
 
-Test music: `python tools/make-test-music.py <folder>` generates a small library with all special cases, `--many 5000` a large one. Generated tones only; the result is not committed, except that of `--gapless` in `core/player/src/androidTest/assets/gapless`.
+Test music for manual tests and screenshots: the StreamBeats library (freely licensed, used on the test emulator only, never committed). The generator `python tools/make-test-music.py <folder>` still builds a small library with all special cases for the tests (`--many 5000` a large one). Generated tones only; the result is not committed, except that of `--gapless` in `core/player/src/androidTest/assets/gapless`.
 
 Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install and test in the emulator `emulator-5582` (always `adb -s emulator-5582`), with freely licensed test music only, never bought files.
 
