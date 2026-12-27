@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -61,19 +60,12 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
                     Text(current.artist, style = MaterialTheme.typography.bodyMedium, color = c.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading, disabledContentColor = c.body.copy(alpha = 0.38f))
+            val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading)
             // Side by side, so that the title keeps as much room as possible.
             Row {
                 FavoriteButton(current.id, current.title, iconSize = 24.dp)
                 PlaylistButton(current.id, current.title, iconSize = 24.dp)
-                LeftToRight {
-                    Row {
-                        IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
-                        IconButton(player::next, enabled = state.hasNext, colors = colors) {
-                            Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(28.dp))
-                        }
-                    }
-                }
+                IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
             }
         }
     }

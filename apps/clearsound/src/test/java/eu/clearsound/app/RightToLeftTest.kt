@@ -64,11 +64,6 @@ class RightToLeftTest {
         assertEquals(listOf("next"), player.skips)
     }
 
-    @Test fun nextStaysRightOfPlayInTheMiniPlayer() {
-        open()
-        assertTrue(left("Play") < left("Next track"))
-    }
-
     @Test fun timeHasNoLeadingZeroInArabicDigits() {
         val before = Locale.getDefault()
         try {

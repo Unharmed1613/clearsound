@@ -258,6 +258,7 @@ class PlayerUiTest {
         open()
         button("Favorite: Now 2").performClick()
         assertEquals(listOf(2L), library.hearts.value)
+        button("Next track").assertDoesNotExist()
         button("Pause").assertDoesNotExist()
         button("Play").performClick()
         button("Play").assertDoesNotExist()
