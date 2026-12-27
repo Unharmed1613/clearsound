@@ -376,18 +376,15 @@ class PlaybackServiceTest {
         assertNull(kept())
     }
 
-    @Test fun swipingAwayStopsOnlyWhenPaused() {
+    @Test fun swipingAwayStopsPlaybackAndKeepsPlace() {
         val service = start()
         val controller = connect(service)
         controller.tap(1, 2)
         waitUntil { service.exo.isPlaying }
-        service.onTaskRemoved(null)
-        assertFalse(shadowOf(service).isStoppedBySelf)
         controller.seekTo(1, 1_234)
-        controller.pause()
-        waitUntil { !service.exo.playWhenReady }
         service.onTaskRemoved(null)
         assertTrue(shadowOf(service).isStoppedBySelf)
+        assertFalse(service.exo.playWhenReady)
         waitUntil { kept()!!.let { it.index == 1 && it.positionMs in 1_234..3_000 } }
     }
 

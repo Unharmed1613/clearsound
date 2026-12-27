@@ -228,10 +228,9 @@ open class PlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
-    /** Music goes on when the app is swiped away; a paused player has no reason to stay. */
+    /** Swiping the app away stops the music; the place is kept for the next start. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val playing = player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
-        if (playing) return
+        player.pause()
         savePlace()
         stopSelf()
     }

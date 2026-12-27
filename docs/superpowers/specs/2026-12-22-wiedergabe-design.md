@@ -93,7 +93,7 @@ Jetzt wird dafür nichts gebaut, auch kein Speicherformat. Der Aufbau darf diese
 
 - Kopfhörer getrennt: Pause. Beim Verbinden startet nichts (T, MVP).
 - Anruf oder andere App mit Ton: Pause, nach einer kurzen Unterbrechung geht es von selbst weiter. Bei Ansagen, z. B. vom Navi, wird die Musik nur leiser (V, Android-Standard).
-- App weggewischt: Läuft Musik, spielt sie weiter. Ist sie pausiert, beendet sich der Player-Dienst; die Stelle ist gespeichert (V).
+- App weggewischt: Die Musik stoppt, der Player-Dienst beendet sich; die Stelle ist gespeichert (T, geändert am 27.12.2026, vorher spielte laufende Musik weiter).
 
 ### Weiterhören
 
