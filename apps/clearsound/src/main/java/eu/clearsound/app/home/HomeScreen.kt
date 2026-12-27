@@ -1,6 +1,5 @@
 package eu.clearsound.app.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +30,8 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -180,16 +177,18 @@ private fun SearchButton(onClick: () -> Unit) {
     }
 }
 
+/** A quiet tile without a frame. The symbols stand below each other, whatever the length of the names. */
 @Composable
 private fun ViewButton(text: String, icon: ImageVector, onClick: () -> Unit) {
     val c = LocalClearColors.current
-    OutlinedButton(
-        onClick, Modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.heading), border = BorderStroke(1.dp, c.mark),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).background(c.card).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, Modifier.padding(end = 8.dp).size(20.dp), tint = c.mark)
-        Text(text)
+        Icon(icon, contentDescription = null, Modifier.size(22.dp), tint = c.mark)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = c.heading)
     }
 }
 
