@@ -31,7 +31,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.core.DataStore
@@ -133,7 +135,8 @@ fun EqualizerScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium, color = c.body,
             )
             Presets(setting) { preset -> model.change { it.copy(preset = preset) } }
-            setting.gains.forEachIndexed { band, db -> Band(EQUALIZER_BANDS[band], db, setting.on) { model.move(band, it) } }
+            val labels = labelWidth()
+            setting.gains.forEachIndexed { band, db -> Band(EQUALIZER_BANDS[band], db, setting.on, labels) { model.move(band, it) } }
         }
     }
 }
@@ -160,14 +163,35 @@ private fun Presets(setting: EqualizerSetting, onChoose: (EqualizerPreset) -> Un
     }
 }
 
+@Composable
+private fun bandName(hertz: Int): String =
+    if (hertz < 1_000) stringResource(R.string.equalizer_hertz, "%d".format(hertz))
+    else stringResource(R.string.equalizer_kilohertz, "%d".format(hertz / 1_000))
+
+@Composable
+private fun bandValue(db: Int): String {
+    val sign = if (db > 0) "+" else if (db < 0) "\u2212" else ""
+    return stringResource(R.string.equalizer_db, sign + "%d".format(abs(db)))
+}
+
+/** The same in every row, so that the sliders line up. The units are whole words in some languages. */
+@Composable
+private fun labelWidth(): Dp {
+    val texts = EQUALIZER_BANDS.map { bandName(it) } + bandValue(-EQUALIZER_RANGE_DB) + bandValue(EQUALIZER_RANGE_DB)
+    val style = MaterialTheme.typography.bodyLarge
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(texts, style, density) {
+        with(density) { maxOf(64.sp.toDp(), (texts.maxOf { measurer.measure(it, style, maxLines = 1).size.width } + 1).toDp()) }
+    }
+}
+
 /** Like the seek bar from left to right in every language. */
 @Composable
-private fun Band(hertz: Int, db: Int, enabled: Boolean, onChange: (Int) -> Unit) = LeftToRight {
+private fun Band(hertz: Int, db: Int, enabled: Boolean, labels: Dp, onChange: (Int) -> Unit) = LeftToRight {
     val c = LocalClearColors.current
-    val name = if (hertz < 1_000) stringResource(R.string.equalizer_hertz, "%d".format(hertz))
-    else stringResource(R.string.equalizer_kilohertz, "%d".format(hertz / 1_000))
-    val sign = if (db > 0) "+" else if (db < 0) "\u2212" else ""
-    val value = stringResource(R.string.equalizer_db, sign + "%d".format(abs(db)))
+    val name = bandName(hertz)
+    val value = bandValue(db)
     val range = EQUALIZER_RANGE_DB.toFloat()
     val state = remember { SliderState(db.toFloat(), steps = 2 * EQUALIZER_RANGE_DB - 1, trackRange = -range..range) }
     SideEffect { state.value = db.toFloat() }
@@ -185,7 +209,8 @@ private fun Band(hertz: Int, db: Int, enabled: Boolean, onChange: (Int) -> Unit)
     val label = @Composable { text: String, modifier: Modifier, align: TextAlign ->
         Text(text, modifier.clearAndSetSemantics {}, color = if (enabled) c.heading else c.body, style = MaterialTheme.typography.bodyLarge, textAlign = align)
     }
-    if (durationBelow(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)) {
+    val screen = LocalConfiguration.current.screenWidthDp
+    if (durationBelow(screen, LocalDensity.current.fontScale) || screen.dp - labels * 2 < 200.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 label(name, Modifier, TextAlign.Start)
@@ -194,12 +219,10 @@ private fun Band(hertz: Int, db: Int, enabled: Boolean, onChange: (Int) -> Unit)
             slider(Modifier.fillMaxWidth())
         }
     } else {
-        // As wide in every row, so that the sliders line up.
-        val width = with(LocalDensity.current) { 64.sp.toDp() }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            label(name, Modifier.width(width), TextAlign.Start)
+            label(name, Modifier.width(labels), TextAlign.Start)
             slider(Modifier.weight(1f))
-            label(value, Modifier.width(width), TextAlign.End)
+            label(value, Modifier.width(labels), TextAlign.End)
         }
     }
 }

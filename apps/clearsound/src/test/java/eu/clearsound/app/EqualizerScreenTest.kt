@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -53,6 +54,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private val BANDS = listOf("60 Hz", "250 Hz", "1 kHz", "4 kHz", "12 kHz")
 
@@ -169,6 +171,17 @@ class EqualizerScreenTest {
         open(fontScale = 2f)
         assertTrue(band("12 kHz").performScrollTo().getUnclippedBoundsInRoot().width.value > 250)
     }
+
+    /** In Arabic "dB" is a long word. It gets its room from the slider instead of wrapping. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ar-w411dp-h900dp")
+    @Test fun longUnitsGetTheirRoom() {
+        open(direction = LayoutDirection.Rtl)
+        val slider = rule.onAllNodes(hasSetProgress())[0].getUnclippedBoundsInRoot()
+        assertTrue("slider ${slider.width}", slider.width.value in 140f..235f)
+    }
+
+    private fun hasSetProgress() = SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
     private fun openFromSettings() {
         rule.onNodeWithContentDescription("Settings").performClick()
