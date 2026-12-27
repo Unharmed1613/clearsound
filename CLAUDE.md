@@ -16,9 +16,9 @@ Run Gradle from PowerShell (`.\gradlew.bat`); from Git Bash the daemon fails to 
 
 If a test run dies with "Unable to establish loopback connection", Java cannot create its socket in the temp folder. Point it to a short, existing folder for that call: `$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\localuser\.gradle\sock"`.
 
-The tag reader and the decoders need a real Android: `.\gradlew.bat :core:library:connectedDebugAndroidTest` and `.\gradlew.bat :core:player:connectedDebugAndroidTest` (plays every format), with `$env:ANDROID_SERIAL = "emulator-5582"`, otherwise it also runs on every other connected device.
+The tag reader and the decoders need a real Android: `.\gradlew.bat :core:library:connectedDebugAndroidTest` and `.\gradlew.bat :core:player:connectedDebugAndroidTest` (plays every format; `GaplessTest` measures the seam between two titles, and its `@Ignore`d formats wait for a newer Media3), with `$env:ANDROID_SERIAL = "emulator-5582"`, otherwise it also runs on every other connected device.
 
-Test music: `python tools/make-test-music.py <folder>` generates a small library with all special cases, `--many 5000` a large one. Generated tones only; the result is not committed.
+Test music: `python tools/make-test-music.py <folder>` generates a small library with all special cases, `--many 5000` a large one. Generated tones only; the result is not committed, except that of `--gapless` in `core/player/src/androidTest/assets/gapless`.
 
 Debug build: package `eu.clearsound.app.debug`, label `dev clearsound`. Install and test in the emulator `emulator-5582` (always `adb -s emulator-5582`), with freely licensed test music only, never bought files.
 

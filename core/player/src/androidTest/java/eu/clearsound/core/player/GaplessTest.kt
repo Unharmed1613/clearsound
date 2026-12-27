@@ -204,10 +204,10 @@ class GaplessTest {
     @Ignore("Media3 #3425: cuts 12 ms at the start and adds them as silence at the end. Passes with 1.12.0-rc02.")
     @Test fun mp3HasNoGap() = lossyGoesOn("mp3", step = 4.30)
 
-    @Ignore("Media3 #2576: 13 ms of silence. Passes with 1.12.0-rc02.")
+    @Ignore("Media3 #2576: 12 ms of silence. Passes with 1.12.0-rc02.")
     @Test fun opusHasNoGap() = lossyGoesOn("opus", step = 2.57, rate = 48_000)
 
-    @Ignore("Media3 plays the padding behind the end of Vorbis, about 20 ms. Also in 1.12.0-rc02.")
+    @Ignore("Media3 plays the padding behind the end of Vorbis, up to 24 ms. Also in 1.12.0-rc02.")
     @Test fun oggHasNoGap() = lossyGoesOn("ogg", step = 1.01)
 
     @Test fun queuedTitleLeavesWithoutAGap() {
