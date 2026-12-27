@@ -113,6 +113,16 @@ class EqualizerScreenTest {
         showsValues("+6 dB", "+4 dB", "\u22125 dB", "0 dB", "0 dB")
     }
 
+    /** "Custom" shows up while the finger is still on the slider. At this width it needs a new row. */
+    @Config(qualifiers = "w300dp-h900dp")
+    @Test fun theSlidersStayInPlaceWhenCustomShowsUp() {
+        open(EqualizerSetting(on = true))
+        val before = band("60 Hz").fetchSemanticsNode().positionInRoot
+        band("60 Hz").moveTo(3)
+        rule.onNodeWithText("Custom").assertIsSelected()
+        assertEquals(before, band("60 Hz").fetchSemanticsNode().positionInRoot)
+    }
+
     @Test fun touchingASliderWithoutMovingItKeepsThePreset() {
         open(EqualizerSetting(on = true, preset = EqualizerPreset.BASS))
         band("60 Hz").performScrollTo().moveTo(6)

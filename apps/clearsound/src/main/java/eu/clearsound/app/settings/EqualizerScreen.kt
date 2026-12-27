@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -143,10 +144,12 @@ private fun Presets(setting: EqualizerSetting, onChoose: (EqualizerPreset) -> Un
     val hasCustom = setting.preset == EqualizerPreset.CUSTOM || setting.custom.any { it != 0 }
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
         for (preset in EqualizerPreset.entries) {
-            if (preset == EqualizerPreset.CUSTOM && !hasCustom) continue
+            // Keeps its place, or the sliders would move away under the finger when it shows up.
+            val hidden = preset == EqualizerPreset.CUSTOM && !hasCustom
             val selected = preset == setting.preset
             FilterChip(
-                selected, { onChoose(preset) }, { Text(preset.label()) }, enabled = setting.on,
+                selected, { onChoose(preset) }, { Text(preset.label()) },
+                if (hidden) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, enabled = setting.on && !hidden,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = c.page, labelColor = c.heading, selectedContainerColor = c.action, selectedLabelColor = c.onAction,
                     disabledContainerColor = c.page, disabledLabelColor = c.body, disabledSelectedContainerColor = c.tint,
