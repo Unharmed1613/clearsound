@@ -1,6 +1,7 @@
 package eu.clearsound.core.library
 
 import android.net.Uri
+import eu.clearsound.core.library.backup.Restored
 import eu.clearsound.core.library.db.MirrorFolder
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.rules.MirrorNames
@@ -21,6 +22,14 @@ sealed interface MirrorResult {
     data object Started : MirrorResult
     data object NotLocal : MirrorResult
     data object NotWritable : MirrorResult
+}
+
+sealed interface RestoreResult {
+    data class Done(val restored: Restored) : RestoreResult
+
+    /** A newer version of the app has made it. */
+    data object TooNew : RestoreResult
+    data object Unreadable : RestoreResult
 }
 
 /** Everything the apps see of the library. */
@@ -60,4 +69,10 @@ interface LibraryRepository : LibraryViews, PlaylistEdits {
 
     /** Writes in the background what has changed. Costs nothing while it is off. */
     fun updateMirror()
+
+    /** Writes hearts, playlists, plays and [settings] (Boolean or String) to a file. False if [target] could not be written. */
+    suspend fun saveBackup(target: Uri, settings: Map<String, Any>): Boolean
+
+    /** Adds, never deletes. [origin] rewrites where a play came from, as ids of another phone mean nothing here. */
+    suspend fun restoreBackup(file: Uri, origin: (String?) -> String?): RestoreResult
 }

@@ -8,6 +8,8 @@ import eu.clearsound.core.library.FolderPlaylists
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MirrorStatus
 import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.db.UNFOUND
+import eu.clearsound.core.library.db.UnfoundTrack
 import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.rules.rawTags
 import eu.clearsound.core.library.rules.readPlaylists
@@ -68,6 +70,13 @@ class MirrorTest {
         heart(1)
         mirror.stop()
         assertEquals(emptyList<String>(), update())
+    }
+
+    @Test fun placesWithoutAFileAreLeftOut() = runTest {
+        val unfound = UnfoundTrack(UNFOUND + 1, "Air", "Alpha", null, null)
+        db.playlists().createImported("Mix", listOf("p:M/1.mp3", unfound.documentId, "p:M/2.mp3"), listOf(unfound), 1)
+        update()
+        assertEquals(2, paths("Mix.m3u8").size)
     }
 
     @Test fun writesOnlyWhatChanged() = runTest {

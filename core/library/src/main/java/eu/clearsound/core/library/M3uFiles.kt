@@ -9,6 +9,8 @@ import eu.clearsound.core.library.rules.parentOf
 import eu.clearsound.core.library.scan.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.io.OutputStream
 
 /** No playlist is that long; somebody chose a song. */
 private const val MAX_BYTES = 2 * 1024 * 1024
@@ -22,6 +24,11 @@ internal class M3uFiles(private val resolver: ContentResolver) {
         // "t": otherwise the end of a longer file would stay.
         resolver.openOutputStream(target, "wt")?.use { it.write(text.toByteArray()) }
     } != null
+
+    /** [write] gets a stream and leaves it open. */
+    suspend fun write(target: Uri, write: (OutputStream) -> Unit): Boolean = attempt { resolver.openOutputStream(target, "wt")?.use(write) } != null
+
+    suspend fun <T> read(file: Uri, read: (InputStream) -> T): T? = attempt { resolver.openInputStream(file)?.use(read) }
 
     /** Without the extension. */
     suspend fun name(file: Uri): String? = attempt {

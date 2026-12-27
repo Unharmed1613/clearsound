@@ -7,6 +7,7 @@ import eu.clearsound.core.library.db.MirrorFile
 import eu.clearsound.core.library.db.MirrorFolder
 import eu.clearsound.core.library.db.MirrorStatus
 import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.db.isPlaceholder
 import eu.clearsound.core.library.rules.M3uTrack
 import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.rules.MirroredPlaylist
@@ -122,6 +123,7 @@ class Mirror(private val db: LibraryDatabase, private val store: MirrorStore, pr
 
     private suspend fun wanted(folder: MirrorFolder, known: Set<String>): List<WantedFile> = db.withTransaction {
         val favorites = dao.favorites()
+        // Placeholders have no path that another program could follow.
         val places = dao.places()
         val folders = db.queries().musicFolders()
         val ids = (favorites.mapNotNull { it.trackId } + places.mapNotNull { it.trackId }).distinct()
@@ -131,10 +133,10 @@ class Mirror(private val db: LibraryDatabase, private val store: MirrorStore, pr
         )
         wantedFiles(
             MirrorNames(folder.favoritesName, folder.artistsName),
-            favorites.map { track(it.documentId, it.trackId, it.folderId, it.title, it.durationMs) },
+            favorites.filterNot { isPlaceholder(it.documentId) }.map { track(it.documentId, it.trackId, it.folderId, it.title, it.durationMs) },
             dao.artists(),
             places.groupBy { it.playlistId }.map { (id, tracks) ->
-                val files = tracks.mapNotNull { place -> place.documentId?.let { track(it, place.trackId, place.folderId, place.title, place.durationMs) } }
+                val files = tracks.mapNotNull { place -> place.documentId?.takeUnless(::isPlaceholder)?.let { track(it, place.trackId, place.folderId, place.title, place.durationMs) } }
                 MirroredPlaylist(id, tracks.first().name, files)
             },
             folder.folderId, known,

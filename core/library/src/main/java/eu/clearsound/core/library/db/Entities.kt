@@ -138,6 +138,12 @@ data class PlaylistTrack(
 /** Starts the document id of a place whose track an imported list names, but the library never had. */
 const val UNFOUND = "unfound:"
 
+/** Starts the document id of a gone file whose own id another song has now. The old id follows. */
+const val DISPLACED = "displaced:"
+
+/** Whether [documentId] names no real place of a file. */
+internal fun isPlaceholder(documentId: String) = documentId.startsWith(UNFOUND) || documentId.startsWith(DISPLACED)
+
 /** What an imported list says of such a track, to show it and to find it later. */
 @Entity(tableName = "unfound_track")
 data class UnfoundTrack(@PrimaryKey val documentId: String, val artist: String, val title: String, val album: String?, val durationMs: Long?)
@@ -175,7 +181,11 @@ data class PlaylistFile(
  */
 // The index is for the search for a new file. Size first: it alone nearly always tells files apart.
 @Entity(tableName = "lost_file", indices = [Index("size", "title")])
-data class LostFile(@PrimaryKey val documentId: String, val title: String, val size: Long, val durationMs: Long)
+data class LostFile(@PrimaryKey val documentId: String, val title: String, val size: Long, val durationMs: Long) {
+    /** Whether a file at the same place may still be this one. New tags change title and size, but not the length. Unknown lengths are 0. */
+    fun mayBe(title: String, size: Long, durationMs: Long) =
+        title == this.title || size == this.size || durationMs == this.durationMs || durationMs <= 0 || this.durationMs <= 0
+}
 
 /** A folder with a picture or an info file of an artist. */
 @Entity(

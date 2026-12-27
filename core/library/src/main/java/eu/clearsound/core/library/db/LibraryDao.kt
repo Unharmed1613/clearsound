@@ -233,15 +233,25 @@ abstract class LibraryDao {
     /** A file that was moved or renamed keeps its heart, its places in playlists and its plays. Scans remove what vanished before they add what is new. */
     private suspend fun takeOverLostFile(track: Track) {
         // Back where it was, so nothing has to be handed over, least of all from a copy that comes back after it.
-        if (deleteLostFile(track.documentId) > 0) return
+        val before = lostFileAt(track.documentId)
+        if (before != null && before.mayBe(track.title, track.size, track.durationMs)) {
+            deleteLostFile(track.documentId)
+            return
+        }
+        // Another song has taken the place. The old one waits elsewhere, in case it comes back, too.
+        if (before != null) handOver(before.documentId, DISPLACED + before.documentId).also { putLostFile(before.copy(documentId = DISPLACED + before.documentId)) }
         // Without a length the file could not be read, which says too little.
         if (track.durationMs <= 0) return
         val lost = lostFile(track.title, track.size, track.durationMs) ?: renamedFile(track) ?: return
-        moveFavorite(lost, track.documentId)
-        deleteFavorite(lost)
-        moveInPlaylists(lost, track.documentId)
-        movePlays(lost, track.documentId)
-        deleteLostFile(lost)
+        handOver(lost, track.documentId)
+    }
+
+    private suspend fun handOver(from: String, to: String) {
+        moveFavorite(from, to)
+        deleteFavorite(from)
+        moveInPlaylists(from, to)
+        movePlays(from, to)
+        deleteLostFile(from)
     }
 
     /**
@@ -365,6 +375,8 @@ abstract class LibraryDao {
     protected abstract suspend fun moveInPlaylists(from: String, to: String)
     @Query("UPDATE play SET documentId = :to WHERE documentId = :from")
     protected abstract suspend fun movePlays(from: String, to: String)
+    @Query("SELECT * FROM lost_file WHERE documentId = :documentId") protected abstract suspend fun lostFileAt(documentId: String): LostFile?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) protected abstract suspend fun putLostFile(file: LostFile)
     @Query("DELETE FROM lost_file WHERE documentId = :documentId")
     protected abstract suspend fun deleteLostFile(documentId: String): Int
 

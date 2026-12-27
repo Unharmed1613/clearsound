@@ -24,4 +24,5 @@ abstract class LibraryDatabase : RoomDatabase() {
     abstract fun queries(): QueryDao
     abstract fun playlists(): PlaylistDao
     abstract fun mirror(): MirrorDao
+    abstract fun backup(): BackupDao
 }

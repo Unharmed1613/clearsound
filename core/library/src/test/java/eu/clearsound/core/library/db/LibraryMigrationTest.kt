@@ -211,4 +211,20 @@ class LibraryMigrationTest {
             db.close()
         }
     }
+
+    @Test fun everythingSurvivesVersion11() = runTest {
+        create("old10.db", 10) {
+            it.execSQL("INSERT INTO playlist VALUES (3, 'Summer', 5)")
+            it.execSQL("INSERT INTO playlist_track VALUES (1, 3, 0, 'p:M/1.mp3')")
+            it.execSQL("INSERT INTO mirror_file VALUES ('favorites', 'p:F/a.m3u8', 'a.m3u8', NULL)")
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old10.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            assertEquals(listOf("p:M/1.mp3"), db.playlists().places(3).map { it.documentId })
+            assertEquals(listOf("favorites"), db.mirror().files().map { it.key })
+            assertEquals(emptyList<UnfoundTrack>(), db.playlists().unfound())
+        } finally {
+            db.close()
+        }
+    }
 }

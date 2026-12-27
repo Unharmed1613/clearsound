@@ -8,6 +8,10 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import eu.clearsound.core.library.backup.ReadBackup
+import eu.clearsound.core.library.backup.RoomBackup
+import eu.clearsound.core.library.backup.readBackup
+import eu.clearsound.core.library.backup.writeBackup
 import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.MirrorFolder
@@ -31,12 +35,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 class RoomLibraryRepository private constructor(
     context: Context,
     db: LibraryDatabase,
-    files: M3uFiles,
+    private val files: M3uFiles,
     private val mirrorFiles: Mirror,
     private val now: () -> Long,
 ) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault, files), PlaylistEdits by RoomPlaylistEdits(db, files, now) {
@@ -50,6 +55,7 @@ class RoomLibraryRepository private constructor(
     private val workManager = WorkManager.getInstance(context)
     private val dao = db.dao()
     private val mirrorDao = db.mirror()
+    private val backup = RoomBackup(db, now)
     private val folderChanges = Mutex()
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -157,6 +163,17 @@ class RoomLibraryRepository private constructor(
             // Appended: what has changed while it writes would otherwise be missed.
             workManager.enqueueUniqueWork(MirrorWorker.NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<MirrorWorker>().build())
         }
+    }
+
+    override suspend fun saveBackup(target: Uri, settings: Map<String, Any>): Boolean {
+        val content = backup.collect(settings)
+        return files.write(target) { writeBackup(content, it) }
+    }
+
+    override suspend fun restoreBackup(file: Uri, origin: (String?) -> String?): RestoreResult = when (val read = files.read(file, ::readBackup)) {
+        null, ReadBackup.Unreadable -> RestoreResult.Unreadable
+        ReadBackup.TooNew -> RestoreResult.TooNew
+        is ReadBackup.Ok -> RestoreResult.Done(withContext(Dispatchers.Default) { backup.restore(read.backup, origin) }).also { updateMirror() }
     }
 
     /** A music folder at the same place goes on reading. */
