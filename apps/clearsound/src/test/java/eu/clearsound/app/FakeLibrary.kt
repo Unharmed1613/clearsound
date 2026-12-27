@@ -6,10 +6,13 @@ import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
 import eu.clearsound.core.library.ArtistDetail
 import eu.clearsound.core.library.ArtistLink
+import eu.clearsound.core.library.ArtistPicture
 import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.CoverRef
 import eu.clearsound.core.library.CoverSource
 import eu.clearsound.core.library.FolderListing
+import eu.clearsound.core.library.GenreDetail
+import eu.clearsound.core.library.GenreRow
 import eu.clearsound.core.library.ImportResult
 import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlayableTrack
@@ -131,6 +134,10 @@ open class FakeLibrary : LibraryRepository {
     override fun album(id: Long): Flow<AlbumDetail?> = emptyFlow()
     var trackArtists: (Long) -> List<ArtistLink> = { emptyList() }
     override fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>> = flowOf(trackArtists(trackId))
+    override fun artistPicture(id: Long): Flow<ArtistPicture?> = flowOf(null)
+    override val tracks: Flow<List<TrackRow>> = flowOf(emptyList())
+    override val genres: Flow<List<GenreRow>> = flowOf(emptyList())
+    override fun genre(id: Long): Flow<GenreDetail?> = flowOf(null)
     var trackAlbum: (Long) -> Long? = { null }
     override fun albumOfTrack(trackId: Long): Flow<Long?> = flowOf(trackAlbum(trackId))
     override fun folder(path: String?): Flow<FolderListing> = emptyFlow()

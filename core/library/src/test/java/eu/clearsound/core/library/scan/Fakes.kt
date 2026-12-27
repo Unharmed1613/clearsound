@@ -63,7 +63,7 @@ class FakeTagReader : TagReader {
         readCount++
         onRead(uri)
         if (uri in unreadable) return null
-        return tags[uri] ?: RawTags("T " + uri.substringAfterLast('/'), listOf("A"), emptyList(), emptyList(), "X", null, null, null, null, 1000)
+        return tags[uri] ?: RawTags("T " + uri.substringAfterLast('/'), listOf("A"), emptyList(), emptyList(), "X", null, null, null, emptyList(), 1000)
     }
 
     override fun readCover(uri: String): ByteArray? = null

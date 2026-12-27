@@ -40,6 +40,7 @@ data class Track(
     val trackNumber: Int?,
     val discNumber: Int?,
     val year: Int?,
+    /** The first one. All are in [TrackGenre]. */
     val genre: String?,
     val durationMs: Long,
     /** In Hertz. */
@@ -89,6 +90,22 @@ data class TrackArtist(val trackId: Long, val artistId: Long, val position: Int)
     foreignKeys = [ForeignKey(Album::class, ["id"], ["albumId"], onDelete = ForeignKey.CASCADE)],
 )
 data class AlbumArtist(val albumId: Long, val artistId: Long, val position: Int)
+
+@Entity(tableName = "genre", indices = [Index("nameKey", unique = true)])
+data class Genre(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The spelling that was read first. */
+    val name: String,
+    val nameKey: String,
+)
+
+@Entity(
+    tableName = "track_genre",
+    primaryKeys = ["trackId", "genreId"],
+    indices = [Index("genreId")],
+    foreignKeys = [ForeignKey(Track::class, ["id"], ["trackId"], onDelete = ForeignKey.CASCADE)],
+)
+data class TrackGenre(val trackId: Long, val genreId: Long)
 
 /**
  * A track with a heart. It belongs to the file, not to the track id, so it outlives a music folder

@@ -11,7 +11,7 @@ data class RawTags(
     val trackNumber: Int?,
     val discNumber: Int?,
     val year: Int?,
-    val genre: String?,
+    val genres: List<String>,
     val durationMs: Long,
     /** In Hertz. */
     val sampleRate: Int? = null,

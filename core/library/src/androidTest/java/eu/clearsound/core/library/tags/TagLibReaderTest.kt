@@ -3,6 +3,7 @@ package eu.clearsound.core.library.tags
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import eu.clearsound.core.library.rules.splitGenres
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -33,7 +34,7 @@ class TagLibReaderTest {
         assertEquals(3, tags.trackNumber)
         assertEquals(1, tags.discNumber)
         assertEquals(2019, tags.year)
-        assertEquals("Pop", tags.genre)
+        assertEquals(listOf("Pop"), tags.genres)
         assertTrue("duration ${tags.durationMs}", tags.durationMs in 900..1200)
         assertEquals(sampleRate, tags.sampleRate)
         assertEquals(bits, tags.bitsPerSample)
@@ -45,6 +46,13 @@ class TagLibReaderTest {
     @Test fun ogg() = checkTwoArtists("two-artists.ogg", 44_100)
     @Test fun opus() = checkTwoArtists("two-artists.opus", 48_000)
     @Test fun m4a() = checkTwoArtists("two-artists.m4a", 44_100)
+
+    @Test fun everyGenreIsRead() {
+        for (name in listOf("two-genres.mp3", "two-genres.flac", "two-genres.m4a")) {
+            val genres = requireNotNull(reader.read(asset(name))) { name }.genres
+            assertEquals(name, listOf("Rock", "Hip-Hop/Rap", "Jazz"), splitGenres(genres))
+        }
+    }
 
     @Test fun untaggedFilesHaveADurationAndNoCover() {
         for (name in listOf("no-tags.wav", "no-tags.aac")) {

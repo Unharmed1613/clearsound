@@ -16,6 +16,7 @@ data class NewestTrack(val albumId: Long, val trackId: Long, val trackCount: Int
 data class CountedArtist(val id: Long, val name: String, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long)
 data class ArtistAlbum(val artistId: Long, val albumId: Long)
 data class ArtistPictureFile(val artistId: Long, val treeUri: String, val pictureId: String, val stamp: Long?)
+data class CountedGenre(val id: Long, val name: String, val albumCount: Int)
 data class TrackArtistName(val trackId: Long, val artistId: Long, val name: String)
 
 private const val COUNTED_ARTIST = """SELECT a.id, a.name,
@@ -30,6 +31,7 @@ private const val TRACK = "SELECT t.*, al.title AS albumTitle, al.coverVersion F
 private const val HEARD = """$TRACK JOIN
     (SELECT documentId, COUNT(*) AS plays, MAX(playedAt) AS lastAt, MAX(id) AS lastId FROM play GROUP BY documentId) h
     ON h.documentId = t.documentId"""
+private const val NO_GENRE = "NOT EXISTS (SELECT 1 FROM track_genre x WHERE x.trackId = t.id)"
 private const val NO_ARTIST = "NOT EXISTS (SELECT 1 FROM track_artist ta WHERE ta.trackId = t.id)"
 /** Without any artist: neither an album artist nor a first artist, and no sampler. */
 private const val OWN_UNKNOWN = "al.artistLabel IS NULL AND al.isVarious = 0"
@@ -84,6 +86,17 @@ abstract class QueryDao {
     abstract suspend fun albumsOfArtist(artistId: Long): List<Album>
     @Query("SELECT * FROM album al WHERE $OWN_UNKNOWN AND EXISTS (SELECT 1 FROM track t WHERE t.albumId = al.id AND $NO_ARTIST)")
     abstract suspend fun albumsWithoutArtist(): List<Album>
+
+    @Query(TRACK) abstract suspend fun tracks(): List<TrackInAlbum>
+    @Query(
+        """SELECT g.id, g.name, COUNT(DISTINCT t.albumId) AS albumCount FROM genre g
+           JOIN track_genre x ON x.genreId = g.id JOIN track t ON t.id = x.trackId GROUP BY g.id""",
+    )
+    abstract suspend fun genres(): List<CountedGenre>
+    @Query("SELECT COUNT(DISTINCT t.albumId) FROM track t WHERE $NO_GENRE") abstract suspend fun albumsWithoutGenre(): Int
+    @Query("SELECT name FROM genre WHERE id = :id") abstract suspend fun genreName(id: Long): String?
+    @Query("$TRACK JOIN track_genre x ON x.trackId = t.id WHERE x.genreId = :genreId") abstract suspend fun tracksOfGenre(genreId: Long): List<TrackInAlbum>
+    @Query("$TRACK WHERE $NO_GENRE") abstract suspend fun tracksWithoutGenre(): List<TrackInAlbum>
 
     @Query("$TRACK WHERE t.albumId = :albumId") abstract suspend fun tracksOfAlbum(albumId: Long): List<TrackInAlbum>
     @Query(

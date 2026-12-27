@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +34,7 @@ import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.encode
 import eu.clearsound.app.ui.ClearTopBar
+import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.EditableRow
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.ListHeader
@@ -135,6 +137,7 @@ private fun Tracks(detail: PlaylistDetail, padding: PaddingValues, onRemove: (Pl
             TrackListRow(
                 entry.track, entry.track.artistsAndAlbum(), entry.track.id == current,
                 extra = listOf(MenuEntry(removeLabel) { onRemove(entry) }),
+                leading = { Cover(entry.track.cover, Modifier.size(48.dp)) },
             ) {
                 // By its place: the same track may be in the list twice.
                 player.play(PlayRequest(ids, position, origin = origin.encode()))
@@ -154,6 +157,7 @@ private fun EditableTracks(entries: List<PlaylistEntry>, padding: PaddingValues,
             EditableRow(entry, position, reorder, page, { onRemove(entry) }) { modifier ->
                 ListRow(
                     entry.track.title, modifier, subtitle = entry.track.artists.joinToString(", "),
+                    leading = { Cover(entry.track.cover, Modifier.size(48.dp)) },
                     trailing = { MoveHandle(entry.entry, entry.track.title, reorder) },
                     // The handle brings its own margin.
                     endPadding = 4.dp,

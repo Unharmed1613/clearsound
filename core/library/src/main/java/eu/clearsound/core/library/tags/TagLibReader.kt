@@ -30,7 +30,7 @@ class TagLibReader(context: Context) : TagReader {
             trackNumber = parseLeadingInt(first("TRACKNUMBER")),
             discNumber = parseLeadingInt(first("DISCNUMBER")),
             year = parseYear(first("DATE")),
-            genre = first("GENRE"),
+            genres = all("GENRE"),
             durationMs = audio?.length?.toLong() ?: 0L,
             sampleRate = audio?.sampleRate?.takeIf { it > 0 },
             bitsPerSample = ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.adoptFd(openFd())).use(::bitsPerSample),

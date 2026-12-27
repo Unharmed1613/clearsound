@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -43,10 +44,11 @@ fun AlbumsTab(onAlbum: (Long) -> Unit) {
     AlbumGrid(albums, view, state = grid, onAlbum = onAlbum)
 }
 
+/** [header] scrolls along. */
 @Composable
 fun AlbumGrid(
     albums: List<AlbumRow>, view: AlbumView, modifier: Modifier = Modifier, state: LazyGridState = rememberLazyGridState(),
-    onAlbum: (Long) -> Unit,
+    header: (@Composable () -> Unit)? = null, onAlbum: (Long) -> Unit,
 ) {
     val list = view == AlbumView.LIST
     LazyVerticalGrid(
@@ -62,6 +64,7 @@ fun AlbumGrid(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(if (list) 0.dp else 8.dp),
     ) {
+        if (header != null) item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
         items(albums, key = { it.id }) { album ->
             if (list) AlbumListRow(album, showArtist = true, large = true) { onAlbum(album.id) }
             else AlbumTile(album, small = view == AlbumView.SMALL) { onAlbum(album.id) }

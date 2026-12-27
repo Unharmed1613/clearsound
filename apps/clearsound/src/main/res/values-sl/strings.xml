@@ -11,6 +11,9 @@
     <string name="tab_library">Knjižnica</string>
     <string name="tab_artists">Izvajalci</string>
     <string name="tab_albums">Albumi</string>
+    <string name="songs">Skladbe</string>
+    <string name="genres">Zvrsti</string>
+    <string name="no_genre">Brez zvrsti</string>
     <string name="tab_folders">Mape</string>
     <string name="tab_lists">Seznami</string>
     <string name="tab_favorites">Priljubljene skladbe</string>

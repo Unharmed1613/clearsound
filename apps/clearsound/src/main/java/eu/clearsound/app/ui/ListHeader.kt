@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.clearsound.core.design.LocalClearColors
@@ -22,12 +23,15 @@ import eu.clearsound.core.design.LocalClearColors
 fun ListHeader(title: String, subtitle: String, cover: @Composable (Modifier) -> Unit) = ListHeader(
     title,
     { Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = LocalClearColors.current.body, textAlign = TextAlign.Center) },
-    cover,
+    cover = cover,
 )
 
-/** Above the tracks of an album or a playlist. [cover] must take the modifier, which sets its size. */
+/** Above the tracks of an album or a playlist, or the albums of an artist. [cover] must take the modifier, which sets its size. */
 @Composable
-fun ListHeader(title: String, subtitle: @Composable () -> Unit, cover: @Composable (Modifier) -> Unit) {
+fun ListHeader(
+    title: String, subtitle: @Composable () -> Unit, titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
+    cover: @Composable (Modifier) -> Unit,
+) {
     val c = LocalClearColors.current
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -37,7 +41,7 @@ fun ListHeader(title: String, subtitle: @Composable () -> Unit, cover: @Composab
         cover(Modifier.widthIn(max = 240.dp).fillMaxWidth().aspectRatio(1f))
         Text(
             title, Modifier.padding(top = 12.dp).semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall, color = c.heading, textAlign = TextAlign.Center,
+            style = titleStyle, color = c.heading, textAlign = TextAlign.Center,
         )
         subtitle()
     }

@@ -48,7 +48,7 @@ class LibraryViewsTest {
     ) {
         val file = SourceFile("p:M/$path", "u", parentOf("p:M/$path")!!, path.substringAfterLast('/'), 1, 1)
         val tags = rawTags(title, listOfNotNull(artist), albumArtists = listOfNotNull(albumArtist), album = album)
-        val all = tags.copy(discNumber = disc, trackNumber = number, genre = genre, sampleRate = sampleRate, bitsPerSample = bits, year = year)
+        val all = tags.copy(discNumber = disc, trackNumber = number, genres = listOfNotNull(genre), sampleRate = sampleRate, bitsPerSample = bits, year = year)
         db.dao().writeTracks(listOf(TrackWrite.of(folderId, file, all, 1)))
     }
 
@@ -414,6 +414,8 @@ class LibraryViewsTest {
         assertNull(own.uri)
         assertEquals(listOf("Album 6", "Album 5", "Album 4", "Album 3", "Album 2"), own.albums.map(titles::get))
         assertEquals(own, page("A").artist.picture)
+        assertEquals(own, views.artistPicture(artist("A").id).first())
+        assertEquals(null, views.artistPicture(99).first())
         assertEquals(own, views.search("a").first().artists.single { it.name == "A" }.picture)
     }
 
@@ -491,6 +493,45 @@ class LibraryViewsTest {
         assertEquals(listOf("Y", "X"), hearts())
         db.dao().removeFavoriteAlbum(album("Y"))
         assertEquals(listOf("X"), hearts())
+    }
+
+    private suspend fun genreNames() = views.genres.first().map { it.name to it.albumCount }
+
+    @Test fun genresCountTheirAlbums() = runTest {
+        add("1.mp3", album = "X", genre = "rock")
+        add("2.mp3", album = "Y", genre = "Rock; Pop")
+        add("3.mp3", album = "Y")
+        assertEquals("one spelling, without a genre last", listOf("Pop" to 1, "rock" to 2, null to 1), genreNames())
+    }
+
+    @Test fun aGenrePlaysOnlyItsTracks() = runTest {
+        add("1.mp3", number = 3, genre = "Rock")
+        add("2.mp3", number = 2, genre = "Pop")
+        add("3.mp3", number = 1, genre = "Rock")
+        val detail = views.genre(views.genres.first().single { it.name == "Rock" }.id).first()!!
+        val ids = onlyAlbum().tracks.associate { it.title to it.id }
+        assertEquals("Rock" to listOf("X"), detail.genre.name to detail.albums.map { it.title })
+        assertEquals(listOf(ids["3"], ids["1"]), detail.trackIds)
+    }
+
+    @Test fun aGenreGoesWithItsLastTrack() = runTest {
+        add("1.mp3", genre = "Rock")
+        val rock = views.genres.first().single().id
+        add("1.mp3", genre = "Pop")
+        assertEquals(listOf("Pop" to 1), genreNames())
+        assertEquals(null, views.genre(rock).first())
+        assertEquals(null, views.genre(NO_GENRE_ID).first())
+        db.dao().removeFolder(folderId)
+        assertEquals(emptyList<GenreRow>(), views.genres.first())
+        val left = withContext(Dispatchers.IO) { db.query("SELECT COUNT(*) FROM genre", null).use { it.moveToFirst(); it.getInt(0) } }
+        assertEquals(0, left)
+    }
+
+    @Test fun allTracksAreListedByTitle() = runTest {
+        add("1.mp3", title = "Zebra")
+        add("2.mp3", title = "Äpfel", album = "Y")
+        add("3.mp3", title = "Birne")
+        assertEquals(listOf("Äpfel", "Birne", "Zebra"), views.tracks.first().map { it.title })
     }
 
     @Test fun trackLeadsToItsAlbum() = runTest {

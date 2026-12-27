@@ -41,6 +41,7 @@ private const val MAX_SIMILAR = 20
 private const val MAX_PLAYLIST_ALBUMS = 20
 private val LIBRARY_TABLES = arrayOf("music_folder", "track", "artist", "album", "track_artist", "album_artist")
 private val ARTIST_TABLES = LIBRARY_TABLES + "artist_folder"
+private val GENRE_TABLES = LIBRARY_TABLES + arrayOf("genre", "track_genre")
 private val PLAYLIST_TABLES = arrayOf("playlist", "playlist_track")
 
 internal class RoomLibraryViews(
@@ -191,6 +192,28 @@ internal class RoomLibraryViews(
         val files = tracks.map { it.track }
         AlbumDetail(
             album.toRow(), tracks.toRows(), dao.artistsOfAlbum(id), artistLinks(files.map { it.id }), commonGenre(files), audioQuality(files),
+        )
+    }
+
+    override fun artistPicture(id: Long): Flow<ArtistPicture?> = live(*ARTIST_TABLES) {
+        dao.artists(listOf(id)).toArtistRows().firstOrNull()?.picture
+    }
+
+    override val tracks: Flow<List<TrackRow>> = live { dao.tracks().byTitle() }
+
+    override val genres: Flow<List<GenreRow>> = live(*GENRE_TABLES) {
+        val without = dao.albumsWithoutGenre()
+        dao.genres().sortedByName { it.name }.map { GenreRow(it.id, it.name, it.albumCount) } +
+            listOfNotNull(GenreRow(NO_GENRE_ID, null, without).takeIf { without > 0 })
+    }
+
+    override fun genre(id: Long): Flow<GenreDetail?> = live(*GENRE_TABLES) {
+        val tracks = (if (id == NO_GENRE_ID) dao.tracksWithoutGenre() else dao.tracksOfGenre(id)).groupBy { it.track.albumId }
+        if (tracks.isEmpty()) return@live null
+        val albums = dao.albums().filter { it.id in tracks }.sortedByName { it.title }
+        GenreDetail(
+            GenreRow(id, dao.genreName(id), albums.size), albums.map { it.toRow() },
+            albums.flatMap { tracks.getValue(it.id).inAlbumOrder() }.map { it.track.id },
         )
     }
 

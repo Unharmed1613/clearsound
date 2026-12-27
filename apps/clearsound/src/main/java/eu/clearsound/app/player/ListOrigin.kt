@@ -8,6 +8,8 @@ private const val FAVORITES = "favorites"
 private const val RECENT = "recent"
 private const val OFTEN = "often"
 private const val MIX = "mix"
+private const val SONGS = "songs"
+private const val GENRE = "genre"
 private const val ALBUM = "album"
 private const val FOLDER = "folder"
 private const val PLAYLIST = "playlist"
@@ -24,10 +26,15 @@ sealed interface ListOrigin {
     /** The titles put together for one day; it has no page. */
     data object Mix : ListOrigin
 
+    /** Every track of the library. */
+    data object Songs : ListOrigin
+
     // Id and path are null where a list saved by an older version does not say them.
 
     /** [title] is empty if unknown. */
     data class Album(val title: String, val id: Long? = null) : ListOrigin
+    /** [name] is empty for the tracks without a genre. */
+    data class Genre(val name: String, val id: Long? = null) : ListOrigin
     data class Folder(val name: String, val path: String? = null) : ListOrigin
     data class Playlist(val name: String, val id: Long? = null) : ListOrigin
 }
@@ -37,7 +44,9 @@ fun ListOrigin.encode(): String = when (this) {
     ListOrigin.RecentlyPlayed -> RECENT
     ListOrigin.OftenPlayed -> OFTEN
     ListOrigin.Mix -> MIX
+    ListOrigin.Songs -> SONGS
     is ListOrigin.Album -> named(ALBUM, id?.toString(), title)
+    is ListOrigin.Genre -> named(GENRE, id?.toString(), name)
     // Encoded, the path has no "/", so the name begins after the first one.
     is ListOrigin.Folder -> named(FOLDER, path?.let(Uri::encode), name)
     is ListOrigin.Playlist -> named(PLAYLIST, id?.toString(), name)
@@ -53,6 +62,7 @@ fun decodeOrigin(text: String?): ListOrigin? = when {
     text == RECENT -> ListOrigin.RecentlyPlayed
     text == OFTEN -> ListOrigin.OftenPlayed
     text == MIX -> ListOrigin.Mix
+    text == SONGS -> ListOrigin.Songs
     '/' !in text -> null
     else -> {
         val head = text.substringBefore('/')
@@ -60,6 +70,7 @@ fun decodeOrigin(text: String?): ListOrigin? = when {
         val key = head.substringAfter('#', "").ifEmpty { null }
         when (head.substringBefore('#')) {
             ALBUM -> ListOrigin.Album(name, key?.toLongOrNull())
+            GENRE -> ListOrigin.Genre(name, key?.toLongOrNull())
             FOLDER -> ListOrigin.Folder(name, key?.let(Uri::decode))
             PLAYLIST -> ListOrigin.Playlist(name, key?.toLongOrNull())
             else -> null
@@ -73,7 +84,9 @@ suspend fun ListOrigin.route(library: LibraryViews): String? = when (this) {
     ListOrigin.RecentlyPlayed -> "recent"
     ListOrigin.OftenPlayed -> "often"
     ListOrigin.Mix -> null
+    ListOrigin.Songs -> "songs"
     is ListOrigin.Album -> id?.takeIf { library.album(it).first() != null }?.let { "album/$it" }
+    is ListOrigin.Genre -> id?.takeIf { library.genre(it).first() != null }?.let { "genre/$it" }
     // A folder is there as long as there is music in or below it.
     is ListOrigin.Folder -> path
         ?.takeIf { library.folder(it).first().run { folders.isNotEmpty() || tracks.isNotEmpty() } }

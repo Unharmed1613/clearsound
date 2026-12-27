@@ -170,4 +170,26 @@ class LibraryMigrationTest {
             db.close()
         }
     }
+
+    @Test fun version9ReadsTheMusicAgainAndKeepsTheRest() = runTest {
+        create("old8.db", 8) {
+            it.execSQL("INSERT INTO music_folder (id, treeUri, documentId, name, status) VALUES (1, 'content://x', 'p:M', 'M', 'OK')")
+            it.execSQL(
+                """INSERT INTO track (id, folderId, documentId, parentPath, fileName, size, lastModified, readAt, title, titleSearch, albumId, durationMs)
+                   VALUES (9, 1, 'p:M/1.mp3', 'p:M', '1.mp3', 1, 7, 1, 'Song', 'song', 2, 1000)""",
+            )
+            it.execSQL("INSERT INTO favorite VALUES ('p:M/1.mp3', 5)")
+            it.execSQL("INSERT INTO favorite_album VALUES ('by', 5)")
+            it.execSQL("INSERT INTO play VALUES (1, 'p:M/1.mp3', 9, NULL)")
+        }
+        val db = Room.databaseBuilder(context, LibraryDatabase::class.java, "old8.db").allowMainThreadQueries().addMigrations(*MIGRATIONS).build()
+        try {
+            fun count(table: String) = db.query("SELECT COUNT(*) FROM $table", null).use { c -> c.moveToFirst(); c.getInt(0) }
+            assertEquals(listOf(9L), db.queries().favoriteIds())
+            assertEquals(listOf(1, 1, 0), listOf("favorite_album", "play", "genre").map(::count))
+            assertEquals(null, db.dao().trackByDocument("p:M/1.mp3")!!.lastModified)
+        } finally {
+            db.close()
+        }
+    }
 }

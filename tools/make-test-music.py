@@ -110,6 +110,10 @@ def base_set(target: Path) -> None:
         tone(path)
         tag(path, "Größe", ["Björk", "B"], "Test", album_artist="Björk", track="3/12", disc="1/2",
             date="2019-05-03", genre="Pop", cover=cover)
+    for kind in ("mp3", "flac", "m4a"):
+        path = target / f"two-genres.{kind}"
+        tone(path)
+        tag(path, f"Two genres {kind}", ["Björk"], "Genres", genre=["Rock", "Hip-Hop/Rap; Jazz"])
     tone(target / "no-tags.wav")
     tone(target / "no-tags.aac")
     (target / "empty.mp3").write_bytes(b"")

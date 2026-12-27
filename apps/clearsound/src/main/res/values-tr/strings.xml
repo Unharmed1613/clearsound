@@ -11,6 +11,9 @@
     <string name="tab_library">Kitaplık</string>
     <string name="tab_artists">Sanatçılar</string>
     <string name="tab_albums">Albümler</string>
+    <string name="songs">Parçalar</string>
+    <string name="genres">Türler</string>
+    <string name="no_genre">Tür yok</string>
     <string name="tab_folders">Klasörler</string>
     <string name="tab_lists">Listeler</string>
     <string name="tab_favorites">Favori parçalar</string>

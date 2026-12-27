@@ -155,6 +155,8 @@ private fun ListOrigin.displayName(): String = when (this) {
     ListOrigin.RecentlyPlayed -> stringResource(R.string.recently_played)
     ListOrigin.OftenPlayed -> stringResource(R.string.often_played)
     ListOrigin.Mix -> stringResource(R.string.home_mix)
+    ListOrigin.Songs -> stringResource(R.string.songs)
+    is ListOrigin.Genre -> name.ifEmpty { stringResource(R.string.no_genre) }
     is ListOrigin.Album -> title.ifEmpty { stringResource(R.string.unknown_album) }
     is ListOrigin.Folder -> name
     is ListOrigin.Playlist -> name

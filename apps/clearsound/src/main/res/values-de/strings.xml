@@ -11,6 +11,9 @@
     <string name="tab_library">Bibliothek</string>
     <string name="tab_artists">Interpreten</string>
     <string name="tab_albums">Alben</string>
+    <string name="songs">Songs</string>
+    <string name="genres">Genres</string>
+    <string name="no_genre">Ohne Genre</string>
     <string name="tab_folders">Ordner</string>
     <string name="tab_lists">Listen</string>
     <string name="tab_favorites">Lieblingssongs</string>

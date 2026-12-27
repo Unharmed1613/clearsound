@@ -12,6 +12,9 @@
     <string name="tab_library">المكتبة</string>
     <string name="tab_artists">الفنانون</string>
     <string name="tab_albums">الألبومات</string>
+    <string name="songs">الأغاني</string>
+    <string name="genres">الأنواع</string>
+    <string name="no_genre">بدون نوع</string>
     <string name="tab_folders">المجلدات</string>
     <string name="tab_lists">القوائم</string>
     <string name="tab_favorites">الأغاني المفضلة</string>

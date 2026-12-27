@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -108,6 +109,29 @@ class ArtistLinksTest {
         val results = mutableListOf<TextLayoutResult>()
         rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         return results.single().layoutInput.style.fontSize.value
+    }
+
+    @Test fun symbolsOfTheAlbumStandInOneCenteredLine() {
+        openAlbum()
+        val symbols = listOf("Add to playlist", "Shuffle", "Play").map { rule.onNodeWithContentDescription(it) }
+        listOf("Shuffle", "Play").forEach { rule.onNodeWithText(it).assertDoesNotExist() }
+        val places = symbols.map { it.getUnclippedBoundsInRoot() }
+        assertEquals(places.sortedBy { it.left.value }, places)
+        places.forEach { assertEquals(((places[0].top + places[0].bottom) / 2).value, ((it.top + it.bottom) / 2).value, 1f) }
+        assertEquals(200f, ((places.first().left + places.last().right) / 2).value, 1f)
+        symbols[1].performClick()
+        symbols[2].performClick()
+        assertEquals(listOf(true, false), player.requests.map { it.shuffle })
+        assertEquals(listOf(1L, 2L), player.requests.last().ids)
+    }
+
+    @Test fun theWholeAlbumGoesIntoAPlaylist() {
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), 0))
+        openAlbum()
+        rule.onNodeWithContentDescription("Add to playlist").performClick()
+        tap("Autofahrt")
+        tap("Done")
+        assertEquals(listOf("add [1, 2] to [1] and []"), library.edits)
     }
 
     @Test fun albumsOfAnArtistHaveLargeCoversAndSmallYears() {

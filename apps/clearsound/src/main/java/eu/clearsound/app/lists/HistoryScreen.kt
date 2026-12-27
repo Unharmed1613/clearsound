@@ -2,6 +2,7 @@ package eu.clearsound.app.lists
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import eu.clearsound.app.R
 import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
@@ -19,6 +21,7 @@ import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.ClearTopBar
+import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.PlayButtons
 import eu.clearsound.app.ui.TrackListRow
@@ -58,7 +61,10 @@ fun HistoryScreen(kind: HistoryKind, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "buttons") { PlayButtons(tracks.map { it.id }, origin) }
             items(tracks, key = { it.id }) { track ->
-                TrackListRow(track, track.artistsAndAlbum(), track.id == current) {
+                TrackListRow(
+                    track, track.artistsAndAlbum(), track.id == current,
+                    leading = { Cover(track.cover, Modifier.size(48.dp)) },
+                ) {
                     player.play(playRequest(PlayFrom.LIST, tracks, track.id, origin))
                 }
             }

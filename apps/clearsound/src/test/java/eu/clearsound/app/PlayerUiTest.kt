@@ -179,13 +179,13 @@ class PlayerUiTest {
 
     @Test fun playButtonStartsInOrder() {
         openAlbum()
-        tap("Play")
+        button("Play").performClick()
         assertEquals(listOf(PlayRequest(listOf(1, 2, 3), 0, shuffle = false, origin = "album#7/Debut")), player.requests)
     }
 
     @Test fun shuffleButtonStartsAnywhere() {
         openAlbum()
-        tap("Shuffle")
+        button("Shuffle").performClick()
         val request = player.requests.single()
         assertEquals(listOf(1L, 2L, 3L) to true, request.ids to request.shuffle)
         assertEquals("album#7/Debut", request.origin)
@@ -1055,7 +1055,7 @@ class PlayerUiTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         rule.waitForIdle()
         assertPlayerClosed()
-        rule.onNodeWithText("Shuffle").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Shuffle").assertIsDisplayed()
     }
 
     @Test fun originOfThePageOnTopDoesNotOpenItAgain() {
@@ -1068,7 +1068,7 @@ class PlayerUiTest {
         assertPlayerClosed()
         button("Back").performClick()
         rule.waitForIdle()
-        missing("Shuffle")
+        button("Shuffle").assertDoesNotExist()
     }
 
     @Test fun originOpensItsFolderInTheTabThatIsOpen() {

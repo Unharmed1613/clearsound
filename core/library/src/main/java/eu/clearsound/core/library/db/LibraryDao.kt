@@ -164,7 +164,7 @@ abstract class LibraryDao {
                 trackNumber = write.trackNumber,
                 discNumber = write.discNumber,
                 year = write.year,
-                genre = write.genre,
+                genre = write.genres.firstOrNull(),
                 durationMs = write.durationMs,
                 sampleRate = write.sampleRate,
                 bitsPerSample = write.bitsPerSample,
@@ -175,16 +175,21 @@ abstract class LibraryDao {
                 replacedAny = true
                 touched += before.albumId
                 deleteTrackArtists(trackId)
+                deleteTrackGenres(trackId)
             }
+            insertTrackGenres(write.genres.map { TrackGenre(trackId, genreId(it)) })
             insertTrackArtists(artistIds.mapIndexed { i, id -> TrackArtist(trackId, id, i) })
             touched += albumId
         }
         touched.forEach { refreshAlbum(it) }
         touched.toList().chunked(MAX_IDS).forEach { raiseCoverVersions(it) }
-        if (replacedAny) deleteUnusedArtists()
+        if (replacedAny) {
+            deleteUnusedArtists()
+            deleteUnusedGenres()
+        }
     }
 
-    /** Removes tracks and whatever albums and artists are left without one. */
+    /** Removes tracks and whatever albums, artists and genres are left without one. */
     @Transaction
     open suspend fun removeTracks(ids: List<Long>) {
         val touched = ids.chunked(MAX_IDS).flatMap { albumsOfTracks(it) }.toSet()
@@ -194,6 +199,7 @@ abstract class LibraryDao {
         touched.forEach { refreshAlbum(it) }
         touched.toList().chunked(MAX_IDS).forEach { raiseCoverVersions(it) }
         deleteUnusedArtists()
+        deleteUnusedGenres()
     }
 
     /** [new] takes over the tracks of the folders it contains. */
@@ -254,6 +260,11 @@ abstract class LibraryDao {
         return artistIdByKey(key) ?: insertArtist(Artist(name = name, nameKey = key, search = searchKey(name)))
     }
 
+    private suspend fun genreId(name: String): Long {
+        val key = nameKey(name)
+        return genreIdByKey(key) ?: insertGenre(Genre(name = name, nameKey = key))
+    }
+
     private suspend fun albumId(write: TrackWrite): Long {
         val identity = write.album
         val id = albumIdByKey(identity.key) ?: insertAlbum(
@@ -294,6 +305,8 @@ abstract class LibraryDao {
     @Update protected abstract suspend fun updateTrack(track: Track)
     @Insert protected abstract suspend fun insertArtist(artist: Artist): Long
     @Insert protected abstract suspend fun insertAlbum(album: Album): Long
+    @Insert protected abstract suspend fun insertGenre(genre: Genre): Long
+    @Insert protected abstract suspend fun insertTrackGenres(rows: List<TrackGenre>)
     @Update protected abstract suspend fun updateAlbum(album: Album)
     @Insert protected abstract suspend fun insertTrackArtists(rows: List<TrackArtist>)
     @Insert protected abstract suspend fun insertAlbumArtists(rows: List<AlbumArtist>)
@@ -362,4 +375,8 @@ abstract class LibraryDao {
     @Query("DELETE FROM music_folder WHERE id = :id") protected abstract suspend fun deleteFolder(id: Long)
     @Query("DELETE FROM artist WHERE id NOT IN (SELECT artistId FROM track_artist) AND id NOT IN (SELECT artistId FROM album_artist)")
     protected abstract suspend fun deleteUnusedArtists()
+
+    @Query("SELECT id FROM genre WHERE nameKey = :key") protected abstract suspend fun genreIdByKey(key: String): Long?
+    @Query("DELETE FROM track_genre WHERE trackId = :trackId") protected abstract suspend fun deleteTrackGenres(trackId: Long)
+    @Query("DELETE FROM genre WHERE id NOT IN (SELECT genreId FROM track_genre)") protected abstract suspend fun deleteUnusedGenres()
 }

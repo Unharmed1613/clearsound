@@ -72,6 +72,7 @@ class HomeScreenTest {
     private val opened = mutableListOf<String>()
     private val links = HomeLinks(
         search = { opened += "search" }, artists = { opened += "artists" }, albums = { opened += "albums" },
+        songs = { opened += "songs" }, genres = { opened += "genres" },
         folders = { opened += "folders" }, lists = { opened += "lists" },
         album = { opened += "album $it" }, artist = { opened += "artist $it" }, playlist = { opened += "playlist $it" },
     )
@@ -127,7 +128,7 @@ class HomeScreenTest {
 
     private fun node(text: String) = rule.onNodeWithText(text, substring = true)
     private fun tap(text: String) = node(text).performClick()
-    private val buttons = listOf("Artists", "Albums", "Folders", "Lists")
+    private val buttons = listOf("Artists", "Albums", "Songs", "Genres", "Folders", "Lists")
     private val titles = listOf(
         "Continue listening", "Recently played", "Your mix", "Your artists", "Not heard in a while", "New in the library", "Never heard", "Playlists",
     )
@@ -136,7 +137,7 @@ class HomeScreenTest {
         show(null)
         val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         for (name in listOf("Artist, album or track") + buttons) rule.onNodeWithText(name).assertIsDisplayed().assert(button).performClick()
-        assertEquals(listOf("search", "artists", "albums", "folders", "lists"), opened)
+        assertEquals(listOf("search", "artists", "albums", "songs", "genres", "folders", "lists"), opened)
         rule.onAllNodes(isHeading()).assertCountEquals(0)
     }
 
@@ -330,9 +331,9 @@ class HomeScreenTest {
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers = "ru-w320dp-h800dp", fontScale = 2f) fun longNamesAreReachableWithLargeText() =
-        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Папки", "Списки"), "30 треков")
+        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Треки", "Жанры", "Папки", "Списки"), "30 треков")
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers = "ru-w320dp-h800dp") fun longNamesAreReachableOnASmallScreen() =
-        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Папки", "Списки"), "30 треков")
+        everythingIsReachable("Исполнитель, альбом или трек", listOf("Исполнители", "Альбомы", "Треки", "Жанры", "Папки", "Списки"), "30 треков")
 }

@@ -94,6 +94,8 @@ import eu.clearsound.app.favorites.LocalFavorites
 import eu.clearsound.app.favorites.rememberFavorites
 import eu.clearsound.app.folders.FolderContent
 import eu.clearsound.app.folders.rememberAddFolder
+import eu.clearsound.app.genres.GenreScreen
+import eu.clearsound.app.genres.GenresContent
 import eu.clearsound.app.home.HomeLinks
 import eu.clearsound.app.home.HomeTab
 import eu.clearsound.app.home.HomeViewModel
@@ -112,6 +114,7 @@ import eu.clearsound.app.player.PlayerSheet
 import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.search.SearchScreen
+import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.settings.EqualizerScreen
 import eu.clearsound.app.settings.InfoScreen
 import eu.clearsound.app.settings.LicenseScreen
@@ -316,7 +319,8 @@ private class Links(val nav: NavController) {
     fun NavBackStackEntry.homeLinks(): HomeLinks {
         fun start(tab: Tab): () -> Unit = { ifCurrent { nav.openStart(tab) } }
         return HomeLinks(
-            to("search"), start(Tab.ARTISTS), start(Tab.ALBUMS), to("folders"), start(Tab.LISTS), onAlbum(), onArtist(), onPlaylist(),
+            to("search"), start(Tab.ARTISTS), start(Tab.ALBUMS), to("songs"), to("genres"), to("folders"), start(Tab.LISTS),
+            onAlbum(), onArtist(), onPlaylist(),
         )
     }
 }
@@ -343,6 +347,11 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
             FolderContent(path) { inner -> it.to("folders?path=${Uri.encode(inner)}")() }
         }
     }
+    composable("songs") { TabScreen(nav, stringResource(R.string.songs), it.onBack()) { SongsContent() } }
+    composable("genres") {
+        TabScreen(nav, stringResource(R.string.genres), it.onBack()) { GenresContent { genre -> it.to("genre/$genre")() } }
+    }
+    composable("genre/{id}", id) { GenreScreen(it.id(), it.onAlbum(), it.onBack()) }
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
     composable("settings") { SettingsScreen(it.to("equalizer"), it.to("info"), it.onBack()) }
     composable("equalizer") { EqualizerScreen(it.onBack()) }

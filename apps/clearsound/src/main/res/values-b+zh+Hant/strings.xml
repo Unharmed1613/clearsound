@@ -11,6 +11,9 @@
     <string name="tab_library">音樂庫</string>
     <string name="tab_artists">藝人</string>
     <string name="tab_albums">專輯</string>
+    <string name="songs">歌曲</string>
+    <string name="genres">曲風</string>
+    <string name="no_genre">無曲風</string>
     <string name="tab_folders">資料夾</string>
     <string name="tab_lists">清單</string>
     <string name="tab_favorites">收藏的歌曲</string>

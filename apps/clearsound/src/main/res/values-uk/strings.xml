@@ -11,6 +11,9 @@
     <string name="tab_library">Медіатека</string>
     <string name="tab_artists">Виконавці</string>
     <string name="tab_albums">Альбоми</string>
+    <string name="songs">Треки</string>
+    <string name="genres">Жанри</string>
+    <string name="no_genre">Без жанру</string>
     <string name="tab_folders">Папки</string>
     <string name="tab_lists">Списки</string>
     <string name="tab_favorites">Улюблені треки</string>

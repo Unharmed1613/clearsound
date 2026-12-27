@@ -1,5 +1,6 @@
 package eu.clearsound.core.library.db
 
+import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -37,4 +38,9 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE track ADD COLUMN `bitsPerSample` INTEGER")
         db.execSQL("UPDATE track SET lastModified = NULL")
     }
+}
+
+/** 8 to 9 adds the table of genres. They are only in the files, so the next scan reads every file again. */
+class ReadGenres : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE track SET lastModified = NULL")
 }

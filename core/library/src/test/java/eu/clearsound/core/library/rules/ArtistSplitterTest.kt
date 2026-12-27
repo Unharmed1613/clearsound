@@ -49,4 +49,4 @@ fun rawTags(
     artistsField: List<String> = emptyList(),
     albumArtists: List<String> = emptyList(),
     album: String? = null,
-) = RawTags(title, artists, artistsField, albumArtists, album, null, null, null, null, 1000)
+) = RawTags(title, artists, artistsField, albumArtists, album, null, null, null, emptyList(), 1000)

@@ -18,7 +18,11 @@ _Avoid_: Import, Sync
 
 **Titel** (`Track`):
 Ein Stück Musik, meist eine Datei. Später kann eine Datei mit CUE-Sheet mehrere Titel enthalten.
-_Avoid_: Song, Lied, Datei
+_Avoid_: Lied, Datei; „Song“ nur in Namen der App wie „Songs“ und „Lieblingssongs“
+
+**Genre** (`Genre`):
+Musikrichtung aus dem Tag der Datei. Ein **Titel** kann mehrere haben, getrennt nur am Semikolon; Groß- und Kleinschreibung macht keinen Unterschied. Ein **Album** gehört zu jedem Genre, das einer seiner Titel hat.
+_Avoid_: Stil, Kategorie
 
 **Album** (`Album`):
 **Titel** mit gleichem Album-Tag und gleichem Album-Interpreten. Fehlt der Album-Interpret, gehören nur Titel aus demselben Ordner zusammen (CD-Unterordner zählen zum Ordner darüber). Fehlt der Album-Tag, gilt der Ordner als Album.
@@ -66,7 +70,7 @@ Ein **Titel**, den der Nutzer mit „Als Nächstes“ von Hand in die **laufende
 _Avoid_: Warteschlange als zweite Liste (es gibt nur die laufende Liste)
 
 **Herkunft** (`origin`):
-Das Album, der Ordner, die Playlist, die Favoriten oder die Liste des **Hörverlaufs**, woraus die **laufende Liste** stammt. Ein Tipp darauf öffnet die Seite, solange es sie gibt. **Eingereihte Titel** haben keine.
+Das Album, das **Genre**, der Ordner, die Playlist, die Favoriten, alle Songs oder die Liste des **Hörverlaufs**, woraus die **laufende Liste** stammt. Ein Tipp darauf öffnet die Seite, solange es sie gibt. **Eingereihte Titel** haben keine.
 _Avoid_: Quelle (das ist `TrackSource`)
 
 **Gehört** (`played`):

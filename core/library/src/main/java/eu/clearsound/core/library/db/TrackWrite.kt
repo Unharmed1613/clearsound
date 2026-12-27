@@ -4,6 +4,7 @@ import eu.clearsound.core.library.rules.AlbumGrouping
 import eu.clearsound.core.library.rules.AlbumIdentity
 import eu.clearsound.core.library.rules.ArtistSplitter
 import eu.clearsound.core.library.rules.isVarious
+import eu.clearsound.core.library.rules.splitGenres
 import eu.clearsound.core.library.scan.SourceFile
 import eu.clearsound.core.library.tags.RawTags
 
@@ -22,7 +23,7 @@ data class TrackWrite(
     val trackNumber: Int?,
     val discNumber: Int?,
     val year: Int?,
-    val genre: String?,
+    val genres: List<String>,
     val durationMs: Long,
     val sampleRate: Int?,
     val bitsPerSample: Int?,
@@ -41,7 +42,7 @@ data class TrackWrite(
             trackNumber = tags?.trackNumber,
             discNumber = tags?.discNumber,
             year = tags?.year,
-            genre = tags?.genre,
+            genres = splitGenres(tags?.genres.orEmpty()),
             durationMs = tags?.durationMs ?: 0,
             sampleRate = tags?.sampleRate,
             bitsPerSample = tags?.bitsPerSample,
