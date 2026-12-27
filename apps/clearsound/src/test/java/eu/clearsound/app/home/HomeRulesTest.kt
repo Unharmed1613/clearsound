@@ -70,6 +70,11 @@ class HomeRulesTest {
         assertEquals(HomeRef.Album(9), moved.single().ref())
     }
 
+    @Test fun anAlbumWithoutIdCountsAsTheOneOfItsTrack() {
+        val plays = listOf(play(1, at = 5, origin = "album/X")).withMovedAlbums(setOf(9), mapOf(1L to 9L))
+        assertEquals(HomeRef.Album(9), plays.single().ref())
+    }
+
     @Test fun aSplitAlbumCountsForBoth() {
         val plays = listOf(play(1, at = 5, origin = "album#1/X"), play(2, at = 4, origin = "album#1/X"))
         assertEquals(

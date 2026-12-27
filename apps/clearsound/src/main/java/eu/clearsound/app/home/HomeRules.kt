@@ -43,12 +43,12 @@ fun RecentPlay.ref(): HomeRef? {
 
 /**
  * Plays from an album that is no longer there count for the album their track is in now: its folder was
- * moved or renamed. [albums]: ids in the library. [albumOf]: the album of each track.
+ * moved or renamed. So do plays that do not say which album, as after a backup was restored. [albums]: ids in the library. [albumOf]: the album of each track.
  */
 fun List<RecentPlay>.withMovedAlbums(albums: Set<Long>, albumOf: Map<Long, Long>): List<RecentPlay> = map { play ->
     val from = decodeOrigin(play.origin?.takeIf { it.startsWith("album") }) as? ListOrigin.Album
     val present = albumOf[play.trackId]
-    if (from?.id == null || from.id in albums || present == null) play else play.copy(origin = ListOrigin.Album(from.title, present).encode())
+    if (from == null || from.id in albums || present == null) play else play.copy(origin = ListOrigin.Album(from.title, present).encode())
 }
 
 /** Each once, the latest first. */

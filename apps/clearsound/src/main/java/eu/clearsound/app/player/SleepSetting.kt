@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.edit
 import eu.clearsound.app.settings.switch
 import kotlinx.coroutines.flow.Flow
 
-private val FINISH_TITLE = booleanPreferencesKey("sleep_finish_title")
+internal val FINISH_TITLE = booleanPreferencesKey("sleep_finish_title")
 
 /** Whether a sleep timer with a time lets the title play to its end. Off unless turned on. */
 fun finishesTitle(settings: DataStore<Preferences>): Flow<Boolean> = switch(settings, FINISH_TITLE, unset = false)

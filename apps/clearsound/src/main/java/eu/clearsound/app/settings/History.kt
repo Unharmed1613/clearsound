@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
 
-private val KEEP_HISTORY = booleanPreferencesKey("keep_history")
+internal val KEEP_HISTORY = booleanPreferencesKey("keep_history")
 private const val RETRY_AFTER = 1_000L
 
 /** On unless turned off. Off as long as the settings cannot be read: it may have been turned off. Key "keep_history" in [eu.clearsound.app.ui.viewSettings]. */

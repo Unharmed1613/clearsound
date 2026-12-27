@@ -33,6 +33,12 @@ class ListOriginTest {
         "playlist/Sommer" to ListOrigin.Playlist("Sommer"),
     ).forEach { (text, origin) -> assertEquals(origin, decodeOrigin(text)) }
 
+    @Test fun withoutIdsKeepsNameAndPath() = listOf(
+        ListOrigin.Album("Debut", 7) to ListOrigin.Album("Debut"), ListOrigin.Genre("Rock", 3) to ListOrigin.Genre("Rock"),
+        ListOrigin.Playlist("Sommer", 3) to ListOrigin.Playlist("Sommer"), ListOrigin.Songs to ListOrigin.Songs,
+        ListOrigin.Folder("Rock", "p:M/Rock") to ListOrigin.Folder("Rock", "p:M/Rock"),
+    ).forEach { (origin, expected) -> assertEquals(expected, origin.withoutIds()) }
+
     @Test fun vanishedOriginsHaveNoPage() = runTest {
         val library = object : FakeLibrary() {
             override fun album(id: Long) = flowOf<AlbumDetail?>(null)

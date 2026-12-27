@@ -46,13 +46,17 @@ enum class AlbumView(val label: Int, val icon: ImageVector) {
     LIST(R.string.view_list, Icons.AutoMirrored.Outlined.ViewList),
 }
 
-private val key = stringPreferencesKey("albums_view")
+internal val ALBUM_VIEW = stringPreferencesKey("albums_view")
 
 fun albumView(settings: DataStore<Preferences>): Flow<AlbumView> = settings.data
     // An unreadable file must not keep the list from showing.
     .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-    .map { stored -> AlbumView.entries.firstOrNull { it.name == stored[key] } ?: AlbumView.LARGE }
+    .map { stored -> AlbumView.entries.firstOrNull { it.name == stored[ALBUM_VIEW] } ?: AlbumView.LARGE }
     .distinctUntilChanged()
+
+suspend fun setAlbumView(settings: DataStore<Preferences>, view: AlbumView) {
+    settings.edit { it[ALBUM_VIEW] = view.name }
+}
 
 @Composable
 fun AlbumViewButton() {
@@ -69,7 +73,7 @@ fun AlbumViewButton() {
                     { Text(stringResource(view.label)) },
                     onClick = {
                         open = false
-                        scope.launch { settings.edit { it[key] = view.name } }
+                        scope.launch { setAlbumView(settings, view) }
                     },
                     modifier = Modifier.semantics { selected = view == current },
                     leadingIcon = { Icon(view.icon, contentDescription = null) },

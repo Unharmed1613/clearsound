@@ -78,6 +78,14 @@ fun decodeOrigin(text: String?): ListOrigin? = when {
     }
 }
 
+/** Without the ids, which only mean something on the phone they come from. Folders keep their path. */
+fun ListOrigin.withoutIds(): ListOrigin = when (this) {
+    is ListOrigin.Album -> copy(id = null)
+    is ListOrigin.Genre -> copy(id = null)
+    is ListOrigin.Playlist -> copy(id = null)
+    else -> this
+}
+
 /** The page of this origin, null if it is not known or no longer there. */
 suspend fun ListOrigin.route(library: LibraryViews): String? = when (this) {
     ListOrigin.Favorites -> "favorites"

@@ -57,8 +57,8 @@ data class Order<T>(val by: T, val reversed: Boolean = false) {
 
 /** The remembered order of one list. */
 class OrderSetting<T : Enum<T>>(private val store: DataStore<Preferences>, name: String, private val sorts: List<T>) {
-    private val by = stringPreferencesKey("${name}_sort")
-    private val reversed = booleanPreferencesKey("${name}_reversed")
+    private val by = sortKey(name)
+    private val reversed = reversedKey(name)
 
     val order: Flow<Order<T>> = store.data
         // An unreadable file must not keep the list from showing.
@@ -77,8 +77,17 @@ class OrderSetting<T : Enum<T>>(private val store: DataStore<Preferences>, name:
     private fun Preferences.order() = Order(sorts.firstOrNull { it.name == this[by] } ?: sorts.first(), this[reversed] ?: false)
 }
 
-fun artistOrder(settings: DataStore<Preferences>) = OrderSetting(settings, "artists", ArtistSort.entries)
-fun albumOrder(settings: DataStore<Preferences>) = OrderSetting(settings, "albums", AlbumSort.entries)
+private fun sortKey(name: String) = stringPreferencesKey("${name}_sort")
+private fun reversedKey(name: String) = booleanPreferencesKey("${name}_reversed")
+
+private const val ARTISTS = "artists"
+private const val ALBUMS = "albums"
+
+internal val SORT_KEYS = listOf(ARTISTS, ALBUMS).map(::sortKey)
+internal val REVERSED_KEYS = listOf(ARTISTS, ALBUMS).map(::reversedKey)
+
+fun artistOrder(settings: DataStore<Preferences>) = OrderSetting(settings, ARTISTS, ArtistSort.entries)
+fun albumOrder(settings: DataStore<Preferences>) = OrderSetting(settings, ALBUMS, AlbumSort.entries)
 
 @Composable
 fun ArtistSortButton() {
