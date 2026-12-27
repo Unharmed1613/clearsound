@@ -33,7 +33,7 @@ import okio.Buffer
 @Composable
 fun ArtistImage(picture: ArtistPicture, modifier: Modifier = Modifier) {
     val c = LocalClearColors.current
-    Box(modifier.clip(CircleShape).background(c.tint), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(CircleShape).background(c.quiet), contentAlignment = Alignment.Center) {
         Icon(Icons.Outlined.Person, contentDescription = null, tint = c.mark, modifier = Modifier.fillMaxSize(0.4f))
         AsyncImage(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }

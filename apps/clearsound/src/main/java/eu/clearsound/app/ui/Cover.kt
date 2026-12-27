@@ -25,7 +25,7 @@ fun Cover(ref: CoverRef, modifier: Modifier = Modifier, contentDescription: Stri
 @Composable
 internal fun CoverBox(model: Any, modifier: Modifier, contentDescription: String?) {
     val c = LocalClearColors.current
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(c.tint), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(RoundedCornerShape(8.dp)).background(c.quiet), contentAlignment = Alignment.Center) {
         Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = c.mark, modifier = Modifier.fillMaxSize(0.4f))
         AsyncImage(model, contentDescription, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }

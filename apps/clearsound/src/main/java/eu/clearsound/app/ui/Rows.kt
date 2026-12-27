@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -99,6 +100,7 @@ fun ListRow(
     trailing: (@Composable () -> Unit)? = null,
     endPadding: Dp = 20.dp,
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    playingColor: Color = LocalClearColors.current.active,
 ) {
     val c = LocalClearColors.current
     val playingNow = stringResource(R.string.playing_now)
@@ -106,7 +108,7 @@ fun ListRow(
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (playing) Modifier.background(c.tint).semantics { stateDescription = playingNow } else Modifier)
+            .then(if (playing) Modifier.background(playingColor).semantics { stateDescription = playingNow } else Modifier)
             .then(if (onClick != null) Modifier.combinedClickable(onLongClickLabel = moreActions.takeIf { onLongClick != null }, onLongClick = onLongClick, onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
             .heightIn(min = 56.dp)
             .padding(start = 20.dp, end = endPadding, top = 8.dp, bottom = 8.dp),
@@ -308,9 +310,9 @@ fun ScanLine(scan: ScanProgress, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium, color = c.body,
         )
         if (scan.total == 0) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.mark, trackColor = c.tint)
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.mark, trackColor = c.line)
         } else {
-            LinearProgressIndicator({ scan.done.toFloat() / scan.total }, Modifier.fillMaxWidth(), color = c.mark, trackColor = c.tint)
+            LinearProgressIndicator({ scan.done.toFloat() / scan.total }, Modifier.fillMaxWidth(), color = c.mark, trackColor = c.line)
         }
     }
 }

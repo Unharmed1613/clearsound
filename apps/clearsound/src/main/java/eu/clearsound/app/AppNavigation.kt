@@ -383,7 +383,7 @@ private fun NavController.openTab(tab: Tab) {
 @Composable
 private fun TabBar(current: Tab, modifier: Modifier, onTab: (Tab) -> Unit) {
     val c = LocalClearColors.current
-    NavigationBar(modifier, containerColor = c.page, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
+    NavigationBar(modifier, containerColor = c.card, windowInsets = NavigationBarDefaults.windowInsets.union(cornerInsets())) {
         for (tab in Tab.entries) {
             NavigationBarItem(
                 selected = tab == current,
@@ -397,7 +397,7 @@ private fun TabBar(current: Tab, modifier: Modifier, onTab: (Tab) -> Unit) {
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = c.heading, selectedTextColor = c.heading, indicatorColor = c.tint,
-                    unselectedIconColor = c.mark, unselectedTextColor = c.body,
+                    unselectedIconColor = c.body, unselectedTextColor = c.body,
                 ),
             )
         }

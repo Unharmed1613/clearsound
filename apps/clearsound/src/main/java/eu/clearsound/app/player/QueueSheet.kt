@@ -191,6 +191,8 @@ private fun EntryRow(
         },
         // The handle brings its own margin.
         endPadding = 4.dp,
+        // The sheet is lighter than a page in dark mode, too light for the usual color to stand out.
+        playingColor = c.quiet,
     )
 }
 

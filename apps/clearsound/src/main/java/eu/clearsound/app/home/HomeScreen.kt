@@ -165,7 +165,7 @@ private fun rememberRowState(entries: List<*>): LazyListState {
 private fun SearchButton(onClick: () -> Unit) {
     val c = LocalClearColors.current
     Row(
-        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.tint)
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.soft)
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -237,7 +237,7 @@ private fun MixTile(mix: List<Long>, covers: List<CoverRef>) {
     val player = LocalPlayer.current
     // Where text and symbol do not fit beside the picture, as with a large font, they go below it.
     FlowRow(
-        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.raised)
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
             .clickable(role = Role.Button) { player.play(PlayRequest(mix, 0, origin = ListOrigin.Mix.encode())) }.padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

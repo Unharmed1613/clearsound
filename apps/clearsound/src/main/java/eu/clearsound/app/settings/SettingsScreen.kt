@@ -107,12 +107,12 @@ fun SettingsScreen(onEqualizer: () -> Unit, onInfo: () -> Unit, onBack: () -> Un
                 item { ActionRow(Icons.Outlined.Refresh, stringResource(R.string.rescan), onClick = model::rescan) }
             }
             item { scan?.value?.let { ScanLine(it) } }
-            item { HorizontalDivider(color = c.tint) }
+            item { HorizontalDivider(color = c.line) }
             item { EqualizerRow(equalizer, onEqualizer) }
-            item { HorizontalDivider(color = c.tint) }
+            item { HorizontalDivider(color = c.line) }
             item { keeps?.let { HistoryRow(it, model::keepHistory) } }
             item { ActionRow(Icons.Outlined.Delete, stringResource(R.string.clear_history), onClick = { clearing = true }) }
-            item { HorizontalDivider(color = c.tint) }
+            item { HorizontalDivider(color = c.line) }
             item { ActionRow(Icons.Outlined.Info, stringResource(R.string.info), onClick = onInfo) }
         }
     }

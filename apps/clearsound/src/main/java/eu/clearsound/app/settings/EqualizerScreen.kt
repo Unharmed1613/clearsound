@@ -155,9 +155,9 @@ private fun Presets(setting: EqualizerSetting, onChoose: (EqualizerPreset) -> Un
                 if (hidden) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, enabled = setting.on && !hidden,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = c.page, labelColor = c.heading, selectedContainerColor = c.action, selectedLabelColor = c.onAction,
-                    disabledContainerColor = c.page, disabledLabelColor = c.body, disabledSelectedContainerColor = c.tint,
+                    disabledContainerColor = c.page, disabledLabelColor = c.body, disabledSelectedContainerColor = c.line,
                 ),
-                border = FilterChipDefaults.filterChipBorder(setting.on, selected, borderColor = c.mark, disabledBorderColor = c.tint),
+                border = FilterChipDefaults.filterChipBorder(setting.on, selected, borderColor = c.mark, disabledBorderColor = c.line),
             )
         }
     }

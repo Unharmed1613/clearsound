@@ -46,7 +46,7 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val player = LocalPlayer.current
     val state by player.state.collectAsStateWithLifecycle()
     val current = state.current ?: return
-    Column(Modifier.fillMaxWidth().background(c.page).then(modifier).testTag("miniPlayer").clickable(onClick = onOpen)) {
+    Column(Modifier.fillMaxWidth().background(c.card).then(modifier).testTag("miniPlayer").clickable(onClick = onOpen)) {
         ProgressLine(current)
         Row(
             Modifier.heightIn(min = 64.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -78,7 +78,7 @@ private fun ProgressLine(current: NowPlaying) {
     val position = positionMs()
     val duration = current.durationMs
     Box(
-        Modifier.fillMaxWidth().height(2.dp).background(c.tint).drawBehind {
+        Modifier.fillMaxWidth().height(2.dp).background(c.line).drawBehind {
             if (duration == null || duration <= 0) return@drawBehind
             val done = size.width * (position.value.toFloat() / duration).coerceIn(0f, 1f)
             drawRect(c.mark, Offset.Zero, Size(done, size.height))
@@ -97,7 +97,7 @@ internal fun NowPlayingCover(current: NowPlaying, modifier: Modifier) {
     val ref = coverRef(current.artworkUri)
     if (ref != null) return Cover(ref, modifier)
     val c = LocalClearColors.current
-    Box(modifier.background(c.tint), contentAlignment = Alignment.Center) {
+    Box(modifier.background(c.quiet), contentAlignment = Alignment.Center) {
         Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = c.mark)
     }
 }

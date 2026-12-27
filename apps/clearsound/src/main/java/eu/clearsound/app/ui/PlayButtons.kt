@@ -44,7 +44,7 @@ fun PlayButtons(ids: List<Long>, origin: ListOrigin?) {
         }
         Button(
             { player.play(PlayRequest(ids, ids.indices.random(), shuffle = true, origin = origin?.encode())) },
-            colors = ButtonDefaults.buttonColors(containerColor = c.tint, contentColor = c.heading),
+            colors = ButtonDefaults.buttonColors(containerColor = c.quiet, contentColor = c.heading),
         ) {
             Icon(Icons.Rounded.Shuffle, contentDescription = null, Modifier.padding(end = 8.dp).size(20.dp))
             Text(stringResource(R.string.shuffle))

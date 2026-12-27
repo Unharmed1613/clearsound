@@ -1,20 +1,30 @@
 package eu.clearsound.core.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** The shared color roles of all clear apps (clear-design.css). */
+/** The roles of [ClearLight] and [ClearDark] under the names used here. Blue is only for what is active, chosen or can be tapped. */
 data class ClearColors(
     val page: Color,
+    /** The bar at the bottom and quiet cards. */
+    val card: Color,
+    /** Menus and sheets above the page. */
     val raised: Color,
-    val tint: Color,
+    /** Fields and keys. */
     val soft: Color,
+    /** The second button beside [action], and pictures without a cover. */
+    val quiet: Color,
+    /** Dividers and empty tracks. */
+    val line: Color,
+    /** The row that is playing. */
+    val active: Color,
+    /** The chosen tab and small switches in rows. */
+    val tint: Color,
     val action: Color,
     val onAction: Color,
     val heading: Color,
@@ -23,32 +33,21 @@ data class ClearColors(
     val error: Color,
 )
 
-private val Light = ClearColors(
-    page = Color(0xFFEAF2F8), raised = Color(0xFFFFFFFF), tint = Color(0xFFC3D8E9), soft = Color(0xFFD5E6F5),
-    action = Color(0xFF0F304A), onAction = Color(0xFFFFFFFF), heading = Color(0xFF0F304A), body = Color(0xFF38566E),
-    mark = Color(0xFF2D628C), error = Color(0xFFA4161A),
+private fun clearColors(scheme: ColorScheme, raised: Color) = ClearColors(
+    page = scheme.background, card = scheme.surfaceContainer, raised = raised, soft = scheme.surfaceContainerHigh,
+    quiet = scheme.secondaryContainer, line = scheme.surfaceContainerHighest, active = scheme.primaryContainer,
+    tint = scheme.tertiaryContainer, action = scheme.primary, onAction = scheme.onPrimary,
+    heading = scheme.onSurface, body = scheme.onSurfaceVariant, mark = scheme.tertiary, error = scheme.error,
 )
 
-private val Dark = ClearColors(
-    page = Color(0xFF00070D), raised = Color(0xFF142C3E), tint = Color(0xFF23445D), soft = Color(0xFF0B1F2E),
-    action = Color(0xFFB6CFE3), onAction = Color(0xFF00070D), heading = Color(0xFFFFFFFF), body = Color(0xFFFFFFFF),
-    mark = Color(0xFF8FB9DC), error = Color(0xFFFFB4AB),
-)
+private val Light = clearColors(ClearLight, raised = ClearLight.surfaceContainerLowest)
+private val Dark = clearColors(ClearDark, raised = ClearDark.surfaceContainerHigh)
 
 val LocalClearColors = staticCompositionLocalOf { Light }
 
 @Composable
 fun ClearTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val c = if (darkTheme) Dark else Light
-    val base = if (darkTheme) darkColorScheme() else lightColorScheme()
-    // Only menus, dialogs and short messages use Material colors.
-    val scheme = base.copy(
-        primary = c.mark, onPrimary = c.onAction, background = c.page, onBackground = c.heading,
-        surface = c.raised, onSurface = c.heading, surfaceVariant = c.soft, onSurfaceVariant = c.body,
-        surfaceContainer = c.raised, surfaceContainerHigh = c.raised, surfaceContainerHighest = c.soft,
-        outline = c.mark, error = c.error, inverseSurface = c.action, inverseOnSurface = c.onAction, inversePrimary = c.onAction,
-    )
-    CompositionLocalProvider(LocalClearColors provides c) {
-        MaterialTheme(colorScheme = scheme, content = content)
+    CompositionLocalProvider(LocalClearColors provides if (darkTheme) Dark else Light) {
+        MaterialTheme(colorScheme = if (darkTheme) ClearDark else ClearLight, content = content)
     }
 }
