@@ -126,7 +126,7 @@ class ArtistLinksTest {
     }
 
     @Test fun theWholeAlbumGoesIntoAPlaylist() {
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), emptyList()))
         openAlbum()
         rule.onNodeWithContentDescription("Add to playlist").performClick()
         tap("Autofahrt")
@@ -252,7 +252,7 @@ class ArtistLinksTest {
     }
 
     @Test fun playerPutsTheTitleIntoAPlaylist() {
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), emptyList()))
         openPlayer()
         rule.onNodeWithContentDescription("Add to playlist").performClick()
         tap("Autofahrt")

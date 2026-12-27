@@ -57,12 +57,39 @@ abstract class PlaylistDao {
     }
 
     @Insert abstract suspend fun insertTracks(rows: List<PlaylistTrack>)
-    @Query("DELETE FROM playlist WHERE id = :id") abstract suspend fun delete(id: Long)
+    @Insert abstract suspend fun insertUnfound(rows: List<UnfoundTrack>)
+
+    @Query("SELECT * FROM unfound_track WHERE documentId IN (SELECT documentId FROM playlist_track WHERE playlistId = :id)")
+    abstract suspend fun unfoundIn(id: Long): List<UnfoundTrack>
+
+    /** Those that still have a place. */
+    @Query("SELECT * FROM unfound_track WHERE documentId IN (SELECT documentId FROM playlist_track)")
+    abstract suspend fun unfound(): List<UnfoundTrack>
+
+    /** The track of an imported list is there now: its places get the file. */
+    @Transaction
+    open suspend fun fill(unfound: String, documentId: String) {
+        setFile(unfound, documentId)
+        deleteUnfound(unfound)
+    }
+
+    @Transaction
+    open suspend fun delete(id: Long) {
+        deletePlaylist(id)
+        deleteUnplacedUnfound()
+    }
 
     /** Returns the id. A name that is taken gets a number. */
     @Transaction
     open suspend fun create(name: String, at: Long): Long =
         insert(Playlist(name = freeName(name, all().map { it.name }), createdAt = at))
+
+    /** As [createWith], with what is known of the places that have no file. */
+    @Transaction
+    open suspend fun createImported(name: String, files: List<String>, unfound: List<UnfoundTrack>, at: Long): Playlist {
+        insertUnfound(unfound)
+        return createWith(name, files, at)
+    }
 
     /** With exactly these [files], also if one occurs twice. */
     @Transaction
@@ -157,7 +184,7 @@ abstract class PlaylistDao {
     @Transaction
     open suspend fun makeOrLink(file: PlaylistFile, name: String, documentIds: List<String>, there: Set<String>, at: Long) {
         if (file(file.documentId) != null) return
-        val same = all().firstOrNull { nameKey(it.name) == nameKey(name) && places(it.id).map { place -> place.documentId } == documentIds }
+        val same = all().firstOrNull { nameKey(it.name) == nameKey(name) && filesOf(it.id) == documentIds }
         if (same == null) return putFile(file.copy(playlistId = createWith(name, documentIds, at).id))
         val leader = files().firstOrNull { it.playlistId == same.id }
         if (leader != null && leader.documentId in there) return putFile(file)
@@ -198,19 +225,27 @@ abstract class PlaylistDao {
      * deletion, and later changes of the file have no effect. If the file has the very same one already, that is it.
      */
     @Transaction
-    open suspend fun importFile(documentId: String, name: String, files: List<String>, at: Long): Playlist {
+    open suspend fun importFile(documentId: String, name: String, files: List<String>, unfound: List<UnfoundTrack>, at: Long): Playlist {
         val known = file(documentId)?.playlistId
-        if (known != null && places(known).map { it.documentId } == files) return checkNotNull(playlist(known))
-        val made = createWith(name, files, at)
+        if (known != null && filesOf(known) == files.filterNot { it.startsWith(UNFOUND) }) return checkNotNull(playlist(known))
+        val made = createImported(name, files, unfound, at)
         if (known == null) putFile(PlaylistFile(documentId, 0, made.id, isComplete = true, isEdited = true))
         return made
     }
+
+    private suspend fun filesOf(id: Long) = places(id).map { it.documentId }.filterNot { it.startsWith(UNFOUND) }
 
     /** The app has written this file itself, so it makes no new playlist. */
     @Transaction
     open suspend fun exported(documentId: String) =
         putFile(file(documentId)?.copy(isEdited = true) ?: PlaylistFile(documentId, 0, null, isComplete = true))
 
+    @Query("DELETE FROM playlist WHERE id = :id") protected abstract suspend fun deletePlaylist(id: Long)
+    @Query("UPDATE playlist_track SET documentId = :to WHERE documentId = :from")
+    protected abstract suspend fun setFile(from: String, to: String)
+    @Query("DELETE FROM unfound_track WHERE documentId = :documentId") protected abstract suspend fun deleteUnfound(documentId: String)
+    @Query("DELETE FROM unfound_track WHERE documentId NOT IN (SELECT documentId FROM playlist_track)")
+    protected abstract suspend fun deleteUnplacedUnfound()
     @Upsert protected abstract suspend fun putFile(file: PlaylistFile)
     @Query("UPDATE playlist_file SET isEdited = 1 WHERE playlistId = :playlistId") protected abstract suspend fun setEdited(playlistId: Long)
     @Query("DELETE FROM playlist_track WHERE playlistId = :id") protected abstract suspend fun deletePlaces(id: Long)

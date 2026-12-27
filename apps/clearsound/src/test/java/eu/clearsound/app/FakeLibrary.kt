@@ -122,7 +122,7 @@ open class FakeLibrary : LibraryRepository {
     override suspend fun createPlaylist(name: String): Long {
         edits += "create $name"
         val id = 1 + (lists.value.maxOfOrNull { it.playlist.id } ?: 0)
-        lists.update { it + PlaylistDetail(PlaylistRow(id, name, 0, emptyList()), emptyList(), 0) }
+        lists.update { it + PlaylistDetail(PlaylistRow(id, name, 0, emptyList()), emptyList(), emptyList()) }
         return id
     }
     override suspend fun renamePlaylist(id: Long, name: String) { edits += "rename $id $name" }

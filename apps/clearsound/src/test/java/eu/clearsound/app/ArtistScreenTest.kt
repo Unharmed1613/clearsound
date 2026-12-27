@@ -151,7 +151,7 @@ class ArtistScreenTest {
 
     @Test fun thePlusTellsWhichPopularTrackIsInAPlaylist() {
         val (first, second) = tracks(2)
-        library.lists.value = listOf(PlaylistDetail(list, listOf(PlaylistEntry(1, second)), 0))
+        library.lists.value = listOf(PlaylistDetail(list, listOf(PlaylistEntry(1, second)), emptyList()))
         open(plain.copy(popular = listOf(first, second)))
         val playlists = rule.onAllNodesWithContentDescription("Add to playlist")
         playlists.assertCountEquals(2)
@@ -234,7 +234,7 @@ class ArtistScreenTest {
     }
 
     @Test fun playlistOpens() {
-        library.lists.value = listOf(PlaylistDetail(list.copy(name = "Page of the list"), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(list.copy(name = "Page of the list"), emptyList(), emptyList()))
         open(full)
         tap("Sommer")
         rule.onNodeWithText("Page of the list").assertIsDisplayed()

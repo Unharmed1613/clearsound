@@ -123,8 +123,11 @@ data class PlaylistRow(val id: Long, val name: String, val trackCount: Int, val 
 /** [entry] names the place; the same track may have several. */
 data class PlaylistEntry(val entry: Long, val track: TrackRow)
 
-/** [missing]: how many tracks are left out because their files are gone at the moment. */
-data class PlaylistDetail(val playlist: PlaylistRow, val entries: List<PlaylistEntry>, val missing: Int)
+/** A place without a file at the moment. [before]: how many of the entries come before it. [artist] may be empty. */
+data class MissingEntry(val entry: Long, val before: Int, val title: String, val artist: String)
+
+/** [missing]: the places that cannot be played, because their files are gone or were never there. */
+data class PlaylistDetail(val playlist: PlaylistRow, val entries: List<PlaylistEntry>, val missing: List<MissingEntry>)
 
 /** Where the picture of an album may be: in one of the files, else in [imageUri]. */
 data class CoverSource(val trackUris: List<String>, val imageUri: String?)

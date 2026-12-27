@@ -22,6 +22,7 @@ class FolderPlaylists(private val dao: PlaylistDao, private val source: FolderSo
 
     /** [files]: by the tree uri of their music folder. */
     suspend fun update(files: Map<String, List<CoverFile>>): Unit = withContext(Dispatchers.Default) {
+        fillUnfound()
         // One music folder may lie in another.
         val listed = files.flatMap { (tree, list) -> list.map { tree to it } }.distinctBy { (_, file) -> file.documentId }
         val rows = dao.files().associateBy { it.documentId }
@@ -40,6 +41,15 @@ class FolderPlaylists(private val dao: PlaylistDao, private val source: FolderSo
                 if (playlist == null) make(file, matches, known.present, there) else follow(file, playlist, entries, matches)
             }
         }
+    }
+
+    /** Tracks of imported lists that the library did not have may be there now. */
+    private suspend fun fillUnfound() {
+        val open = dao.unfound()
+        if (open.isEmpty()) return
+        val entries = open.map { ListEntry(artist = it.artist.ifEmpty { null }, title = it.title, album = it.album, durationMs = it.durationMs) }
+        val matches = TrackMatcher(dao.knownTracks()).match(entries, null)
+        open.zip(matches).forEach { (track, documentId) -> if (documentId != null) dao.fill(track.documentId, documentId) }
     }
 
     private fun PlaylistFile.needsReading(stamp: Long) = playlistId != null && !isEdited && (!isComplete || this.stamp != stamp)

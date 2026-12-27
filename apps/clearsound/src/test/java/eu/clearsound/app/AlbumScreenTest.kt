@@ -137,7 +137,7 @@ class AlbumScreenTest {
     }
 
     @Test fun swipeLeftOpensThePlaylists() {
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(1, "Autofahrt", 0, emptyList()), emptyList(), emptyList()))
         open()
         row("Track 2").performTouchInput { swipeLeft() }
         rule.waitForIdle()

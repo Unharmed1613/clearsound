@@ -14,6 +14,7 @@ import eu.clearsound.core.library.scan.FakeFolderSource
 import eu.clearsound.core.library.scan.FakeTagReader
 import eu.clearsound.core.library.scan.Scanner
 import eu.clearsound.core.library.scan.isPlaylistFile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class FolderPlaylistsTest {
@@ -65,6 +67,24 @@ class FolderPlaylistsTest {
     private suspend fun rescan(text: String) {
         list(MIX, text, stamp = clock)
         scan()
+    }
+
+    @Test fun aMissingTrackOfAnImportIsFoundByALaterScan() = runTest {
+        scan()
+        val file = Uri.parse("content://other/list/1")
+        shadowOf(resolver).registerInputStreamSupplier(file) {
+            "Track name,Artist name\n1 song,Björk\n5 song,Björk\n2 song,Björk\n".toByteArray().inputStream()
+        }
+        val made = (edits.importPlaylist(file) as ImportResult.Imported).playlists.single()
+        val views = RoomLibraryViews(db, { Locale.GERMAN }, M3uFiles(resolver))
+        assertEquals("5 song", views.playlist(made.id).first()!!.missing.single().title)
+
+        music("p:M/K/5.mp3")
+        scan()
+
+        val detail = views.playlist(made.id).first()!!
+        assertEquals(listOf("1 song", "5 song", "2 song"), detail.entries.map { it.track.title })
+        assertEquals(emptyList<MissingEntry>(), detail.missing)
     }
 
     @Test fun onlyM3uFilesCount() =

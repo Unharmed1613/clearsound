@@ -129,7 +129,7 @@ class HomeViewModelTest {
     private fun play(track: Long, at: Long, album: Long) = RecentPlay(track, null, at, "album#$album/X")
 
     private fun playlists(count: Int) {
-        library.lists.value = (1L..count).map { PlaylistDetail(PlaylistRow(it, "List $it", 0, emptyList()), emptyList(), 0) }
+        library.lists.value = (1L..count).map { PlaylistDetail(PlaylistRow(it, "List $it", 0, emptyList()), emptyList(), emptyList()) }
     }
 
     private fun HomeTile.albumId() = (this as HomeTile.OfAlbum).row.id
@@ -162,7 +162,7 @@ class HomeViewModelTest {
     @Test fun resumeGoesOnInAPlaylistUnderItsPresentName() = test { model ->
         val row = PlaylistRow(3, "Summer", 3, emptyList())
         val entries = (1L..3).map { PlaylistEntry(it, library.track(it)) }
-        library.lists.value = listOf(PlaylistDetail(row, entries, 0))
+        library.lists.value = listOf(PlaylistDetail(row, entries, emptyList()))
         library.recent = listOf(RecentPlay(2, null, now - HOUR, "playlist#3/Old"))
         val entry = Resume(HomeTile.OfPlaylist(row), "Track 3", PlayRequest(listOf(1, 2, 3), 2, origin = "playlist#3/Summer"))
         assertEquals(listOf(entry), open(model).resume)

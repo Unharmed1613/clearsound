@@ -83,7 +83,7 @@ class AppNavigationTest {
         override val artists = flowOf(listOf(artist))
         override val albums = MutableStateFlow(listOf(albumRow(7)))
         override val playlists = flowOf(listOf(PlaylistRow(3, "Summer", 0, emptyList())))
-        override fun playlist(id: Long) = flowOf(PlaylistDetail(PlaylistRow(id, "Summer", 0, emptyList()), emptyList(), 0))
+        override fun playlist(id: Long) = flowOf(PlaylistDetail(PlaylistRow(id, "Summer", 0, emptyList()), emptyList(), emptyList()))
         override fun artist(id: Long) = flowOf(ArtistDetail(artist, (1L..4).map(::albumRow), emptyList()))
         override fun album(id: Long) = flowOf(AlbumDetail(albumRow(id), emptyList(), listOf(ArtistLink(1, "Artist"))))
         override fun folder(path: String?) = flowOf(FolderListing(path, listOf(if (path == null) FolderEntry("p:In", "In") else FolderEntry("$path/Deep", "Deep")), emptyList()))

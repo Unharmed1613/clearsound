@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +41,7 @@ import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.encode
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
+import eu.clearsound.app.ui.CoverBox
 import eu.clearsound.app.ui.EditableRow
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.ListHeader
@@ -52,6 +59,7 @@ import eu.clearsound.app.ui.artistsAndAlbum
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.app.ui.rememberReorder
 import eu.clearsound.core.design.LocalClearColors
+import eu.clearsound.core.library.MissingEntry
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
@@ -66,7 +74,7 @@ fun PlaylistScreen(id: Long, onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     BackHandler(editing) { editing = false }
     val remove = rememberRemove()
-    val isEmpty = detail != null && detail.entries.isEmpty() && detail.missing == 0
+    val isEmpty = detail != null && detail.entries.isEmpty() && detail.missing.isEmpty()
     Scaffold(
         containerColor = c.page,
         topBar = {
@@ -86,7 +94,7 @@ fun PlaylistScreen(id: Long, onBack: () -> Unit) {
             detail == null -> Unit
             isEmpty ->
                 EmptyState(stringResource(R.string.empty_playlist), stringResource(R.string.empty_playlist_text), Modifier.padding(padding))
-            editing -> EditableTracks(detail.entries, padding, remove)
+            editing -> EditableTracks(detail.entries, padding) { remove(it.entry, it.track.title) }
             else -> Tracks(detail, padding, remove)
         }
     }
@@ -94,16 +102,16 @@ fun PlaylistScreen(id: Long, onBack: () -> Unit) {
 
 /** Removes an entry and offers to bring it back, even after this screen has been left. */
 @Composable
-private fun rememberRemove(): (PlaylistEntry) -> Unit {
+private fun rememberRemove(): (Long, String) -> Unit {
     val edit = LocalEditLibrary.current
     val showMessage = LocalMessages.current
     val resources = LocalContext.current.resources
     val undo = stringResource(R.string.undo)
-    return { entry ->
+    return { entry, title ->
         edit {
-            val removed = removeFromPlaylist(entry.entry)
+            val removed = removeFromPlaylist(entry)
             if (removed != null) {
-                val text = resources.getString(R.string.removed_from_playlist, entry.track.title)
+                val text = resources.getString(R.string.removed_from_playlist, title)
                 showMessage(Message(text, undo) { edit { restoreToPlaylist(removed) } })
             }
         }
@@ -111,7 +119,7 @@ private fun rememberRemove(): (PlaylistEntry) -> Unit {
 }
 
 @Composable
-private fun Tracks(detail: PlaylistDetail, padding: PaddingValues, onRemove: (PlaylistEntry) -> Unit) {
+private fun Tracks(detail: PlaylistDetail, padding: PaddingValues, onRemove: (Long, String) -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     val current by currentTrack()
@@ -119,31 +127,52 @@ private fun Tracks(detail: PlaylistDetail, padding: PaddingValues, onRemove: (Pl
     val ids = remember(entries) { entries.map { it.track.id } }
     val origin = ListOrigin.Playlist(detail.playlist.name, detail.playlist.id)
     val removeLabel = stringResource(R.string.remove_from_playlist)
+    val missing = remember(detail.missing) { detail.missing.groupBy { it.before } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         item(key = "header") {
             ListHeader(detail.playlist.name, detail.playlist.trackSummary()) { PlaylistCover(detail.playlist.covers, it) }
         }
         if (entries.isNotEmpty()) item(key = "buttons") { PlayButtons(ids, origin) }
-        if (detail.missing > 0) {
+        if (detail.missing.isNotEmpty()) {
             item(key = "missing") {
                 Text(
-                    pluralStringResource(R.plurals.tracks_missing, detail.missing, detail.missing),
+                    pluralStringResource(R.plurals.tracks_missing, detail.missing.size, detail.missing.size),
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.bodyMedium, color = c.body, textAlign = TextAlign.Center,
                 )
             }
         }
-        itemsIndexed(entries, key = { _, entry -> entry.entry }) { position, entry ->
-            TrackListRow(
-                entry.track, entry.track.artistsAndAlbum(), entry.track.id == current,
-                extra = listOf(MenuEntry(removeLabel) { onRemove(entry) }),
-                leading = { Cover(entry.track.cover, Modifier.size(48.dp)) },
-            ) {
-                // By its place: the same track may be in the list twice.
-                player.play(PlayRequest(ids, position, origin = origin.encode()))
+        // Greyed out, at their places. Playing goes past them, as they are not among the ids.
+        fun missingBefore(position: Int) = items(missing[position].orEmpty(), key = { it.entry }) { gone ->
+            MissingRow(gone) { onRemove(gone.entry, gone.title) }
+        }
+        entries.forEachIndexed { position, entry ->
+            missingBefore(position)
+            item(key = entry.entry) {
+                TrackListRow(
+                    entry.track, entry.track.artistsAndAlbum(), entry.track.id == current,
+                    extra = listOf(MenuEntry(removeLabel) { onRemove(entry.entry, entry.track.title) }),
+                    leading = { Cover(entry.track.cover, Modifier.size(48.dp)) },
+                ) {
+                    // By its place: the same track may be in the list twice.
+                    player.play(PlayRequest(ids, position, origin = origin.encode()))
+                }
             }
         }
+        missingBefore(entries.size)
     }
+}
+
+@Composable
+private fun MissingRow(entry: MissingEntry, onRemove: () -> Unit) {
+    ListRow(
+        entry.title, Modifier.alpha(0.4f), subtitle = entry.artist.ifEmpty { null },
+        leading = { CoverBox("", Modifier.size(48.dp), null) },
+        trailing = {
+            IconButton(onRemove) { Icon(Icons.Outlined.Close, stringResource(R.string.remove_from_playlist)) }
+        },
+        endPadding = 4.dp,
+    )
 }
 
 @Composable

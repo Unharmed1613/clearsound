@@ -62,7 +62,7 @@ class OpenPlaylistTest {
         val app: ClearSoundApp = ApplicationProvider.getApplicationContext()
         shadowOf(app).declareComponentUnbindable(ComponentName(app, ClearSoundPlaybackService::class.java))
         setLibrary(library)
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 1, emptyList()), listOf(PlaylistEntry(1, library.track(1))), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 1, emptyList()), listOf(PlaylistEntry(1, library.track(1))), emptyList()))
         library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 1, emptyList())), 0)
     }
 

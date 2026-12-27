@@ -135,6 +135,13 @@ data class PlaylistTrack(
     val documentId: String,
 )
 
+/** Starts the document id of a place whose track an imported list names, but the library never had. */
+const val UNFOUND = "unfound:"
+
+/** What an imported list says of such a track, to show it and to find it later. */
+@Entity(tableName = "unfound_track")
+data class UnfoundTrack(@PrimaryKey val documentId: String, val artist: String, val title: String, val album: String?, val durationMs: Long?)
+
 /** One time a track was heard. Like a heart it belongs to the file. */
 @Entity(tableName = "play", indices = [Index("documentId"), Index("playedAt")])
 data class Play(

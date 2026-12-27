@@ -3,6 +3,8 @@ package eu.clearsound.core.library
 import android.net.Uri
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.db.PlaylistTrack
+import eu.clearsound.core.library.db.UNFOUND
+import eu.clearsound.core.library.db.UnfoundTrack
 import eu.clearsound.core.library.rules.M3uTrack
 import eu.clearsound.core.library.rules.ListEntry
 import eu.clearsound.core.library.rules.TrackMatcher
@@ -11,6 +13,7 @@ import eu.clearsound.core.library.rules.writeM3u
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 private const val MAX_IDS = 900
 
@@ -59,11 +62,19 @@ internal class RoomPlaylistEdits(
         val made = lists.mapNotNull { list ->
             val matches = matcher.match(list.entries, files.folder(file))
             val found = matches.filterNotNull().ifEmpty { return@mapNotNull null }
-            val playlist = if (documentId == null) dao.createWith(list.name ?: fileName, found, now())
-            else dao.importFile(documentId, fileName, found, now())
+            // What is not there keeps its place in the list.
+            val unfound = mutableListOf<UnfoundTrack>()
+            val places = list.entries.mapIndexed { i, entry -> matches[i] ?: entry.toUnfound().also(unfound::add).documentId }
+            val playlist = if (documentId == null) dao.createImported(list.name ?: fileName, places, unfound, now())
+            else dao.importFile(documentId, fileName, places, unfound, now())
             ImportedPlaylist(playlist.id, playlist.name, found.size, list.entries.filterIndexed { i, _ -> matches[i] == null }.map { it.toMissing() })
         }
         return if (made.isEmpty()) ImportResult.NothingFound(lists.sumOf { it.entries.size }) else ImportResult.Imported(made, lists.size - made.size)
+    }
+
+    private fun ListEntry.toUnfound(): UnfoundTrack {
+        val missing = toMissing()
+        return UnfoundTrack(UNFOUND + UUID.randomUUID(), missing.artist, missing.title, album, durationMs)
     }
 
     private fun ListEntry.toMissing() =

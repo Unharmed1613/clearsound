@@ -102,11 +102,19 @@ class PlaylistTest {
     @Test fun missingTracksAreCountedAndComeBack() = runTest {
         val list = playlist("P", add("c", "a", "b"))
         db.dao().removeFolder(folder)
-        with(detail(list)) { assertEquals(Triple(0, 3, 0), Triple(entries.size, missing, playlist.trackCount)) }
+        with(detail(list)) { assertEquals(Triple(0, 3, 0), Triple(entries.size, missing.size, playlist.trackCount)) }
         folder = addFolder()
         add("a", "b", "c")
         assertEquals("c a b", titles(list))
-        assertEquals(0, detail(list).missing)
+        assertEquals(emptyList<MissingEntry>(), detail(list).missing)
+    }
+
+    @Test fun missingTracksKeepTheirPlaceAndCanBeRemoved() = runTest {
+        val list = playlist("P", add("a", "x", "b", "y"))
+        db.dao().removeTracks(listOf(id("x"), id("y")))
+        assertEquals(listOf(1 to "x", 2 to "y"), detail(list).missing.map { it.before to it.title })
+        edits.removeFromPlaylist(detail(list).missing.first().entry)
+        assertEquals(listOf(2 to "y"), detail(list).missing.map { it.before to it.title })
     }
 
     @Test fun movingNextToMissingTracksLeavesThemInPlace() = runTest {

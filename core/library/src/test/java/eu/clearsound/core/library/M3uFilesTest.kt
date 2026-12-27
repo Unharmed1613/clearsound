@@ -81,6 +81,14 @@ class M3uFilesTest {
         assertEquals(listOf("p:M/2", "p:M/1", "p:M/2"), tracks(result.id))
     }
 
+    @Test fun importKeepsMissingTracksInTheirPlace() = runTest {
+        file("Track name,Artist name\np:M/1,Björk\nNope,Abba\np:M/2,Björk\n")
+        val result = import().single()
+        assertEquals(listOf("p:M/1", "p:M/2"), tracks(result.id))
+        val missing = views.playlist(result.id).first()!!.missing.single()
+        assertEquals(Triple(1, "Nope", "Abba"), Triple(missing.before, missing.title, missing.artist))
+    }
+
     @Test fun importTakesTheNameOfTheFile() = runTest {
         file("1.mp3", name = "Sommer.m3u8")
         assertEquals("Sommer", import().single().name)

@@ -259,7 +259,7 @@ class PlayerUiTest {
     @Test fun miniPlayerHasHeartPlaylistsAndOnePlayButton() {
         player.nowPlaying(2)
         library.lists.value = listOf(
-            PlaylistDetail(PlaylistRow(3, "Sommer", 1, emptyList()), listOf(PlaylistEntry(300, track(2))), 0),
+            PlaylistDetail(PlaylistRow(3, "Sommer", 1, emptyList()), listOf(PlaylistEntry(300, track(2))), emptyList()),
         )
         open()
         button("Favorite: Now 2").performClick()
@@ -273,7 +273,7 @@ class PlayerUiTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("player").assertCountEquals(0)
         rule.onNodeWithText("Sommer").assertIsOn()
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), emptyList()))
         rule.waitForIdle()
         button("Add to playlist").assert(!hasStateDescription("Already in it"))
     }
@@ -290,7 +290,7 @@ class PlayerUiTest {
     }
 
     @Test fun theFullPlayerMakesRoomForAnImportedPlaylist() {
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), emptyList()))
         library.imported = ImportResult.Imported(listOf(ImportedPlaylist(3, "Sommer", 1, emptyList())), 0)
         player.nowPlaying(1)
         openPlayer()
@@ -905,7 +905,7 @@ class PlayerUiTest {
     }
 
     @Test fun everyTrackMenuOffersPlaylists() {
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), emptyList()))
         fun add(menu: SemanticsNodeInteraction) {
             menu.performClick()
             tap("Add to playlist…")
@@ -1170,7 +1170,7 @@ class PlayerUiTest {
     }
 
     @Test fun originOpensItsPlaylistAndTheListsOfTheApp() {
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 0, emptyList()), emptyList(), emptyList()))
         openQueue(origin = "playlist#3/Sommer")
         originRow("Sommer").performClick()
         rule.waitForIdle()

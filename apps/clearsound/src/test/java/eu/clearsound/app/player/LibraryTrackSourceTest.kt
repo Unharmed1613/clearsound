@@ -154,7 +154,7 @@ class LibraryTrackSourceTest {
         library.hearts.value = listOf(9, 2)
         library.track = ::row
         val entries = listOf(3L, 2L, 3L).mapIndexed { i, id -> PlaylistEntry(i.toLong(), row(id)) }
-        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 3, emptyList()), entries, 0))
+        library.lists.value = listOf(PlaylistDetail(PlaylistRow(3, "Sommer", 3, emptyList()), entries, emptyList()))
     }
 
     @Test fun listsHoldFavoritesAndPlaylists() = runTest {

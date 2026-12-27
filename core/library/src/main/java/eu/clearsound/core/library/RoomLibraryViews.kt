@@ -42,7 +42,7 @@ private const val MAX_PLAYLIST_ALBUMS = 20
 private val LIBRARY_TABLES = arrayOf("music_folder", "track", "artist", "album", "track_artist", "album_artist")
 private val ARTIST_TABLES = LIBRARY_TABLES + "artist_folder"
 private val GENRE_TABLES = LIBRARY_TABLES + arrayOf("genre", "track_genre")
-private val PLAYLIST_TABLES = arrayOf("playlist", "playlist_track")
+private val PLAYLIST_TABLES = arrayOf("playlist", "playlist_track", "unfound_track")
 
 internal class RoomLibraryViews(
     private val db: LibraryDatabase,
@@ -97,8 +97,25 @@ internal class RoomLibraryViews(
         val albums = found.map { it.track.track.albumId }.map { CoverRef(it, versions[it] ?: 0) }
         PlaylistDetail(
             playlist.toRow(albums), found.mapIndexed { i, it -> PlaylistEntry(it.entry, rows[i]) },
-            missing = (playlistDao.places(id).size - found.size).coerceAtLeast(0),
+            missing = missingEntries(id, found.mapTo(HashSet()) { it.entry }),
         )
+    }
+
+    private suspend fun missingEntries(id: Long, there: Set<Long>): List<MissingEntry> {
+        val places = playlistDao.places(id)
+        if (places.all { it.entry in there }) return emptyList()
+        val unfound = playlistDao.unfoundIn(id).associateBy { it.documentId }
+        val lost = playlistDao.lostTracks(id).associate { it.documentId to it.title }
+        var before = 0
+        return places.mapNotNull { place ->
+            if (place.entry in there) {
+                before++
+                return@mapNotNull null
+            }
+            val named = unfound[place.documentId]
+            val title = named?.title ?: lost[place.documentId] ?: place.documentId.substringAfterLast('/').substringBeforeLast('.')
+            MissingEntry(place.entry, before, title, named?.artist.orEmpty())
+        }
     }
 
     override fun playlistsWith(trackIds: List<Long>): Flow<Set<Long>> = live("track", *PLAYLIST_TABLES) {

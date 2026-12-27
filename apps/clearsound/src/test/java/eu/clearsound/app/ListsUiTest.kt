@@ -43,6 +43,7 @@ import eu.clearsound.core.library.ImportResult
 import eu.clearsound.core.library.ImportedPlaylist
 import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.MissingTrack
+import eu.clearsound.core.library.MissingEntry
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistEntry
 import eu.clearsound.core.library.PlaylistRow
@@ -85,7 +86,8 @@ class ListsUiTest {
     /** The entries are numbered from 100 times the id of the playlist. */
     private fun playlist(id: Long, name: String, vararg tracks: Long, missing: Int = 0) = PlaylistDetail(
         PlaylistRow(id, name, tracks.size, emptyList()),
-        tracks.mapIndexed { i, it -> PlaylistEntry(100 * id + i, track(it)) }, missing,
+        tracks.mapIndexed { i, it -> PlaylistEntry(100 * id + i, track(it)) },
+        List(missing) { MissingEntry(900L + it, tracks.size, "Gone $it", "Abba") },
     )
 
     @Before fun prepare() {
