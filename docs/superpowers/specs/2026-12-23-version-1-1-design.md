@@ -102,6 +102,7 @@ Das sind vier getrennte Bausteine. Jeder bekommt einen eigenen Bauplan und Zweig
 - Die bisherige laufende Liste bleibt der gespeicherte Stand: Nach einem Neustart ist sie wieder da, nicht die fremde Datei (V).
 - Eingereihte Titel laufen nach der fremden Datei (T, gleiche Regel wie beim Antippen).
 - Grenze: Android gibt den Zugriff auf die fremde Datei nur vorübergehend. Wie lange er nach dem Wegwischen der App hält, wird vor dem Bauplan im Emulator geprüft. Reißt er ab, gilt der Titel als nicht abspielbar und die Wiedergabe hält an.
+- Ergebnis der Prüfung (27.12.2026, Android 16): Der Dienst hält ein eigenes Leserecht. Die Datei spielt weiter und lässt sich spulen, auch wenn clearsound im Hintergrund ist und die Dateien-App beendet wurde. Wird clearsound weggewischt, stoppt die Musik ohnehin.
 
 ## Bildschirme
 
