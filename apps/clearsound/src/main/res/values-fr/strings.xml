@@ -248,4 +248,14 @@
     <string name="keep_history">Conserver l’historique d’écoute</string>
     <string name="clear_history">Effacer l’historique d’écoute</string>
     <string name="clear_history_text">Effacer votre historique d’écoute\u00A0? «\u00A0Écoutés récemment\u00A0» et «\u00A0Souvent écoutés\u00A0» seront vides. Les favoris et les playlists sont conservés.</string>
+    <string name="mirror_title">Favoris sous forme de fichiers</string>
+    <string name="mirror_text">Enregistre les favoris, les artistes favoris et les playlists dans des fichiers que d’autres applications peuvent lire.</string>
+    <string name="mirror_choose">Choisir un dossier</string>
+    <string name="mirror_hint">clearsound y crée son propre dossier et n’écrit que dans celui-ci. Les modifications que vous apportez à ces fichiers sont écrasées. L’idéal est un emplacement à côté de votre musique.</string>
+    <string name="mirror_ok">Dernière écriture\u00A0: %1$s</string>
+    <string name="mirror_unreachable">Le dossier est inaccessible. Choisissez-le à nouveau.</string>
+    <string name="mirror_not_written">Tout n’a pas pu être écrit. clearsound réessaiera.</string>
+    <string name="mirror_not_writable">clearsound ne peut pas écrire dans ce dossier.</string>
+    <string name="mirror_stop">Désactiver</string>
+    <string name="mirror_stop_text">Ne plus écrire de fichiers\u00A0? Ceux qui existent sont conservés.</string>
 </resources>

@@ -73,23 +73,23 @@ private fun decodePercent(path: String): String? = if ('%' !in path) null else t
     null
 }
 
-/** A track to be written. [musicFolder] is the shared folder its file is in. */
+/** A track to be written. [musicFolder] is the shared folder its file is in, null if that is gone. [title] is empty if nobody knows it. */
 data class M3uTrack(
     val documentId: String,
-    val musicFolder: String,
+    val musicFolder: String?,
     val title: String,
     val artists: List<String>,
     val durationMs: Long,
 )
 
-/** Paths start at [m3uFolder], where the list will lie, or at the music folder if that is on another storage or unknown. */
+/** Paths start at [m3uFolder], where the list will lie, or at the music folder if that is on another storage or unknown, else at the root of the storage. */
 fun writeM3u(tracks: List<M3uTrack>, m3uFolder: String?): String = buildString {
     append("#EXTM3U\n")
     for (track in tracks) {
         val seconds = if (track.durationMs > 0) (track.durationMs + 500) / 1000 else -1
         val name = listOf(track.artists.joinToString(", "), track.title).filter { it.isNotEmpty() }.joinToString(" - ")
-        append("#EXTINF:$seconds,${name.replace(lineBreaks, " ")}\n")
-        val path = pathFrom(m3uFolder?.takeIf { volume(it) == volume(track.documentId) } ?: track.musicFolder, track.documentId)
+        if (name.isNotEmpty()) append("#EXTINF:$seconds,${name.replace(lineBreaks, " ")}\n")
+        val path = pathFrom(m3uFolder?.takeIf { volume(it) == volume(track.documentId) } ?: track.musicFolder ?: "", track.documentId)
         // Otherwise it would read as a comment.
         append(if (path.startsWith('#')) "./$path\n" else "$path\n")
     }

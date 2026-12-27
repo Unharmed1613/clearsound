@@ -37,6 +37,7 @@ class ScanWorkerTest {
             return files.list(treeUri)
         }
     }
+    private var scans = 0
     private lateinit var db: LibraryDatabase
     private lateinit var library: RoomLibraryRepository
 
@@ -44,7 +45,7 @@ class ScanWorkerTest {
         db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).build()
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                ScanWorker(appContext, workerParameters, Scanner(db.dao(), source, FakeTagReader(), FolderPlaylists(db.playlists(), source) { 1 }) { 1 })
+                ScanWorker(appContext, workerParameters, Scanner(db.dao(), source, FakeTagReader(), FolderPlaylists(db.playlists(), source) { 1 }) { 1 }) { scans++ }
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().setWorkerFactory(factory).build())
         library = RoomLibraryRepository(context, db) { 100 }
@@ -70,6 +71,13 @@ class ScanWorkerTest {
         assertEquals(3, progress.getInt(ScanWorker.TOTAL, -1))
         assertEquals(3, db.dao().tracksOfFolder(1).size)
         assertEquals(false, library.scan.first().running)
+    }
+
+    @Test fun aScanUpdatesTheFiles() {
+        gate.complete(Unit)
+        library.scanChanges()
+        waitUntil { works().single().state.isFinished }
+        assertEquals(1, scans)
     }
 
     @Test fun twoStartsGiveOneScan() {

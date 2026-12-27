@@ -248,4 +248,14 @@
     <string name="keep_history">Guardar historial de escucha</string>
     <string name="clear_history">Borrar historial de escucha</string>
     <string name="clear_history_text">¿Borrar tu historial de escucha? «Escuchadas recientemente» y «Escuchadas a menudo» quedarán vacías. Los favoritos y las listas de reproducción se conservan.</string>
+    <string name="mirror_title">Favoritos como archivos</string>
+    <string name="mirror_text">Guarda los favoritos, los artistas favoritos y las listas de reproducción como archivos que otras aplicaciones pueden leer.</string>
+    <string name="mirror_choose">Elegir carpeta</string>
+    <string name="mirror_hint">clearsound crea allí su propia carpeta y solo escribe en ella. Los cambios que hagas en estos archivos se sobrescriben. Lo mejor es un lugar junto a tu música.</string>
+    <string name="mirror_ok">Última escritura: %1$s</string>
+    <string name="mirror_unreachable">La carpeta no está disponible. Elígela de nuevo.</string>
+    <string name="mirror_not_written">No se pudo escribir todo. clearsound lo volverá a intentar.</string>
+    <string name="mirror_not_writable">clearsound no puede escribir en esta carpeta.</string>
+    <string name="mirror_stop">Desactivar</string>
+    <string name="mirror_stop_text">¿Dejar de escribir archivos? Los que ya existen se conservan.</string>
 </resources>

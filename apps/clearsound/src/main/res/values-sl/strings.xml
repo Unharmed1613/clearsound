@@ -258,4 +258,14 @@
     <string name="keep_history">Shranjuj zgodovino poslušanja</string>
     <string name="clear_history">Izbriši zgodovino poslušanja</string>
     <string name="clear_history_text">Želite izbrisati zgodovino poslušanja? Seznama »Nedavno predvajane« in »Pogosto predvajane« bosta prazna. Priljubljene in seznami predvajanja ostanejo.</string>
+    <string name="mirror_title">Priljubljene kot datoteke</string>
+    <string name="mirror_text">Shrani priljubljene skladbe, priljubljene izvajalce in sezname predvajanja kot datoteke, ki jih lahko berejo druge aplikacije.</string>
+    <string name="mirror_choose">Izberi mapo</string>
+    <string name="mirror_hint">clearsound tam ustvari svojo mapo in piše samo vanjo. Vaše spremembe teh datotek bodo prepisane. Najprimernejše je mesto poleg vaše glasbe.</string>
+    <string name="mirror_ok">Zadnje zapisovanje: %1$s</string>
+    <string name="mirror_unreachable">Mapa ni dosegljiva. Izberite jo znova.</string>
+    <string name="mirror_not_written">Vsega ni bilo mogoče zapisati. clearsound bo poskusil znova.</string>
+    <string name="mirror_not_writable">clearsound ne more pisati v to mapo.</string>
+    <string name="mirror_stop">Izklopi</string>
+    <string name="mirror_stop_text">Želite prenehati zapisovati datoteke? Obstoječe ostanejo.</string>
 </resources>

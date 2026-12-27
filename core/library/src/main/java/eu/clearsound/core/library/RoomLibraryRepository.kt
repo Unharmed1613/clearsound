@@ -10,15 +10,25 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.db.LibraryDatabase
+import eu.clearsound.core.library.db.MirrorFolder
 import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.mirror.Mirror
+import eu.clearsound.core.library.mirror.MirrorWorker
+import eu.clearsound.core.library.mirror.SafMirrorStore
 import eu.clearsound.core.library.rules.FolderCheck
+import eu.clearsound.core.library.rules.LOCAL_AUTHORITY
+import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.rules.checkFolder
 import eu.clearsound.core.library.rules.folderName
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.library.scan.ScanWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Locale
@@ -27,15 +37,21 @@ class RoomLibraryRepository private constructor(
     context: Context,
     db: LibraryDatabase,
     files: M3uFiles,
+    private val mirrorFiles: Mirror,
     private val now: () -> Long,
 ) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault, files), PlaylistEdits by RoomPlaylistEdits(db, files, now) {
-    constructor(context: Context, db: LibraryDatabase, now: () -> Long) :
-        this(context, db, M3uFiles(context.applicationContext.contentResolver), now)
+    /** [mirror] is the one that is also used in the background. */
+    constructor(context: Context, db: LibraryDatabase, mirror: Mirror, now: () -> Long) :
+        this(context, db, M3uFiles(context.applicationContext.contentResolver), mirror, now)
+
+    constructor(context: Context, db: LibraryDatabase, now: () -> Long) : this(context, db, Mirror(db, SafMirrorStore(context), now), now)
 
     private val resolver = context.applicationContext.contentResolver
     private val workManager = WorkManager.getInstance(context)
     private val dao = db.dao()
+    private val mirrorDao = db.mirror()
     private val folderChanges = Mutex()
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val folders: Flow<List<MusicFolder>> = dao.watchFolders()
 
@@ -110,19 +126,66 @@ class RoomLibraryRepository private constructor(
         startScan(ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
 
+    override val mirror: Flow<MirrorFolder?> = mirrorDao.watchFolder().distinctUntilChanged()
+
+    override suspend fun startMirror(treeUri: Uri, names: MirrorNames): MirrorResult = folderChanges.withLock {
+        if (treeUri.authority != LOCAL_AUTHORITY) return MirrorResult.NotLocal
+        val before = mirrorDao.folder()?.treeUri
+        val started = try {
+            resolver.takePersistableUriPermission(treeUri, READ or WRITE)
+            mirrorFiles.start(treeUri, names)
+        } catch (_: SecurityException) {
+            false
+        }
+        val unused = if (started) before else "$treeUri"
+        val used = if (started) "$treeUri" else before
+        if (unused != null && unused != used) giveMirrorBack(unused)
+        if (!started) return MirrorResult.NotWritable
+        updateMirror()
+        MirrorResult.Started
+    }
+
+    override suspend fun stopMirror(): Unit = folderChanges.withLock {
+        val folder = mirrorDao.folder() ?: return
+        mirrorFiles.stop()
+        giveMirrorBack(folder.treeUri)
+    }
+
+    override fun updateMirror() {
+        background.launch {
+            if (mirrorDao.folder() == null) return@launch
+            // Appended: what has changed while it writes would otherwise be missed.
+            workManager.enqueueUniqueWork(MirrorWorker.NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<MirrorWorker>().build())
+        }
+    }
+
+    /** A music folder at the same place goes on reading. */
+    private suspend fun giveMirrorBack(tree: String) =
+        release(tree, if (dao.allFolders().any { it.treeUri == tree }) WRITE else READ or WRITE)
+
     private fun startScan(policy: ExistingWorkPolicy) {
         workManager.enqueueUniqueWork(ScanWorker.NAME, policy, OneTimeWorkRequestBuilder<ScanWorker>().build())
     }
 
     /** Reading only: the app never changes a music file. */
     private fun keepAccess(tree: Uri) =
-        resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        resolver.takePersistableUriPermission(tree, READ)
 
-    private fun giveAccessBack(folder: MusicFolder) {
+    /** Unless the files of the favorites are at the same place. */
+    private suspend fun giveAccessBack(folder: MusicFolder) {
+        if (mirrorDao.folder()?.treeUri != folder.treeUri) release(folder.treeUri, READ)
+    }
+
+    private fun release(tree: String, flags: Int) {
         try {
-            resolver.releasePersistableUriPermission(Uri.parse(folder.treeUri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            resolver.releasePersistableUriPermission(Uri.parse(tree), flags)
         } catch (_: SecurityException) {
             // The access was gone already.
         }
+    }
+
+    private companion object {
+        const val READ = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        const val WRITE = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }

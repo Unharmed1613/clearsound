@@ -238,4 +238,14 @@
     <string name="keep_history">Hörverlauf merken</string>
     <string name="clear_history">Hörverlauf löschen</string>
     <string name="clear_history_text">Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Lieblingssongs und Playlists bleiben.</string>
+    <string name="mirror_title">Favoriten als Dateien</string>
+    <string name="mirror_text">Speichert Favoriten, Lieblingsinterpreten und Playlists als Dateien, die auch andere Apps lesen können.</string>
+    <string name="mirror_choose">Ordner wählen</string>
+    <string name="mirror_hint">clearsound legt dort einen eigenen Ordner an und schreibt nur in diesen. Änderungen, die du an den Dateien machst, werden überschrieben. Am besten passt ein Ort neben deiner Musik.</string>
+    <string name="mirror_ok">Zuletzt geschrieben %1$s</string>
+    <string name="mirror_unreachable">Der Ordner ist nicht erreichbar. Wähle ihn neu.</string>
+    <string name="mirror_not_written">Nicht alles ließ sich schreiben. clearsound versucht es wieder.</string>
+    <string name="mirror_not_writable">In diesen Ordner kann clearsound nicht schreiben.</string>
+    <string name="mirror_stop">Ausschalten</string>
+    <string name="mirror_stop_text">Keine Dateien mehr schreiben? Die vorhandenen bleiben.</string>
 </resources>

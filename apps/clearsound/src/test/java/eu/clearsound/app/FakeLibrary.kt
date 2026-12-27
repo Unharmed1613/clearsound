@@ -22,7 +22,10 @@ import eu.clearsound.core.library.RecentPlay
 import eu.clearsound.core.library.RemovedEntry
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.TrackFacts
+import eu.clearsound.core.library.MirrorResult
+import eu.clearsound.core.library.db.MirrorFolder
 import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.library.TrackRow
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +51,21 @@ open class FakeLibrary : LibraryRepository {
     override val favoriteIds: Flow<Set<Long>> = hearts.map { it.toSet() }
     override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
         hearts.update { if (favorite) listOf(trackId) + it else it - trackId }
+
+    override val mirror = MutableStateFlow<MirrorFolder?>(null)
+    var mirrorUpdates = 0
+    var mirrorResult: MirrorResult = MirrorResult.Started
+    val mirrorNames = mutableListOf<MirrorNames>()
+    override suspend fun startMirror(treeUri: Uri, names: MirrorNames): MirrorResult {
+        mirrorNames += names
+        return mirrorResult
+    }
+    override suspend fun stopMirror() {
+        mirror.value = null
+    }
+    override fun updateMirror() {
+        mirrorUpdates++
+    }
 
     override val recentlyPlayed = MutableStateFlow(emptyList<TrackRow>())
     override val oftenPlayed = MutableStateFlow(emptyList<TrackRow>())

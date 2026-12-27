@@ -1,5 +1,6 @@
 package eu.clearsound.app
 
+import androidx.lifecycle.Lifecycle
 import org.junit.Assert.assertFalse
 import eu.clearsound.app.player.isPlaylist
 import eu.clearsound.app.player.OpenedFileViewModel
@@ -12,6 +13,7 @@ import android.net.Uri
 import android.os.BadParcelableException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -112,7 +114,11 @@ class OpenPlaylistTest {
         intent.clipData = ClipData.newRawUri(null, uri)
         return ActivityScenario.launch(intent)
     }
-    private fun shows(text: String) = rule.onNodeWithText(text).assertIsDisplayed()
+    private fun shows(text: String) {
+        // What the file is, is found out on another thread.
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(text).assertIsDisplayed()
+    }
 
     @Test fun theFileIsReadOnce() {
         launch().use {
@@ -215,6 +221,17 @@ class OpenPlaylistTest {
             it.recreate()
             rule.waitForIdle()
             assertEquals(emptyList<String>(), library.edits)
+        }
+    }
+
+    // Favorites as files
+
+    @Test fun leavingTheAppWritesTheFilesButNotTurningIt() {
+        launch().use {
+            it.recreate()
+            assertEquals(0, library.mirrorUpdates)
+            it.moveToState(Lifecycle.State.CREATED)
+            assertEquals(1, library.mirrorUpdates)
         }
     }
 }

@@ -1,7 +1,9 @@
 package eu.clearsound.core.library
 
 import android.net.Uri
+import eu.clearsound.core.library.db.MirrorFolder
 import eu.clearsound.core.library.db.MusicFolder
+import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.scan.ScanProgress
 import kotlinx.coroutines.flow.Flow
 
@@ -13,6 +15,12 @@ sealed interface AddFolderResult {
     data class Replaced(val names: List<String>) : AddFolderResult
     data class AlreadyCovered(val by: String) : AddFolderResult
     data object NotLocal : AddFolderResult
+}
+
+sealed interface MirrorResult {
+    data object Started : MirrorResult
+    data object NotLocal : MirrorResult
+    data object NotWritable : MirrorResult
 }
 
 /** Everything the apps see of the library. */
@@ -40,4 +48,16 @@ interface LibraryRepository : LibraryViews, PlaylistEdits {
 
     /** Reads every file again in the background. */
     suspend fun rescanAll()
+
+    /** Where favorites and playlists are kept as files. Null while that is off. */
+    val mirror: Flow<MirrorFolder?>
+
+    /** [treeUri] comes from the system folder picker. Takes the place of an earlier one, whose files stay. */
+    suspend fun startMirror(treeUri: Uri, names: MirrorNames): MirrorResult
+
+    /** The files stay. */
+    suspend fun stopMirror()
+
+    /** Writes in the background what has changed. Costs nothing while it is off. */
+    fun updateMirror()
 }

@@ -258,4 +258,14 @@
     <string name="keep_history">Сохранять историю прослушивания</string>
     <string name="clear_history">Очистить историю прослушивания</string>
     <string name="clear_history_text">Очистить историю прослушивания? Списки «Недавно прослушанные» и «Часто прослушиваемые» станут пустыми. Избранное и плейлисты сохранятся.</string>
+    <string name="mirror_title">Избранное в файлах</string>
+    <string name="mirror_text">Сохраняет избранное, любимых исполнителей и плейлисты в файлы, которые могут читать другие приложения.</string>
+    <string name="mirror_choose">Выбрать папку</string>
+    <string name="mirror_hint">clearsound создаёт там собственную папку и пишет только в неё. Ваши изменения в этих файлах будут перезаписаны. Лучше всего подходит место рядом с музыкой.</string>
+    <string name="mirror_ok">Последняя запись: %1$s</string>
+    <string name="mirror_unreachable">Папка недоступна. Выберите её снова.</string>
+    <string name="mirror_not_written">Не всё удалось записать. clearsound попробует ещё раз.</string>
+    <string name="mirror_not_writable">clearsound не может записывать в эту папку.</string>
+    <string name="mirror_stop">Выключить</string>
+    <string name="mirror_stop_text">Больше не записывать файлы? Уже созданные останутся.</string>
 </resources>

@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import eu.clearsound.app.lists.ImportViewModel
 import eu.clearsound.app.player.OpenedFileViewModel
 import eu.clearsound.core.design.ClearTheme
+import eu.clearsound.core.library.Library
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as ClearSoundApp
@@ -42,6 +43,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         app.player.release(restarts = isChangingConfigurations)
+        // Hearts and playlists only change while the app is open.
+        if (!isChangingConfigurations) Library.repository(this).updateMirror()
         super.onStop()
     }
 }

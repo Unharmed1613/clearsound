@@ -204,3 +204,21 @@ data class FavoriteArtist(@PrimaryKey val nameKey: String, val name: String, val
 /** An album with a heart. It belongs to what makes the album one, so it outlives a music folder that is taken away and added again. */
 @Entity(tableName = "favorite_album")
 data class FavoriteAlbum(@PrimaryKey val groupKey: String, val addedAt: Long)
+
+enum class MirrorStatus { OK, NOT_REACHABLE, NOT_WRITTEN }
+
+/** Where favorites and playlists are kept as files. At most one row. [folderId]: the folder the app has made. */
+@Entity(tableName = "mirror_folder")
+data class MirrorFolder(
+    @PrimaryKey val id: Int = 1,
+    val treeUri: String,
+    val folderId: String,
+    val favoritesName: String,
+    val artistsName: String,
+    val status: MirrorStatus = MirrorStatus.OK,
+    val writtenAt: Long? = null,
+)
+
+/** A file the app has made there. [hash]: SHA-256 of what was written last, null if that failed. */
+@Entity(tableName = "mirror_file")
+data class MirrorFile(@PrimaryKey val key: String, val documentId: String, val name: String, val hash: String?)

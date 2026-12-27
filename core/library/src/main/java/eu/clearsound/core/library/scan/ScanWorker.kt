@@ -9,12 +9,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Runs the scan. If Android stops it, WorkManager starts it again and it goes on where it was. */
-class ScanWorker(context: Context, params: WorkerParameters, private val scanner: Scanner) :
-    CoroutineWorker(context, params) {
+class ScanWorker(
+    context: Context, params: WorkerParameters, private val scanner: Scanner, private val afterScan: () -> Unit = {},
+) : CoroutineWorker(context, params) {
 
     /** Used by WorkManager. */
     @Suppress("unused")
-    constructor(context: Context, params: WorkerParameters) : this(context, params, Library.scanner(context))
+    constructor(context: Context, params: WorkerParameters) : this(context, params, Library.scanner(context), Library.repository(context)::updateMirror)
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         var last = workDataOf()
@@ -22,6 +23,7 @@ class ScanWorker(context: Context, params: WorkerParameters, private val scanner
             last = workDataOf(DONE to progress.done, TOTAL to progress.total)
             setProgress(last)
         }
+        afterScan()
         Result.success(last)
     }
 

@@ -239,4 +239,14 @@
     <string name="keep_history">Keep listening history</string>
     <string name="clear_history">Clear listening history</string>
     <string name="clear_history_text">Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.</string>
+    <string name="mirror_title">Favorites as files</string>
+    <string name="mirror_text">Saves favorites, favorite artists and playlists as files that other apps can read.</string>
+    <string name="mirror_choose">Choose folder</string>
+    <string name="mirror_hint">clearsound creates its own folder there and only writes into that one. Changes you make to these files are overwritten. A place next to your music works best.</string>
+    <string name="mirror_ok">Last written %1$s</string>
+    <string name="mirror_unreachable">The folder is not reachable. Choose it again.</string>
+    <string name="mirror_not_written">Not everything could be written. clearsound will try again.</string>
+    <string name="mirror_not_writable">clearsound cannot write into this folder.</string>
+    <string name="mirror_stop">Turn off</string>
+    <string name="mirror_stop_text">No longer write files? Those already there are kept.</string>
 </resources>

@@ -238,4 +238,14 @@
     <string name="keep_history">Dinleme geçmişini sakla</string>
     <string name="clear_history">Dinleme geçmişini sil</string>
     <string name="clear_history_text">Dinleme geçmişiniz silinsin mi? “Son dinlenenler” ve “Sık dinlenenler” boşalır. Favoriler ve çalma listeleri kalır.</string>
+    <string name="mirror_title">Dosya olarak favoriler</string>
+    <string name="mirror_text">Favorileri, favori sanatçıları ve çalma listelerini diğer uygulamaların okuyabileceği dosyalar olarak kaydeder.</string>
+    <string name="mirror_choose">Klasör seç</string>
+    <string name="mirror_hint">clearsound orada kendi klasörünü oluşturur ve yalnızca ona yazar. Bu dosyalarda yaptığınız değişikliklerin üzerine yazılır. En uygunu, müziğinizin yanındaki bir yerdir.</string>
+    <string name="mirror_ok">Son yazma: %1$s</string>
+    <string name="mirror_unreachable">Klasöre erişilemiyor. Yeniden seçin.</string>
+    <string name="mirror_not_written">Her şey yazılamadı. clearsound yeniden deneyecek.</string>
+    <string name="mirror_not_writable">clearsound bu klasöre yazamıyor.</string>
+    <string name="mirror_stop">Kapat</string>
+    <string name="mirror_stop_text">Artık dosya yazılmasın mı? Var olanlar kalır.</string>
 </resources>

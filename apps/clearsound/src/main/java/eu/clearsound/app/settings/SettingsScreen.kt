@@ -113,6 +113,8 @@ fun SettingsScreen(onEqualizer: () -> Unit, onInfo: () -> Unit, onBack: () -> Un
             item { keeps?.let { HistoryRow(it, model::keepHistory) } }
             item { ActionRow(Icons.Outlined.Delete, stringResource(R.string.clear_history), onClick = { clearing = true }) }
             item { HorizontalDivider(color = c.soft) }
+            item { MirrorSection() }
+            item { HorizontalDivider(color = c.soft) }
             item { ActionRow(Icons.Outlined.Info, stringResource(R.string.info), onClick = onInfo) }
         }
     }
