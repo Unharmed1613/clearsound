@@ -238,4 +238,17 @@
     <string name="mirror_not_writable">clearsound tidak dapat menulis ke folder ini.</string>
     <string name="mirror_stop">Nonaktifkan</string>
     <string name="mirror_stop_text">Berhenti menulis file? File yang sudah ada tetap disimpan.</string>
+    <string name="backup">Cadangan</string>
+    <string name="backup_save">Simpan cadangan</string>
+    <string name="backup_save_text">Menyimpan favorit, playlist, riwayat putar, dan setelan ke sebuah file, tetapi tanpa musik. File tidak dienkripsi.</string>
+    <string name="backup_restore">Pulihkan cadangan</string>
+    <string name="backup_restore_text">Menambahkan isi file. Tidak ada yang dihapus, hanya setelan yang diganti.</string>
+    <string name="backup_saved">Cadangan disimpan</string>
+    <string name="backup_restored">Cadangan dipulihkan</string>
+    <string name="backup_too_new">Cadangan ini berasal dari versi clearsound yang lebih baru. Perbarui aplikasi terlebih dahulu.</string>
+    <string name="backup_unreadable">Ini bukan cadangan clearsound, atau filenya rusak.</string>
+    <string name="backup_failed">Cadangan tidak dapat disimpan.</string>
+    <plurals name="backup_missing">
+        <item quantity="other">%1$d lagu belum ada di ponsel ini. Lagu ditambahkan begitu filenya ada di folder musik.</item>
+    </plurals>
 </resources>

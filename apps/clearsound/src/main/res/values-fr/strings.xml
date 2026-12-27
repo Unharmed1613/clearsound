@@ -258,4 +258,19 @@
     <string name="mirror_not_writable">clearsound ne peut pas écrire dans ce dossier.</string>
     <string name="mirror_stop">Désactiver</string>
     <string name="mirror_stop_text">Ne plus écrire de fichiers\u00A0? Ceux qui existent sont conservés.</string>
+    <string name="backup">Sauvegarde</string>
+    <string name="backup_save">Enregistrer une sauvegarde</string>
+    <string name="backup_save_text">Enregistre les favoris, les playlists, l’historique d’écoute et les paramètres dans un fichier, mais pas la musique. Le fichier n’est pas chiffré.</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_restore_text">Ajoute le contenu du fichier. Rien n’est supprimé, seuls les paramètres sont remplacés.</string>
+    <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="backup_restored">Sauvegarde restaurée</string>
+    <string name="backup_too_new">Cette sauvegarde provient d’une version plus récente de clearsound. Mettez d’abord l’application à jour.</string>
+    <string name="backup_unreadable">Ce n’est pas une sauvegarde de clearsound, ou le fichier est endommagé.</string>
+    <string name="backup_failed">Impossible d’enregistrer la sauvegarde.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d titre n’est pas encore sur ce téléphone. Il sera ajouté dès que son fichier se trouvera dans un dossier de musique.</item>
+        <item quantity="many">%1$d titres ne sont pas encore sur ce téléphone. Ils seront ajoutés dès que leurs fichiers se trouveront dans un dossier de musique.</item>
+        <item quantity="other">%1$d titres ne sont pas encore sur ce téléphone. Ils seront ajoutés dès que leurs fichiers se trouveront dans un dossier de musique.</item>
+    </plurals>
 </resources>

@@ -289,4 +289,22 @@
     <string name="mirror_not_writable">لا يمكن لتطبيق clearsound الكتابة في هذا المجلد.</string>
     <string name="mirror_stop">إيقاف</string>
     <string name="mirror_stop_text">هل تريد التوقف عن كتابة الملفات؟ ستبقى الملفات الموجودة.</string>
+    <string name="backup">نسخة احتياطية</string>
+    <string name="backup_save">حفظ نسخة احتياطية</string>
+    <string name="backup_save_text">يحفظ المفضلة وقوائم التشغيل وسجل الاستماع والإعدادات في ملف، لكن دون الموسيقى. الملف غير مشفر.</string>
+    <string name="backup_restore">استعادة نسخة احتياطية</string>
+    <string name="backup_restore_text">يضيف ما في الملف. لا يُحذف شيء، وتُستبدل الإعدادات فقط.</string>
+    <string name="backup_saved">حُفظت النسخة الاحتياطية</string>
+    <string name="backup_restored">استُعيدت النسخة الاحتياطية</string>
+    <string name="backup_too_new">هذه النسخة من إصدار أحدث من clearsound. حدّث التطبيق أولًا.</string>
+    <string name="backup_unreadable">هذه ليست نسخة احتياطية من clearsound، أو أن الملف تالف.</string>
+    <string name="backup_failed">تعذر حفظ النسخة الاحتياطية.</string>
+    <plurals name="backup_missing">
+        <item quantity="zero">%1$d أغنية ليست على هذا الهاتف بعد. ستُضاف فور وجود ملفاتها في مجلد موسيقى.</item>
+        <item quantity="one">أغنية واحدة ليست على هذا الهاتف بعد. ستُضاف فور وجود ملفها في مجلد موسيقى.</item>
+        <item quantity="two">أغنيتان ليستا على هذا الهاتف بعد. ستُضافان فور وجود ملفيهما في مجلد موسيقى.</item>
+        <item quantity="few">%1$d أغانٍ ليست على هذا الهاتف بعد. ستُضاف فور وجود ملفاتها في مجلد موسيقى.</item>
+        <item quantity="many">%1$d أغنية ليست على هذا الهاتف بعد. ستُضاف فور وجود ملفاتها في مجلد موسيقى.</item>
+        <item quantity="other">%1$d أغنية ليست على هذا الهاتف بعد. ستُضاف فور وجود ملفاتها في مجلد موسيقى.</item>
+    </plurals>
 </resources>

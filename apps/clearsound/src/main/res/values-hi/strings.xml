@@ -248,4 +248,18 @@
     <string name="mirror_not_writable">clearsound इस फ़ोल्डर में नहीं लिख सकता।</string>
     <string name="mirror_stop">बंद करें</string>
     <string name="mirror_stop_text">अब फ़ाइलें न लिखी जाएँ? मौजूदा फ़ाइलें बनी रहेंगी।</string>
+    <string name="backup">बैकअप</string>
+    <string name="backup_save">बैकअप सेव करें</string>
+    <string name="backup_save_text">पसंदीदा, प्लेलिस्ट, सुनने का इतिहास और सेटिंग एक फ़ाइल में सेव करता है, लेकिन संगीत नहीं। फ़ाइल एन्क्रिप्ट नहीं होती।</string>
+    <string name="backup_restore">बैकअप वापस लाएँ</string>
+    <string name="backup_restore_text">फ़ाइल में जो है उसे जोड़ता है। कुछ भी मिटाया नहीं जाता, केवल सेटिंग बदली जाती हैं।</string>
+    <string name="backup_saved">बैकअप सेव हो गया</string>
+    <string name="backup_restored">बैकअप वापस आ गया</string>
+    <string name="backup_too_new">यह बैकअप clearsound के नए वर्शन का है। पहले ऐप अपडेट करें।</string>
+    <string name="backup_unreadable">यह clearsound का बैकअप नहीं है या फ़ाइल खराब है।</string>
+    <string name="backup_failed">बैकअप सेव नहीं हो सका।</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d गाना अभी इस फ़ोन पर नहीं है। उसकी फ़ाइल संगीत फ़ोल्डर में आते ही वह जुड़ जाएगा।</item>
+        <item quantity="other">%1$d गाने अभी इस फ़ोन पर नहीं हैं। उनकी फ़ाइलें संगीत फ़ोल्डर में आते ही वे जुड़ जाएँगे।</item>
+    </plurals>
 </resources>

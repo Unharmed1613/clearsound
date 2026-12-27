@@ -258,4 +258,19 @@
     <string name="mirror_not_writable">clearsound no puede escribir en esta carpeta.</string>
     <string name="mirror_stop">Desactivar</string>
     <string name="mirror_stop_text">¿Dejar de escribir archivos? Los que ya existen se conservan.</string>
+    <string name="backup">Copia de seguridad</string>
+    <string name="backup_save">Guardar copia</string>
+    <string name="backup_save_text">Guarda los favoritos, las listas de reproducción, el historial de escucha y los ajustes en un archivo, pero no la música. El archivo no está cifrado.</string>
+    <string name="backup_restore">Restaurar copia</string>
+    <string name="backup_restore_text">Añade lo que contiene el archivo. No se elimina nada, solo se sustituyen los ajustes.</string>
+    <string name="backup_saved">Copia guardada</string>
+    <string name="backup_restored">Copia restaurada</string>
+    <string name="backup_too_new">Esta copia procede de una versión más reciente de clearsound. Actualiza primero la aplicación.</string>
+    <string name="backup_unreadable">No es una copia de clearsound o el archivo está dañado.</string>
+    <string name="backup_failed">No se pudo guardar la copia.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d canción aún no está en este teléfono. Se añadirá en cuanto su archivo esté en una carpeta de música.</item>
+        <item quantity="many">%1$d canciones aún no están en este teléfono. Se añadirán en cuanto sus archivos estén en una carpeta de música.</item>
+        <item quantity="other">%1$d canciones aún no están en este teléfono. Se añadirán en cuanto sus archivos estén en una carpeta de música.</item>
+    </plurals>
 </resources>

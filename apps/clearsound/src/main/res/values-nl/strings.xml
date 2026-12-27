@@ -248,4 +248,18 @@
     <string name="mirror_not_writable">clearsound kan niet in deze map schrijven.</string>
     <string name="mirror_stop">Uitschakelen</string>
     <string name="mirror_stop_text">Geen bestanden meer schrijven? De bestaande blijven bewaard.</string>
+    <string name="backup">Back-up</string>
+    <string name="backup_save">Back-up opslaan</string>
+    <string name="backup_save_text">Slaat favorieten, afspeellijsten, luistergeschiedenis en instellingen op in een bestand, maar geen muziek. Het bestand is niet versleuteld.</string>
+    <string name="backup_restore">Back-up terugzetten</string>
+    <string name="backup_restore_text">Voegt toe wat in het bestand staat. Er wordt niets verwijderd, alleen de instellingen worden vervangen.</string>
+    <string name="backup_saved">Back-up opgeslagen</string>
+    <string name="backup_restored">Back-up teruggezet</string>
+    <string name="backup_too_new">Deze back-up komt uit een nieuwere versie van clearsound. Werk eerst de app bij.</string>
+    <string name="backup_unreadable">Dit is geen back-up van clearsound of het bestand is beschadigd.</string>
+    <string name="backup_failed">De back-up kon niet worden opgeslagen.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d nummer staat nog niet op deze telefoon. Het wordt toegevoegd zodra het bestand in een muziekmap staat.</item>
+        <item quantity="other">%1$d nummers staan nog niet op deze telefoon. Ze worden toegevoegd zodra de bestanden in een muziekmap staan.</item>
+    </plurals>
 </resources>

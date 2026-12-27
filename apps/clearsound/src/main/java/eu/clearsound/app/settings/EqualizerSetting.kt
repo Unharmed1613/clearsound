@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.map
 internal val EQUALIZER_ON = booleanPreferencesKey("eq_on")
 internal val EQUALIZER_PRESET = stringPreferencesKey("eq_preset")
 internal val EQUALIZER_CUSTOM = stringPreferencesKey("eq_custom")
-internal val EQUALIZER_KEYS: List<Preferences.Key<*>> = listOf(ON, PRESET, CUSTOM_DB)
 private val NO_CHANGE = List(EQUALIZER_BANDS.size) { 0 }
 
 /** In dB for each of [EQUALIZER_BANDS]. The names are stored, so they must stay. */

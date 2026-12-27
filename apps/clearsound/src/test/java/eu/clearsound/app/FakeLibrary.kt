@@ -23,11 +23,13 @@ import eu.clearsound.core.library.RemovedEntry
 import eu.clearsound.core.library.SearchResult
 import eu.clearsound.core.library.TrackFacts
 import eu.clearsound.core.library.MirrorResult
+import eu.clearsound.core.library.RestoreResult
 import eu.clearsound.core.library.db.MirrorFolder
 import eu.clearsound.core.library.db.MusicFolder
 import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.library.TrackRow
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -65,6 +67,23 @@ open class FakeLibrary : LibraryRepository {
     }
     override fun updateMirror() {
         mirrorUpdates++
+    }
+
+    var saveWorks = true
+    val savedSettings = mutableListOf<Map<String, Any>>()
+    var restoreResult: RestoreResult = RestoreResult.Unreadable
+    var restores = 0
+    /** Holds saving and restoring back until it is completed. */
+    var backupGate: CompletableDeferred<Unit>? = null
+    override suspend fun saveBackup(target: Uri, settings: Map<String, Any>): Boolean {
+        savedSettings += settings
+        backupGate?.await()
+        return saveWorks
+    }
+    override suspend fun restoreBackup(file: Uri, origin: (String?) -> String?): RestoreResult {
+        restores++
+        backupGate?.await()
+        return restoreResult
     }
 
     override val recentlyPlayed = MutableStateFlow(emptyList<TrackRow>())

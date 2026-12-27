@@ -238,4 +238,17 @@
     <string name="mirror_not_writable">clearsound 無法寫入此資料夾。</string>
     <string name="mirror_stop">關閉</string>
     <string name="mirror_stop_text">不再寫入檔案嗎？既有的檔案會保留。</string>
+    <string name="backup">備份</string>
+    <string name="backup_save">儲存備份</string>
+    <string name="backup_save_text">將收藏、播放清單、收聽紀錄和設定儲存到檔案中，但不包含音樂。檔案未加密。</string>
+    <string name="backup_restore">還原備份</string>
+    <string name="backup_restore_text">加入檔案中的內容。不會刪除任何內容，只會取代設定。</string>
+    <string name="backup_saved">備份已儲存</string>
+    <string name="backup_restored">備份已還原</string>
+    <string name="backup_too_new">此備份來自較新版本的 clearsound。請先更新應用程式。</string>
+    <string name="backup_unreadable">這不是 clearsound 的備份，或檔案已損毀。</string>
+    <string name="backup_failed">無法儲存備份。</string>
+    <plurals name="backup_missing">
+        <item quantity="other">%1$d 首歌曲尚不在此手機上。檔案放入音樂資料夾後會自動加入。</item>
+    </plurals>
 </resources>

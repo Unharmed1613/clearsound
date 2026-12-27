@@ -115,6 +115,8 @@ fun SettingsScreen(onEqualizer: () -> Unit, onInfo: () -> Unit, onBack: () -> Un
             item { HorizontalDivider(color = c.soft) }
             item { MirrorSection() }
             item { HorizontalDivider(color = c.soft) }
+            item { BackupSection() }
+            item { HorizontalDivider(color = c.soft) }
             item { ActionRow(Icons.Outlined.Info, stringResource(R.string.info), onClick = onInfo) }
         }
     }

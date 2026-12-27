@@ -248,4 +248,18 @@
     <string name="mirror_not_writable">clearsound bu klasöre yazamıyor.</string>
     <string name="mirror_stop">Kapat</string>
     <string name="mirror_stop_text">Artık dosya yazılmasın mı? Var olanlar kalır.</string>
+    <string name="backup">Yedek</string>
+    <string name="backup_save">Yedeği kaydet</string>
+    <string name="backup_save_text">Favorileri, çalma listelerini, dinleme geçmişini ve ayarları bir dosyaya kaydeder, müzikleri kaydetmez. Dosya şifrelenmez.</string>
+    <string name="backup_restore">Yedeği geri yükle</string>
+    <string name="backup_restore_text">Dosyadakileri ekler. Hiçbir şey silinmez, yalnızca ayarlar değiştirilir.</string>
+    <string name="backup_saved">Yedek kaydedildi</string>
+    <string name="backup_restored">Yedek geri yüklendi</string>
+    <string name="backup_too_new">Bu yedek, clearsound uygulamasının daha yeni bir sürümünden geliyor. Önce uygulamayı güncelleyin.</string>
+    <string name="backup_unreadable">Bu bir clearsound yedeği değil veya dosya hasarlı.</string>
+    <string name="backup_failed">Yedek kaydedilemedi.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d parça henüz bu telefonda değil. Dosyası bir müzik klasörüne konduğunda eklenir.</item>
+        <item quantity="other">%1$d parça henüz bu telefonda değil. Dosyaları bir müzik klasörüne konduğunda eklenir.</item>
+    </plurals>
 </resources>

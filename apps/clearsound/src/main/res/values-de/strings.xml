@@ -248,4 +248,18 @@
     <string name="mirror_not_writable">In diesen Ordner kann clearsound nicht schreiben.</string>
     <string name="mirror_stop">Ausschalten</string>
     <string name="mirror_stop_text">Keine Dateien mehr schreiben? Die vorhandenen bleiben.</string>
+    <string name="backup">Sicherung</string>
+    <string name="backup_save">Sicherung speichern</string>
+    <string name="backup_save_text">Speichert Favoriten, Playlists, Hörverlauf und Einstellungen in einer Datei, aber keine Musik. Die Datei ist nicht verschlüsselt.</string>
+    <string name="backup_restore">Sicherung einlesen</string>
+    <string name="backup_restore_text">Ergänzt, was in der Datei steht. Gelöscht wird nichts, nur die Einstellungen werden ersetzt.</string>
+    <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_restored">Sicherung eingelesen</string>
+    <string name="backup_too_new">Diese Sicherung stammt aus einer neueren Version von clearsound. Aktualisiere zuerst die App.</string>
+    <string name="backup_unreadable">Das ist keine Sicherung von clearsound, oder die Datei ist beschädigt.</string>
+    <string name="backup_failed">Die Sicherung ließ sich nicht speichern.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d Titel ist noch nicht auf diesem Handy. Er kommt dazu, sobald seine Datei in einem Musikordner liegt.</item>
+        <item quantity="other">%1$d Titel sind noch nicht auf diesem Handy. Sie kommen dazu, sobald ihre Dateien in einem Musikordner liegen.</item>
+    </plurals>
 </resources>

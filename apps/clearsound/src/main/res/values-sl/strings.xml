@@ -268,4 +268,20 @@
     <string name="mirror_not_writable">clearsound ne more pisati v to mapo.</string>
     <string name="mirror_stop">Izklopi</string>
     <string name="mirror_stop_text">Želite prenehati zapisovati datoteke? Obstoječe ostanejo.</string>
+    <string name="backup">Varnostna kopija</string>
+    <string name="backup_save">Shrani kopijo</string>
+    <string name="backup_save_text">Shrani priljubljene, sezname predvajanja, zgodovino poslušanja in nastavitve v datoteko, vendar brez glasbe. Datoteka ni šifrirana.</string>
+    <string name="backup_restore">Obnovi kopijo</string>
+    <string name="backup_restore_text">Doda vsebino datoteke. Nič se ne izbriše, zamenjajo se le nastavitve.</string>
+    <string name="backup_saved">Kopija shranjena</string>
+    <string name="backup_restored">Kopija obnovljena</string>
+    <string name="backup_too_new">Ta kopija je iz novejše različice aplikacije clearsound. Najprej posodobite aplikacijo.</string>
+    <string name="backup_unreadable">To ni varnostna kopija aplikacije clearsound ali pa je datoteka poškodovana.</string>
+    <string name="backup_failed">Kopije ni bilo mogoče shraniti.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d skladbe še ni v tem telefonu. Dodana bo, ko bo njena datoteka v mapi z glasbo.</item>
+        <item quantity="two">%1$d skladb še ni v tem telefonu. Dodane bodo, ko bodo njihove datoteke v mapi z glasbo.</item>
+        <item quantity="few">%1$d skladb še ni v tem telefonu. Dodane bodo, ko bodo njihove datoteke v mapi z glasbo.</item>
+        <item quantity="other">%1$d skladb še ni v tem telefonu. Dodane bodo, ko bodo njihove datoteke v mapi z glasbo.</item>
+    </plurals>
 </resources>

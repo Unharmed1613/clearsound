@@ -258,4 +258,19 @@
     <string name="mirror_not_writable">O clearsound não pode gravar nesta pasta.</string>
     <string name="mirror_stop">Desativar</string>
     <string name="mirror_stop_text">Parar de gravar arquivos? Os que já existem serão mantidos.</string>
+    <string name="backup">Backup</string>
+    <string name="backup_save">Salvar backup</string>
+    <string name="backup_save_text">Salva favoritos, playlists, histórico de reprodução e configurações em um arquivo, mas nenhuma música. O arquivo não é criptografado.</string>
+    <string name="backup_restore">Restaurar backup</string>
+    <string name="backup_restore_text">Adiciona o que está no arquivo. Nada é excluído, apenas as configurações são substituídas.</string>
+    <string name="backup_saved">Backup salvo</string>
+    <string name="backup_restored">Backup restaurado</string>
+    <string name="backup_too_new">Este backup vem de uma versão mais recente do clearsound. Atualize o app primeiro.</string>
+    <string name="backup_unreadable">Este não é um backup do clearsound, ou o arquivo está danificado.</string>
+    <string name="backup_failed">Não foi possível salvar o backup.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d música ainda não está neste telefone. Ela será adicionada assim que o arquivo estiver em uma pasta de música.</item>
+        <item quantity="many">%1$d músicas ainda não estão neste telefone. Elas serão adicionadas assim que os arquivos estiverem em uma pasta de música.</item>
+        <item quantity="other">%1$d músicas ainda não estão neste telefone. Elas serão adicionadas assim que os arquivos estiverem em uma pasta de música.</item>
+    </plurals>
 </resources>

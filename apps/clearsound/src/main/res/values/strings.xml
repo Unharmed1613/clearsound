@@ -249,4 +249,18 @@
     <string name="mirror_not_writable">clearsound cannot write into this folder.</string>
     <string name="mirror_stop">Turn off</string>
     <string name="mirror_stop_text">No longer write files? Those already there are kept.</string>
+    <string name="backup">Backup</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_save_text">Saves favorites, playlists, listening history and settings to a file, but no music. The file is not encrypted.</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_restore_text">Adds what is in the file. Nothing is deleted, only the settings are replaced.</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_too_new">This backup comes from a newer version of clearsound. Update the app first.</string>
+    <string name="backup_unreadable">This is not a clearsound backup, or the file is damaged.</string>
+    <string name="backup_failed">The backup could not be saved.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d track is not on this phone yet. It is added as soon as its file is in a music folder.</item>
+        <item quantity="other">%1$d tracks are not on this phone yet. They are added as soon as their files are in a music folder.</item>
+    </plurals>
 </resources>

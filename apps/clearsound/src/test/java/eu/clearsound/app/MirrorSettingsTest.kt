@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import eu.clearsound.app.settings.SettingsScreen
+import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.Library
@@ -48,7 +49,7 @@ class MirrorSettingsTest {
 
     private fun open(folder: MirrorFolder? = null) {
         library.mirror.value = folder
-        rule.setContent { CompositionLocalProvider(LocalViewSettings provides FakeSettings()) { ClearTheme { SettingsScreen({}, {}, {}) } } }
+        rule.setContent { CompositionLocalProvider(LocalViewSettings provides FakeSettings(), LocalMessages provides {}) { ClearTheme { SettingsScreen({}, {}, {}) } } }
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rule.activity.getString(R.string.info)))
     }
 

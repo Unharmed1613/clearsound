@@ -268,4 +268,20 @@
     <string name="mirror_not_writable">clearsound не може записувати в цю папку.</string>
     <string name="mirror_stop">Вимкнути</string>
     <string name="mirror_stop_text">Більше не записувати файли? Уже створені залишаться.</string>
+    <string name="backup">Резервна копія</string>
+    <string name="backup_save">Зберегти копію</string>
+    <string name="backup_save_text">Зберігає вибране, плейлисти, історію прослуховування та налаштування у файл, але без музики. Файл не зашифровано.</string>
+    <string name="backup_restore">Відновити копію</string>
+    <string name="backup_restore_text">Додає те, що є у файлі. Нічого не видаляється, замінюються лише налаштування.</string>
+    <string name="backup_saved">Копію збережено</string>
+    <string name="backup_restored">Копію відновлено</string>
+    <string name="backup_too_new">Цю копію створено в новішій версії clearsound. Спершу оновіть застосунок.</string>
+    <string name="backup_unreadable">Це не резервна копія clearsound, або файл пошкоджено.</string>
+    <string name="backup_failed">Не вдалося зберегти копію.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d треку ще немає на цьому телефоні. Його буде додано, щойно його файл опиниться в папці з музикою.</item>
+        <item quantity="few">%1$d треків ще немає на цьому телефоні. Їх буде додано, щойно їхні файли опиняться в папці з музикою.</item>
+        <item quantity="many">%1$d треків ще немає на цьому телефоні. Їх буде додано, щойно їхні файли опиняться в папці з музикою.</item>
+        <item quantity="other">%1$d треку ще немає на цьому телефоні. Їх буде додано, щойно їхні файли опиняться в папці з музикою.</item>
+    </plurals>
 </resources>
