@@ -66,7 +66,7 @@ class BackupUiTest {
 
     private fun show(activity: ComponentActivity) = activity.setContent {
         CompositionLocalProvider(LocalViewSettings provides settings, LocalMessages provides { messages += it.text }) {
-            ClearTheme { SettingsScreen({}, {}, {}) }
+            ClearTheme { SettingsScreen({}) }
         }
     }
 

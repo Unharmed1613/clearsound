@@ -27,8 +27,10 @@ import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -71,9 +73,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavHostController
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -118,11 +120,11 @@ import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.player.yearsRoute
 import eu.clearsound.app.search.SearchScreen
-import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.settings.EqualizerScreen
 import eu.clearsound.app.settings.InfoScreen
 import eu.clearsound.app.settings.LicenseScreen
 import eu.clearsound.app.settings.SettingsScreen
+import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.ui.AlbumSortButton
 import eu.clearsound.app.ui.ArtistSortButton
 import eu.clearsound.app.ui.ClearTopBar
@@ -131,13 +133,15 @@ import eu.clearsound.app.ui.LocalEditLibrary
 import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.LocalViewSettings
+import eu.clearsound.app.ui.MenuEntries
+import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.ScanLine
+import eu.clearsound.app.ui.cornerInsets
 import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.app.ui.rememberEditLibrary
 import eu.clearsound.app.ui.rememberShowMessage
-import eu.clearsound.app.ui.cornerInsets
 import eu.clearsound.app.ui.viewSettings
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.rules.folderName
@@ -289,7 +293,7 @@ private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, min
     ) {
         with(links) {
             navigation(Tab.HOME.route, Tab.HOME.graph) {
-                composable(Tab.HOME.route) { TabScreen(nav, showSearch = false) { HomeTab(home, it.homeLinks()) } }
+                composable(Tab.HOME.route) { TabScreen(nav, isStart = true) { HomeTab(home, it.homeLinks()) } }
                 pages(links)
             }
             navigation(Tab.ARTISTS.route, Tab.ARTISTS.graph) {
@@ -375,7 +379,7 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
         YearsScreen(years, it.onAlbum(), it.onBack())
     }
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
-    composable("settings") { SettingsScreen(it.to("equalizer"), it.to("info"), it.onBack()) }
+    composable("settings") { SettingsScreen(it.onBack()) }
     composable("equalizer") { EqualizerScreen(it.onBack()) }
     composable("info") { InfoScreen({ file -> it.to("license/$file")() }, it.onBack()) }
     composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
@@ -454,7 +458,7 @@ private fun TabBar(current: Tab, modifier: Modifier, onTab: (Tab) -> Unit) {
 /** Frame of the tabs: search, settings, scan progress. Without a music folder it asks for one. */
 @Composable
 private fun TabScreen(
-    nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, showSearch: Boolean = true, sort: @Composable () -> Unit = {},
+    nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, isStart: Boolean = false, sort: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalClearColors.current
@@ -465,13 +469,13 @@ private fun TabScreen(
         topBar = {
             ClearTopBar(title ?: stringResource(R.string.app_name), onBack) {
                 if (!folders?.value.isNullOrEmpty()) sort()
-                if (showSearch) {
-                    IconButton({ nav.navigate("search") { launchSingleTop = true } }) {
-                        Icon(Icons.Outlined.Search, stringResource(R.string.search))
-                    }
-                }
-                IconButton({ nav.navigate("settings") { launchSingleTop = true } }) {
-                    Icon(Icons.Outlined.Settings, stringResource(R.string.settings))
+                fun open(page: String) = nav.navigate(page) { launchSingleTop = true }
+                // The start page has the search as a field of its own.
+                if (isStart) {
+                    AppMenu(::open)
+                } else {
+                    IconButton({ open("search") }) { Icon(Icons.Outlined.Search, stringResource(R.string.search)) }
+                    IconButton({ open("settings") }) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
                 }
             }
         },
@@ -486,6 +490,24 @@ private fun TabScreen(
                 scan?.value?.takeIf { firstScan || it.done < it.total }?.let { ScanLine(it) }
                 content()
             }
+        }
+    }
+}
+
+/** What belongs to the whole app. */
+@Composable
+private fun AppMenu(onOpen: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
+        DropdownMenu(open, { open = false }, containerColor = LocalClearColors.current.raised) {
+            MenuEntries(
+                listOf(
+                    MenuEntry(stringResource(R.string.equalizer)) { onOpen("equalizer") },
+                    MenuEntry(stringResource(R.string.settings)) { onOpen("settings") },
+                    MenuEntry(stringResource(R.string.info)) { onOpen("info") },
+                ),
+            ) { open = false }
         }
     }
 }

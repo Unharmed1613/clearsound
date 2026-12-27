@@ -8,9 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -52,7 +50,6 @@ import kotlinx.coroutines.launch
 
 private class SettingsViewModel(private val library: LibraryRepository, private val settings: DataStore<Preferences>) : ViewModel() {
     val keepsHistory = keepsHistory(settings)
-    val equalizer = equalizerSetting(settings)
 
     fun keepHistory(on: Boolean) {
         viewModelScope.launch { setKeepsHistory(settings, on) }
@@ -81,14 +78,13 @@ fun MusicFolder.problem(): String? = when (status) {
 }
 
 @Composable
-fun SettingsScreen(onEqualizer: () -> Unit, onInfo: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit) {
     val c = LocalClearColors.current
     val library = library()
     val settings = LocalViewSettings.current
     val model = viewModel { SettingsViewModel(library, settings) }
     // Nothing until it is read, so the switch never jumps.
     val keeps by model.keepsHistory.collectAsStateWithLifecycle(null)
-    val equalizer by model.equalizer.collectAsStateWithLifecycle(null)
     var clearing by rememberSaveable { mutableStateOf(false) }
     val folders by libraryState("folders") { folders }
     val scan by libraryState("scan") { scan }
@@ -108,16 +104,12 @@ fun SettingsScreen(onEqualizer: () -> Unit, onInfo: () -> Unit, onBack: () -> Un
             }
             item { scan?.value?.let { ScanLine(it) } }
             item { HorizontalDivider(color = c.soft) }
-            item { EqualizerRow(equalizer, onEqualizer) }
-            item { HorizontalDivider(color = c.soft) }
             item { keeps?.let { HistoryRow(it, model::keepHistory) } }
             item { ActionRow(Icons.Outlined.Delete, stringResource(R.string.clear_history), onClick = { clearing = true }) }
             item { HorizontalDivider(color = c.soft) }
             item { MirrorSection() }
             item { HorizontalDivider(color = c.soft) }
             item { BackupSection() }
-            item { HorizontalDivider(color = c.soft) }
-            item { ActionRow(Icons.Outlined.Info, stringResource(R.string.info), onClick = onInfo) }
         }
     }
 
@@ -173,15 +165,6 @@ private fun FolderRow(folder: MusicFolder, onRenew: () -> Unit, onRemove: () -> 
         ActionRow(Icons.Outlined.Refresh, stringResource(R.string.renew_access), onClick = onRenew)
     }
 }
-
-@Composable
-private fun EqualizerRow(setting: EqualizerSetting?, onClick: () -> Unit) = ListRow(
-    stringResource(R.string.equalizer),
-    // A space until it is read, so the rows below never jump.
-    subtitle = setting?.let { if (it.on) it.preset.label() else stringResource(R.string.sleep_off) } ?: " ",
-    onClick = onClick,
-    leading = { Icon(Icons.Outlined.GraphicEq, contentDescription = null, tint = LocalClearColors.current.mark) },
-)
 
 @Composable
 private fun HistoryRow(on: Boolean, onChange: (Boolean) -> Unit) = SwitchRow(stringResource(R.string.keep_history), on, onChange) {

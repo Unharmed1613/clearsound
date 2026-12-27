@@ -18,6 +18,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -189,8 +190,8 @@ class AppNavigationTest {
 
     // The bar at the bottom
 
-    /** Only the main pages offer the settings. */
-    private fun onAMainPage() = rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
+    /** Only the main pages offer the settings; the start page has them in its menu and the search as a field. */
+    private fun onAMainPage() = rule.onNode(hasContentDescription("Settings") or hasText("Artist, album or track")).assertIsDisplayed()
     private fun tap(text: String) {
         rule.onNode(hasText(text) and isSelectable().not()).performScrollTo().performClick()
         rule.waitForIdle()
@@ -218,6 +219,8 @@ class AppNavigationTest {
         rule.onNodeWithText("Summer").performClick(); check("playlist"); button("Back")
         button("Search"); check("search"); button("Back")
         button("Settings"); check("settings")
+        rule.openTab("Library"); button("More actions")
+        rule.onNodeWithText("Settings").performClick(); check("settings from the menu"); button("Back"); button("More actions")
         rule.onNodeWithText("About", substring = true).performClick(); check("info")
         rule.onNodeWithText("TagLib").performClick(); check("license")
     }

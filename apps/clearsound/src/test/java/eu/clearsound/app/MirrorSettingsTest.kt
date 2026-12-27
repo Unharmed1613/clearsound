@@ -49,8 +49,8 @@ class MirrorSettingsTest {
 
     private fun open(folder: MirrorFolder? = null) {
         library.mirror.value = folder
-        rule.setContent { CompositionLocalProvider(LocalViewSettings provides FakeSettings(), LocalMessages provides {}) { ClearTheme { SettingsScreen({}, {}, {}) } } }
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rule.activity.getString(R.string.info)))
+        rule.setContent { CompositionLocalProvider(LocalViewSettings provides FakeSettings(), LocalMessages provides {}) { ClearTheme { SettingsScreen({}) } } }
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rule.activity.getString(R.string.backup_restore)))
     }
 
     private fun shows(text: String) = rule.onNodeWithText(text, substring = true).assertIsDisplayed()

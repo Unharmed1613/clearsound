@@ -152,11 +152,10 @@ class EqualizerScreenTest {
     @Test fun leavingAtOnceStillSaves() {
         rule.setContent { ClearTheme { AppNavigation(FakePlayer(), settings) } }
         runBlocking { setEqualizer(settings, EqualizerSetting(on = true)) }
-        openFromSettings()
+        openFromMenu()
         for (db in 1..5) band("60 Hz").performScrollTo().moveTo(db)
         rule.onNodeWithContentDescription("Back").performClick()
         waitUntil { stored().custom == listOf(5, 0, 0, 0, 0) }
-        rule.onNodeWithText("Custom").assertIsDisplayed()
     }
 
     @Test fun slidersRunLeftToRightInArabic() {
@@ -183,17 +182,15 @@ class EqualizerScreenTest {
 
     private fun hasSetProgress() = SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
-    private fun openFromSettings() {
-        rule.onNodeWithContentDescription("Settings").performClick()
-        rule.onNodeWithText("Equalizer").performScrollTo().performClick()
+    private fun openFromMenu() {
+        rule.onNodeWithContentDescription("More actions").performClick()
+        rule.onNodeWithText("Equalizer").performClick()
     }
 
-    @Test fun reachableFromSettingsAndPlayer() {
+    @Test fun reachableFromTheMenuAndPlayer() {
         val player = FakePlayer().apply { nowPlaying(1) }
         rule.setContent { ClearTheme { AppNavigation(player, settings) } }
-        rule.onNodeWithContentDescription("Settings").performClick()
-        rule.onNodeWithText("Off").assertIsDisplayed()
-        rule.onNodeWithText("Equalizer").performScrollTo().performClick()
+        openFromMenu()
         band("60 Hz").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithTag("miniPlayer").performClick()
