@@ -77,6 +77,10 @@ _Avoid_: Quelle (das ist `TrackSource`)
 Eine Audiodatei, die eine andere App mit „Öffnen mit“ übergibt und die nicht zur **Bibliothek** gehört. Sie spielt sofort, hat aber kein Herz, keine **Playlist** und keinen **Hörverlauf**, und die **laufende Liste** von vorher bleibt gespeichert.
 _Avoid_: externer Titel, Import
 
+**Favoriten als Dateien** (`Mirror`):
+Lieblingssongs, Lieblingsinterpreten und **Playlists** als M3U-Dateien in einem eigenen Ordner, von der App laufend auf dem neuesten Stand gehalten. Sie gehen nur hinaus: Änderungen an den Dateien kommen nicht zurück.
+_Avoid_: Export (das ist eine einzelne, einmal gespeicherte Playlist), Sicherung
+
 **Gehört** (`played`):
 Ein **Titel** zählt als gehört, wenn in einem Durchlauf die Hälfte oder 4 Minuten wirklich gelaufen sind, je nachdem, was zuerst kommt. Vorspulen und Pausen zählen nicht. Ein neuer Durchlauf beginnt mit jedem Titelwechsel, jeder Wiederholung und beim Zurückgehen an den Anfang.
 _Avoid_: Abgespielt (das ist auch ein nur angefangener Titel)
