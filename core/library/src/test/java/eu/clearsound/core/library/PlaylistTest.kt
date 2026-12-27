@@ -30,7 +30,7 @@ class PlaylistTest {
 
     @Before fun open() = runTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
-        views = RoomLibraryViews(db) { Locale.GERMAN }
+        views = RoomLibraryViews(db, { Locale.GERMAN }, M3uFiles(ApplicationProvider.getApplicationContext<Context>().contentResolver))
         edits = RoomPlaylistEdits(db, M3uFiles(ApplicationProvider.getApplicationContext<Context>().contentResolver)) { 1 }
         folder = addFolder()
     }

@@ -1,5 +1,6 @@
 package eu.clearsound.core.library
 
+import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 
 /** Stands for all tracks without an artist tag. */
@@ -203,4 +204,7 @@ interface LibraryViews {
     /** In the order of [ids]; tracks that are gone are left out. */
     suspend fun playable(ids: List<Long>): List<PlayableTrack>
     suspend fun coverSource(albumId: Long): CoverSource
+
+    /** The track of a file that another app has handed over. Null if it is not in the library, or not for sure. */
+    suspend fun trackOfFile(file: Uri): Long?
 }

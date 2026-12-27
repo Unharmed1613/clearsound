@@ -147,6 +147,8 @@ open class FakeLibrary : LibraryRepository {
     }
     var playable: List<PlayableTrack> = emptyList()
     override suspend fun playable(ids: List<Long>) = ids.mapNotNull { id -> playable.firstOrNull { it.id == id } }
+    var trackOfFile: (Uri) -> Long? = { null }
+    override suspend fun trackOfFile(file: Uri): Long? = trackOfFile.invoke(file)
     override suspend fun coverSource(albumId: Long): CoverSource = cover
     override suspend fun addFolder(treeUri: Uri): AddFolderResult = AddFolderResult.Added
     override suspend fun removeFolder(id: Long) = Unit

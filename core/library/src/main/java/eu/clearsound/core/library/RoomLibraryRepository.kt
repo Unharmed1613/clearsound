@@ -23,11 +23,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 
-class RoomLibraryRepository(
+class RoomLibraryRepository private constructor(
     context: Context,
     db: LibraryDatabase,
+    files: M3uFiles,
     private val now: () -> Long,
-) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault), PlaylistEdits by RoomPlaylistEdits(db, M3uFiles(context.applicationContext.contentResolver), now) {
+) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault, files), PlaylistEdits by RoomPlaylistEdits(db, files, now) {
+    constructor(context: Context, db: LibraryDatabase, now: () -> Long) :
+        this(context, db, M3uFiles(context.applicationContext.contentResolver), now)
+
     private val resolver = context.applicationContext.contentResolver
     private val workManager = WorkManager.getInstance(context)
     private val dao = db.dao()

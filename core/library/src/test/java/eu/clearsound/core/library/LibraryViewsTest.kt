@@ -1,5 +1,6 @@
 package eu.clearsound.core.library
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.core.library.db.ArtistFolder
@@ -34,7 +35,7 @@ class LibraryViewsTest {
 
     @Before fun open() = runTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
-        views = RoomLibraryViews(db) { Locale.GERMAN }
+        views = RoomLibraryViews(db, { Locale.GERMAN }, M3uFiles(ApplicationProvider.getApplicationContext<Context>().contentResolver))
         val tree = "content://com.android.externalstorage.documents/tree/p%3AM"
         folderId = db.dao().insertFolder(MusicFolder(treeUri = tree, documentId = "p:M", name = "M"))
     }

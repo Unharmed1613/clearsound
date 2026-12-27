@@ -1,9 +1,11 @@
 package eu.clearsound.core.library.scan
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.FolderPlaylists
+import eu.clearsound.core.library.M3uFiles
 import eu.clearsound.core.library.RoomLibraryViews
 import eu.clearsound.core.library.db.LibraryDao
 import eu.clearsound.core.library.db.LibraryDatabase
@@ -299,7 +301,7 @@ class ScannerTest {
     // Play history
 
     private suspend fun hear(vararg paths: String) = paths.forEach { dao.addPlay(dao.trackByDocument(it)!!.id, clock++, null) }
-    private fun views() = RoomLibraryViews(db) { Locale.GERMAN }
+    private fun views() = RoomLibraryViews(db, { Locale.GERMAN }, M3uFiles(ApplicationProvider.getApplicationContext<Context>().contentResolver))
     private suspend fun recent() = views().recentlyPlayed.first().map { it.title }
     private suspend fun often() = views().oftenPlayed.first().map { it.title }
 

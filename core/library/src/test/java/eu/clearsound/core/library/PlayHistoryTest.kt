@@ -38,7 +38,7 @@ class PlayHistoryTest {
             .allowMainThreadQueries()
             .setQueryCallback({ sql, _ -> if (sql.startsWith("SELECT documentId FROM lost_file")) lostFileSql = sql }, { it.run() })
             .build()
-        views = RoomLibraryViews(db) { Locale.GERMAN }
+        views = RoomLibraryViews(db, { Locale.GERMAN }, M3uFiles(ApplicationProvider.getApplicationContext<Context>().contentResolver))
         folder = db.dao().insertFolder(MusicFolder(treeUri = "tree:p:M", documentId = "p:M", name = "M"))
     }
 

@@ -29,6 +29,17 @@ internal class M3uFiles(private val resolver: ContentResolver) {
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
     }?.substringBeforeLast('.')?.trim()?.ifEmpty { null }
 
+    /** The name with its extension and the size in bytes, null unless both are known. */
+    suspend fun nameAndSize(file: Uri): Pair<String, Long>? = attempt {
+        resolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use {
+            // By name: other apps may answer with other columns than asked for.
+            val name = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val size = it.getColumnIndex(OpenableColumns.SIZE)
+            if (name < 0 || size < 0 || !it.moveToFirst() || it.isNull(name) || it.isNull(size)) null
+            else it.getString(name) to it.getLong(size)
+        }
+    }
+
     /** The folder the file is in as document id, null if the address does not tell. */
     fun folder(file: Uri): String? = documentId(file)?.let(::parentOf)
 

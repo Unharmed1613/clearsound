@@ -41,7 +41,7 @@ class M3uFilesTest {
 
     @Before fun open() = runTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
-        views = RoomLibraryViews(db) { Locale.GERMAN }
+        views = RoomLibraryViews(db, { Locale.GERMAN }, M3uFiles(resolver))
         edits = RoomPlaylistEdits(db, M3uFiles(resolver)) { 1 }
         val folder = db.dao().insertFolder(MusicFolder(treeUri = "tree:p:M", documentId = "p:M", name = "M"))
         db.dao().writeTracks(

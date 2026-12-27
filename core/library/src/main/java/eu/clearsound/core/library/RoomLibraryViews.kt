@@ -47,6 +47,7 @@ private val PLAYLIST_TABLES = arrayOf("playlist", "playlist_track")
 internal class RoomLibraryViews(
     private val db: LibraryDatabase,
     private val locale: () -> Locale,
+    private val files: M3uFiles,
 ) : LibraryViews {
     private val dao = db.queries()
     private val playlistDao = db.playlists()
@@ -274,6 +275,13 @@ internal class RoomLibraryViews(
                 ?.let { DocumentsContract.buildDocumentUriUsingTree(Uri.parse(it.treeUri), picture).toString() }
         }
         return CoverSource(tracks, image)
+    }
+
+    override suspend fun trackOfFile(file: Uri): Long? {
+        files.documentId(file)?.let { dao.trackOfDocument(it) }?.let { return it }
+        // File managers often hand on addresses of their own.
+        val (name, size) = files.nameAndSize(file) ?: return null
+        return dao.tracksOfFile(name, size).singleOrNull()
     }
 
     /** Loads now and after every change of [tables]. While a scan writes faster than this loads, steps are skipped. */

@@ -47,6 +47,11 @@ abstract class QueryDao {
     abstract suspend fun favoriteArtists(): List<CountedArtist>
     @Query("SELECT al.* FROM album al JOIN favorite_album f ON f.groupKey = al.groupKey ORDER BY f.addedAt DESC, f.rowid DESC")
     abstract suspend fun favoriteAlbums(): List<Album>
+    @Query("SELECT id FROM track WHERE documentId = :documentId") abstract suspend fun trackOfDocument(documentId: String): Long?
+
+    /** At most two: more than one already means that nobody knows which. */
+    @Query("SELECT id FROM track WHERE fileName = :name AND size = :size LIMIT 2")
+    abstract suspend fun tracksOfFile(name: String, size: Long): List<Long>
     @Query("SELECT albumId FROM track WHERE id = :trackId") abstract suspend fun albumOfTrack(trackId: Long): Long?
     @Query("SELECT * FROM artist WHERE search IN (:keys)") abstract suspend fun artistsBySearch(keys: List<String>): List<Artist>
 
