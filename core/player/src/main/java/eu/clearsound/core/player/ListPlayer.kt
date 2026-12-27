@@ -59,6 +59,10 @@ class ListPlayer(
     var savedListCameBack = false
         private set
 
+    /** A file from another app is in the list, so the list must not be saved. */
+    var hasForeign = false
+        private set
+
     /** Stops when the current title ends. Playing again goes on with the next one. */
     var stopAtEndOfTitle: Boolean
         get() = exo.pauseAtEndOfMediaItems
@@ -158,6 +162,7 @@ class ListPlayer(
         }
         onlyQueued = false
         origin = items.firstOrNull()?.origin
+        hasForeign = items.any { it.mediaId == FOREIGN_ID.toString() }
         replacing = true
         setItems(items.map { it.asEntry(nextEntry++) })
         // The order can only follow the titles, because the lengths must match.

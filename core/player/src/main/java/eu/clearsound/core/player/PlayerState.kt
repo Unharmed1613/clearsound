@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.StateFlow
 /** [artist] and [album] are empty if unknown. */
 data class NowPlaying(
     val id: Long, val title: String, val artist: String, val album: String, val artworkUri: Uri?, val durationMs: Long?,
-)
+) {
+    /** Opened from another app: no heart, no playlists, no play counts. */
+    val isForeign: Boolean get() = id == FOREIGN_ID
+}
 
 /**
  * [entry] is what the commands of [PlayerControl] go by; the same title may be in the list twice.
@@ -33,6 +36,8 @@ data class PlayerState(
     val sleepTimer: SleepTimer = SleepTimer.Off,
     /** See [PlayRequest.origin]. */
     val origin: String? = null,
+    /** The [PlayerControl.playFile] whose file began to play last. It never comes for a file that cannot be read. */
+    val openedRequest: Long? = null,
 )
 
 /** What the screens see of the player; tests use a fake. */
@@ -47,6 +52,9 @@ interface PlayerControl {
     val unplayable: SharedFlow<String>
     fun positionMs(): Long
     fun play(request: PlayRequest)
+
+    /** Plays a file from another app at once, in place of the current list. Returns a number for this request. */
+    fun playFile(file: Uri): Long
     fun togglePlay()
     fun next()
     fun previous()

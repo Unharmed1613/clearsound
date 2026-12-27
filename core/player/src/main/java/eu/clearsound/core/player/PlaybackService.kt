@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationChannelCompat
@@ -64,6 +65,9 @@ internal const val UNPLAYABLE_TITLE = "title"
 /** Session extra: the saved list has been put back. Before that, an empty player means nothing. */
 internal const val RESTORED = "eu.clearsound.core.player.RESTORED"
 
+/** Session extra: the number of the last file from another app that began to play. */
+internal const val OPENED = "eu.clearsound.core.player.OPENED"
+
 private const val NOTHING_TO_PLAY_ID = 1002
 
 private const val SAVE_EVERY_MS = 10_000L
@@ -91,6 +95,8 @@ open class PlaybackService : MediaLibraryService() {
     private lateinit var sleep: SleepControl
     private var restored = false
     private var toldOrigin: String? = null
+    private var openedRequest: Long? = null
+    private var opening: Job? = null
     private var loading: Deferred<Resumable?>? = null
     internal val store by lazy { PlaybackStore(noBackupFilesDir) }
     private var watchingRemovals: Job? = null
@@ -185,11 +191,43 @@ open class PlaybackService : MediaLibraryService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == Intent.ACTION_MEDIA_BUTTON) comeToForeground()
         val result = super.onStartCommand(intent, flags, startId)
+        intent?.openFile()?.let { play(it, startId) }
         if (intent?.action == Intent.ACTION_MEDIA_BUTTON) {
             scope.launch { if (resumable() == null && player.mediaItemCount == 0) endWithNothingToPlay(startId) }
         }
         return result
     }
+
+    /** A file from another app takes the place of the list, whose last state stays saved. The last of several files wins. */
+    private fun play(open: OpenFile, startId: Int) {
+        opening?.cancel()
+        opening = scope.launch {
+            // A new list keeps shuffle and repeat, also right after the start.
+            savedModes.join()
+            val item = source.fileItem(open.file)
+            if (item == null) {
+                tellUnplayable(fileName(open.file))
+                if (player.mediaItemCount == 0) stopSelf(startId)
+                return@launch
+            }
+            savePlace()
+            player.setMediaItem(item)
+            player.prepare()
+            player.play()
+            openedRequest = open.request
+            tellState()
+        }
+    }
+
+    private suspend fun fileName(file: Uri): String = withContext(Dispatchers.IO) {
+        try {
+            contentResolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (_: Exception) {
+            // Other apps answer, and they may fail in any way.
+            null
+        }
+    } ?: file.lastPathSegment.orEmpty()
 
     /**
      * Since Android 15 an app in the background gets no sound before its service shows a notification.
@@ -256,12 +294,15 @@ open class PlaybackService : MediaLibraryService() {
                 putBoolean(RESTORED, restored)
                 putSleepTimer(sleep.timer)
                 putString(ORIGIN, toldOrigin)
+                openedRequest?.let { putLong(OPENED, it) }
             },
         )
     }
 
-    private fun tellUnplayable(item: MediaItem) {
-        val title = Bundle().apply { putString(UNPLAYABLE_TITLE, item.mediaMetadata.title?.toString().orEmpty()) }
+    private fun tellUnplayable(item: MediaItem) = tellUnplayable(item.mediaMetadata.title?.toString().orEmpty())
+
+    private fun tellUnplayable(name: String) {
+        val title = Bundle().apply { putString(UNPLAYABLE_TITLE, name) }
         session.connectedControllers.filter { it.packageName == packageName }.forEach {
             session.sendCustomCommand(it, SessionCommand(UNPLAYABLE, Bundle.EMPTY), title)
         }
@@ -342,7 +383,8 @@ open class PlaybackService : MediaLibraryService() {
         else player.currentMediaItemIndex to player.currentPosition
 
     private fun saveList() {
-        if (player.mediaItemCount == 0) return
+        // The right to read a foreign file ends with the service, so the list from before stays saved.
+        if (player.mediaItemCount == 0 || player.hasForeign) return
         savedWithoutCurrent = endedWithQueued()
         val ended = player.currentMediaItemIndex.takeIf { savedWithoutCurrent }
         val list = snapshot().keepIndices { it != ended } ?: return
@@ -351,7 +393,7 @@ open class PlaybackService : MediaLibraryService() {
 
     private fun savePlace() {
         // A streak of errors must not overwrite the place where it began.
-        if (player.mediaItemCount == 0 || player.inErrorStreak) return
+        if (player.mediaItemCount == 0 || player.inErrorStreak || player.hasForeign) return
         if (savedWithoutCurrent || endedWithQueued()) return saveList()
         val (index, position) = place()
         val shuffle = player.shuffleModeEnabled
@@ -375,7 +417,7 @@ open class PlaybackService : MediaLibraryService() {
 
     private fun watchRemovals() {
         watchingRemovals?.cancel()
-        val ids = player.mediaIds().map(String::toLong)
+        val ids = player.mediaIds().map(String::toLong).filter { it != FOREIGN_ID }
         if (ids.isEmpty()) return
         watchingRemovals = scope.launch {
             source.removed(ids).collect { gone -> if (gone.isNotEmpty()) remove(gone) }

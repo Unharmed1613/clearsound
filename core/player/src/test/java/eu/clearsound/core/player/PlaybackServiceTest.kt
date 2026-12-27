@@ -71,6 +71,19 @@ class FakeSource : TrackSource {
         }
     }
 
+    /** Holds back the answer for this file. */
+    val heldFiles = mutableMapOf<Uri, CompletableDeferred<Unit>>()
+
+    /** content://other/lib is title 5, a number is a foreign file, anything else cannot be read. */
+    override suspend fun fileItem(file: Uri): MediaItem? {
+        heldFiles[file]?.await()
+        val name = file.lastPathSegment!!
+        if (name == "lib") return items(listOf(5)).single()
+        if (name.toIntOrNull() == null) return null
+        return MediaItem.Builder().setMediaId("$FOREIGN_ID").setUri(file)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("File $name").build()).build()
+    }
+
     override suspend fun listFor(mediaId: String) = if (mediaId == "album/2") PlayRequest(listOf(1, 2, 3), 1, origin = "album") else null
     override suspend fun children(parentId: String) = if (parentId == TrackSource.ROOT) items((0L until 9L).toList()) else emptyList()
     override suspend fun item(mediaId: String) = mediaId.toLongOrNull()?.let { items(listOf(it)).firstOrNull() }
@@ -682,5 +695,172 @@ class PlaybackServiceTest {
         controller.addMediaItem(MediaItem.Builder().setMediaId("5").build())
         idle(200)
         assertEquals("not even this app, except by its own command", listOf(1, 2), service.exo.ids())
+    }
+
+    // Files from other apps
+
+    private var request = 0L
+
+    private fun open(service: TestService, name: String): Long {
+        val open = OpenFile(Uri.parse("content://other/$name"), ++request)
+        service.onStartCommand(openFileIntent(context, TestService::class.java, open), 0, request.toInt())
+        return request
+    }
+
+    private fun TestService.playsFile(name: String) =
+        exo.isPlaying && exo.currentMediaItem?.localConfiguration?.uri == Uri.parse("content://other/$name")
+
+    /** Titles 1 and 2 play, title 2 at 30 seconds, and that is saved. */
+    private fun atThirtySeconds(): TestService {
+        val service = start()
+        val controller = connect(service)
+        controller.tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        controller.seekTo(1, 30_000)
+        waitUntil { kept()?.let { it.index == 1 && it.positionMs >= 30_000 } == true && service.exo.isPlaying }
+        return service
+    }
+
+    private fun assertOldListIsSaved() {
+        restart()
+        val exo = start().exo
+        waitUntil { exo.mediaItemCount > 0 }
+        assertEquals(listOf(1, 2), exo.ids())
+        assertEquals(1, exo.currentMediaItemIndex)
+        assertEquals(30_000.0, exo.currentPosition.toDouble(), 5_000.0)
+    }
+
+    @Test fun aForeignFilePlaysAtOnce() {
+        val service = atThirtySeconds()
+        open(service, "1")
+        waitUntil { service.playsFile("1") }
+        assertEquals(listOf(-1), service.exo.ids())
+        assertNull(service.player.origin)
+        assertEquals("File 1", service.exo.mediaMetadata.title)
+    }
+
+    @Test fun theOldListStaysSaved() {
+        val service = atThirtySeconds()
+        open(service, "1")
+        waitUntil { service.playsFile("1") }
+        controllers.first().seekTo(60_000)
+        waitUntil { service.exo.currentPosition >= 60_000 }
+        idle(10_000)
+        controllers.first().pause()
+        waitUntil { !service.exo.isPlaying }
+        assertOldListIsSaved()
+    }
+
+    @Test fun openingWhileTheSavedListLoads() {
+        store.saveList(SavedPlayback(listOf(1, 2), null, 1, 30_000, false, Player.REPEAT_MODE_OFF))
+        TestService.source.held[1] = CompletableDeferred()
+        val service = start()
+        open(service, "1")
+        waitUntil { service.playsFile("1") }
+        TestService.source.held.getValue(1).complete(Unit)
+        idle(200)
+        assertEquals(listOf(-1), service.exo.ids())
+        assertOldListIsSaved()
+    }
+
+    @Test fun queuedTitlesFollowTheFile() {
+        val service = atThirtySeconds()
+        queue(service, 5)
+        waitUntil { kept()?.queued?.size == 1 }
+        val before = kept()!!.ids
+        open(service, "1")
+        waitUntil { service.playsFile("1") }
+        assertEquals(listOf(-1, 5), service.exo.ids())
+        controllers.first().seekToNext()
+        waitUntil { service.exo.currentMediaItem?.mediaId == "5" && service.exo.isPlaying }
+        idle(10_000)
+        assertEquals("nor is that saved", before, kept()!!.ids)
+    }
+
+    @Test fun aTapAfterwardsIsSavedAgain() {
+        val service = atThirtySeconds()
+        open(service, "1")
+        waitUntil { service.playsFile("1") }
+        controllers.first().tap(3, 4)
+        waitUntil { kept()?.ids == listOf(3L, 4L) }
+    }
+
+    @Test fun aFileOfTheLibraryIsAnOrdinaryTitle() {
+        val service = atThirtySeconds()
+        open(service, "lib")
+        waitUntil { service.exo.isPlaying && service.exo.ids() == listOf(5) }
+        waitUntil { kept()?.ids == listOf(5L) }
+    }
+
+    @Test fun anUnreadableFileLeavesTheListAlone() {
+        val service = atThirtySeconds()
+        open(service, "broken")
+        waitUntil { unplayable.isNotEmpty() }
+        assertEquals(listOf("broken"), unplayable)
+        assertEquals(listOf(1, 2), service.exo.ids())
+        assertTrue(service.exo.isPlaying)
+    }
+
+    @Test fun theLastOfTwoFilesWins() {
+        val service = atThirtySeconds()
+        val first = Uri.parse("content://other/1")
+        TestService.source.heldFiles[first] = CompletableDeferred()
+        open(service, "1")
+        idle(100)
+        open(service, "2")
+        waitUntil { service.playsFile("2") }
+        TestService.source.heldFiles.getValue(first).complete(Unit)
+        idle(200)
+        assertTrue(service.playsFile("2"))
+        // The same file once more begins again.
+        controllers.first().seekTo(60_000)
+        waitUntil { service.exo.currentPosition >= 60_000 }
+        open(service, "2")
+        waitUntil { service.playsFile("2") && service.exo.currentPosition < 30_000 }
+    }
+
+    @Test fun strangersCannotOpenFiles() {
+        val service = atThirtySeconds()
+        val good = openFileIntent(context, TestService::class.java, OpenFile(Uri.parse("content://other/1"), 7))
+        assertNotNull(good.openFile())
+        val wrong = Intent(good).putExtra("key", "guessed")
+        val none = Intent(good).apply { removeExtra("key") }
+        listOf(wrong, none).forEach {
+            assertNull(it.openFile())
+            service.onStartCommand(it, 0, 1)
+        }
+        idle(300)
+        assertEquals(listOf(1, 2), service.exo.ids())
+    }
+
+    /** Heard from beginning to end, unlike title 5 behind it only the file is not reported. */
+    @Test fun foreignFilesAreNotCounted() {
+        TestService.tracks = FakeTracks(seconds = 40)
+        val service = start()
+        val controller = connect(service)
+        controller.tap(1)
+        waitUntil { service.exo.isPlaying }
+        queue(service, 5)
+        waitUntil { service.exo.ids() == listOf(1, 5) }
+        open(service, "1")
+        waitUntil { service.playsFile("1") }
+        repeat(45) { idle(1_000); TestService.clock.advanceTime(1_000) }
+        waitUntil { service.exo.currentMediaItem?.mediaId == "5" && service.exo.isPlaying }
+        repeat(30) { idle(1_000); TestService.clock.advanceTime(1_000) }
+        waitUntil { TestService.source.played.any { it.first == 5L } }
+        assertFalse(TestService.source.played.any { it.first == FOREIGN_ID })
+    }
+
+    @Test fun theRequestComesBackOnceItPlays() {
+        val service = atThirtySeconds()
+        fun told() = controllers.first().sessionExtras.getLong(OPENED)
+        val first = open(service, "1")
+        waitUntil { told() == first }
+        val second = open(service, "lib")
+        waitUntil { told() == second }
+        open(service, "broken")
+        waitUntil { unplayable.isNotEmpty() }
+        idle(200)
+        assertEquals(second, told())
     }
 }

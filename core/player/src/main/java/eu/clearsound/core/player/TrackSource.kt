@@ -20,6 +20,9 @@ interface TrackSource {
      */
     suspend fun items(ids: List<Long>): List<MediaItem>
 
+    /** The title for a file from another app: with its id if the library has it, else with [FOREIGN_ID]. Null if it cannot be read. */
+    suspend fun fileItem(file: Uri): MediaItem? = null
+
     /** Where the title with the address [uri] can be read right now. */
     suspend fun locate(uri: Uri): Uri = uri
 

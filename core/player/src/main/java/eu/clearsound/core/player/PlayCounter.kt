@@ -74,7 +74,7 @@ internal class PlayCounter(
 
     private fun startWaiting() {
         waiting?.cancel()
-        val id = item?.mediaId?.toLongOrNull() ?: return
+        val id = item?.mediaId?.toLongOrNull()?.takeIf { it != FOREIGN_ID } ?: return
         if (!playing) return
         val from = origin
         waiting = scope.launch {

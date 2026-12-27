@@ -2,6 +2,7 @@ package eu.clearsound.core.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
@@ -27,16 +28,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutionException
+import kotlin.random.Random
 
 /** The way from the screens to the player. Main thread only. */
 @OptIn(UnstableApi::class)
 class PlayerConnection(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val openFile: (file: Uri, request: Long) -> Unit = { _, _ -> },
     private val token: () -> SessionToken,
 ) : PlayerControl {
     constructor(context: Context, service: Class<out PlaybackService>, scope: CoroutineScope) :
-        this(context.applicationContext, scope, { SessionToken(context.applicationContext, ComponentName(context, service)) })
+        this(
+            context.applicationContext, scope,
+            { file, request -> startOpenFile(context.applicationContext, service, OpenFile(file, request)) },
+            { SessionToken(context.applicationContext, ComponentName(context, service)) },
+        )
 
     private val mutableState = MutableStateFlow(PlayerState())
     private val mutableQueue = MutableStateFlow(emptyList<QueueEntry>())
@@ -113,6 +120,14 @@ class PlayerConnection(
         }
     }
 
+    /** Only with a connection, or nobody would hear that the file cannot be played. */
+    override fun playFile(file: Uri): Long {
+        val request = Random.nextLong()
+        forgetWaiting()
+        command { openFile(file, request) }
+        return request
+    }
+
     override fun togglePlay() = command { Util.handlePlayPauseButtonAction(it) }
     override fun next() = command { it.seekToNext() }
     override fun previous() = command { it.seekToPrevious() }
@@ -176,6 +191,7 @@ class PlayerConnection(
             hasPrevious = c.hasPreviousMediaItem(),
             sleepTimer = c.sessionExtras.sleepTimer(),
             origin = c.sessionExtras.getString(ORIGIN),
+            openedRequest = c.sessionExtras.takeIf { it.containsKey(OPENED) }?.getLong(OPENED),
         )
     }
 

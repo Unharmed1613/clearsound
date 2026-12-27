@@ -7,6 +7,7 @@ import androidx.media3.exoplayer.ExoPlaybackException
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeClock
 import androidx.test.core.app.ApplicationProvider
@@ -44,7 +45,10 @@ class PlayerConnectionTest {
         PlaybackStore(context.noBackupFilesDir).clear()
         running = Robolectric.buildService(TestService::class.java).create()
         service = running.get()
-        connection = PlayerConnection(context, scope) { service.sessions.single().token }
+        connection = PlayerConnection(
+            context, scope,
+            { file, request -> service.onStartCommand(openFileIntent(context, TestService::class.java, OpenFile(file, request)), 0, 1) },
+        ) { service.sessions.single().token }
     }
 
     @After fun stop() {
@@ -834,5 +838,19 @@ class PlayerConnectionTest {
         settle()
         assertEquals(listOf(1, 2, 3) to 0, ids() to service.exo.currentMediaItemIndex)
         assertFalse(service.exo.playWhenReady)
+    }
+
+    /** Waits for the connection, because otherwise nobody would hear that a file cannot be played. */
+    @Test fun aFileIsPlayedAndItsNumberComesBack() {
+        connection.play(PlayRequest(listOf(1, 2), 0))
+        val request = connection.playFile(Uri.parse("content://other/1"))
+        connection.connect()
+        waitUntil { state.openedRequest == request && state.isPlaying }
+        assertTrue(state.current!!.isForeign)
+        assertEquals("File 1", state.current!!.title)
+        waitUntil { ids() == listOf(-1) }
+        val inLibrary = connection.playFile(Uri.parse("content://other/lib"))
+        waitUntil { state.openedRequest == inLibrary && state.current?.id == 5L }
+        assertFalse(state.current!!.isForeign)
     }
 }
