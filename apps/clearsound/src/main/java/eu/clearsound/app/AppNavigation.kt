@@ -110,6 +110,7 @@ import eu.clearsound.app.lists.PlaylistScreen
 import eu.clearsound.app.lists.importViewModel
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.MiniPlayer
+import eu.clearsound.app.player.OpenedFileViewModel
 import eu.clearsound.app.player.PlayerSheet
 import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
@@ -174,6 +175,16 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
     val showMessage = rememberShowMessage(messages)
     val imports = importViewModel()
     val home = homeViewModel()
+    val opened = viewModel<OpenedFileViewModel>()
+    val waiting by opened.waiting.collectAsStateWithLifecycle()
+    LaunchedEffect(waiting, state.openedRequest, hasList) {
+        if (waiting == null || waiting != state.openedRequest || !hasList) return@LaunchedEffect
+        opened.shown()
+        // Everything that may be open here would cover the player.
+        listOpen = false
+        adding = null
+        playerOpen = true
+    }
     LaunchedEffect(player) {
         // Nobody needs to hear later what was skipped while the app was away.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

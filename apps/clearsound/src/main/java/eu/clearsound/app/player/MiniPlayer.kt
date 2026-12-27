@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearsound.app.R
 import eu.clearsound.app.favorites.FavoriteButton
 import eu.clearsound.app.lists.PlaylistButton
-import eu.clearsound.app.ui.Cover
+import eu.clearsound.app.ui.CoverBox
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.player.NowPlaying
 
@@ -64,8 +64,10 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             val colors = IconButtonDefaults.iconButtonColors(contentColor = c.heading)
             // Side by side, so that the title keeps as much room as possible.
             Row {
-                FavoriteButton(current.id, current.title, iconSize = 24.dp)
-                PlaylistButton(current.id, current.title, iconSize = 24.dp)
+                if (!current.isForeign) {
+                    FavoriteButton(current.id, current.title, iconSize = 24.dp)
+                    PlaylistButton(current.id, current.title, iconSize = 24.dp)
+                }
                 IconButton(player::togglePlay, colors = colors) { PlayIcon(state.isPlaying, Modifier.size(32.dp)) }
             }
         }
@@ -97,8 +99,8 @@ internal fun PlayIcon(isPlaying: Boolean, modifier: Modifier) = Icon(
 
 @Composable
 internal fun NowPlayingCover(current: NowPlaying, modifier: Modifier) {
-    val ref = coverRef(current.artworkUri)
-    if (ref != null) return Cover(ref, modifier)
+    val picture: Any? = coverRef(current.artworkUri) ?: fileCover(current.artworkUri)
+    if (picture != null) return CoverBox(picture, modifier, contentDescription = null)
     val c = LocalClearColors.current
     Box(modifier.background(c.quiet), contentAlignment = Alignment.Center) {
         Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = c.mark)

@@ -1,5 +1,8 @@
 package eu.clearsound.app
 
+import eu.clearsound.core.player.FOREIGN_ID
+import eu.clearsound.app.player.OpenedFileViewModel
+import androidx.lifecycle.ViewModelProvider
 import android.app.Application
 import android.net.Uri
 import android.os.Looper
@@ -642,6 +645,78 @@ class PlayerUiTest {
         button("Sleep timer").assertIsDisplayed()
         button("Favorite: Now 2").assertIsDisplayed()
         button("Add to playlist").assertIsDisplayed()
+    }
+
+    // Files from other apps
+
+    private fun opened() = ViewModelProvider(rule.activity)[OpenedFileViewModel::class.java]
+
+    private fun openFile(plays: Boolean = true, id: Long = FOREIGN_ID) {
+        rule.runOnUiThread { opened().open(Uri.parse("content://other/${player.files.size}"), player) }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        if (!plays) return
+        player.nowPlaying(id)
+        player.state.value = player.state.value.copy(openedRequest = player.files.size.toLong())
+        rule.waitForIdle()
+    }
+
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    @Test fun theFullPlayerOpensWithTheFile() {
+        open()
+        openFile()
+        rule.onNodeWithTag("player").assertIsDisplayed()
+        back()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+        // Title 2 of the library plays already, and the current list is open.
+        player.nowPlaying(2)
+        player.state.value = player.state.value.copy(openedRequest = 1)
+        rule.waitForIdle()
+        rule.onNodeWithTag("miniPlayer").performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        button("Current list").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Current list").assertExists()
+        rule.runOnUiThread { opened().open(Uri.parse("content://other/x"), player) }
+        player.state.value = player.state.value.copy(openedRequest = 2)
+        rule.waitForIdle()
+        rule.onNodeWithTag("player").assertIsDisplayed()
+        rule.onNodeWithText("Current list").assertDoesNotExist()
+    }
+
+    @Test fun anUnreadableFileOpensNoPlayer() {
+        player.nowPlaying(2)
+        open()
+        openFile(plays = false)
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+    }
+
+    @Test fun closedOnceItStaysClosed() {
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { ClearTheme { AppNavigation(player, settings) } }
+        openFile()
+        rule.onNodeWithTag("player").assertIsDisplayed()
+        back()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("player").assertCountEquals(0)
+    }
+
+    @Test fun foreignTitleHasNoHeartPlusOrMenu() {
+        player.nowPlaying(FOREIGN_ID)
+        openPlayer()
+        for (label in listOf("Favorite: Now -1", "Add to playlist", "More actions for “Now -1”")) button(label).assertDoesNotExist()
+        for (label in listOf("Close player", "Previous track", "Play", "Next track", "Position in the track", "Shuffle", "Repeat", "Sleep timer", "Current list")) {
+            button(label).assertIsDisplayed()
+        }
+        back()
+        rule.onNodeWithTag("miniPlayer").assertIsDisplayed()
+        button("Favorite: Now -1").assertDoesNotExist()
+        button("Add to playlist").assertDoesNotExist()
+        button("Play").assertIsDisplayed()
     }
 
     // Favorites

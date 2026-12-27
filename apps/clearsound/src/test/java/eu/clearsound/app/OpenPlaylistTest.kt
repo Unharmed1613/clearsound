@@ -1,5 +1,10 @@
 package eu.clearsound.app
 
+import org.junit.Assert.assertFalse
+import eu.clearsound.app.player.isPlaylist
+import eu.clearsound.app.player.OpenedFileViewModel
+import android.os.Looper
+import android.content.pm.PackageManager
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
@@ -148,6 +153,67 @@ class OpenPlaylistTest {
         musicFolders.value = emptyList()
         launch().use {
             shows("Choose your music folder first, then import the playlist.")
+            assertEquals(emptyList<String>(), library.edits)
+        }
+    }
+
+    // Audio files
+
+    @Test fun playlistOrAudio() {
+        assertFalse(isPlaylist("audio/mpeg", "a.mp3"))
+        assertTrue(isPlaylist("audio/x-mpegurl", null))
+        assertTrue(isPlaylist("audio/*", "Liste.M3U8"))
+        assertFalse(isPlaylist(null, "a.flac"))
+        assertTrue(isPlaylist("text/csv", "x"))
+        assertFalse(isPlaylist(null, null))
+        assertFalse(isPlaylist("application/octet-stream", "m3u"))
+    }
+
+    private fun taken(uri: String, said: Boolean = false): Pair<List<Uri>, List<Uri>> {
+        val player = FakePlayer()
+        val imports = mutableListOf<Uri>()
+        val app: ClearSoundApp = ApplicationProvider.getApplicationContext()
+        val model = OpenedFileViewModel()
+        model.take(Uri.parse(uri), said, app.contentResolver, player) { imports += it }
+        val limit = System.nanoTime() + 10_000_000_000
+        while (player.files.isEmpty() && imports.isEmpty()) {
+            check(System.nanoTime() < limit) { "Waited in vain" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(1)
+        }
+        assertEquals(if (imports.isEmpty()) 1L else null, model.waiting.value)
+        return player.files to imports
+    }
+
+    @Test fun anAudioFileGoesToThePlayer() {
+        val song = "content://other.app/song.mp3"
+        assertEquals(listOf(Uri.parse(song)) to emptyList<Uri>(), taken(song))
+        assertEquals(emptyList<Uri>() to listOf(file), taken("$file"))
+        val nameless = "content://other.app/17"
+        assertEquals("the other app knows best", emptyList<Uri>() to listOf(Uri.parse(nameless)), taken(nameless, said = true))
+    }
+
+    @Test fun whatIsSharedOrCalledAPlaylistIsOne() {
+        val nameless = Uri.parse("content://other.app/17")
+        assertTrue(OpenPlaylistActivity.isKnownPlaylist(handedOn(send(nameless))!!))
+        assertTrue(OpenPlaylistActivity.isKnownPlaylist(handedOn(Intent(Intent.ACTION_VIEW).setDataAndType(nameless, "text/csv"))!!))
+        assertFalse(OpenPlaylistActivity.isKnownPlaylist(handedOn(Intent(Intent.ACTION_VIEW).setDataAndType(nameless, "audio/*"))!!))
+    }
+
+    @Test fun clearsoundIsOfferedOnceForAudioAndPlaylists() {
+        val app: ClearSoundApp = ApplicationProvider.getApplicationContext()
+        fun offers(intent: Intent) = app.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).size
+        for (type in listOf("audio/mpeg", "audio/flac", "audio/*", "application/ogg", "application/x-flac", "audio/x-mpegurl", "text/csv")) {
+            assertEquals(type, 1, offers(Intent(Intent.ACTION_VIEW).setDataAndType(file, type)))
+        }
+        assertEquals("audio is not shared", 0, offers(Intent(Intent.ACTION_SEND).setType("audio/mpeg")))
+    }
+
+    @Test fun anAudioFileIsNoImport() {
+        launch(Uri.parse("content://other.app/song.mp3")).use {
+            rule.waitForIdle()
+            it.recreate()
+            rule.waitForIdle()
             assertEquals(emptyList<String>(), library.edits)
         }
     }

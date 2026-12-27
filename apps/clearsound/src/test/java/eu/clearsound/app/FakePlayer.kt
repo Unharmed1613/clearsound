@@ -1,5 +1,6 @@
 package eu.clearsound.app
 
+import android.net.Uri
 import eu.clearsound.core.player.NowPlaying
 import eu.clearsound.core.player.PlayRequest
 import eu.clearsound.core.player.PlayerControl
@@ -33,6 +34,12 @@ class FakePlayer : PlayerControl {
 
     override fun positionMs() = position
     override fun play(request: PlayRequest) { requests += request }
+    /** Files from other apps. Their number is the place in this list, beginning with 1. */
+    val files = mutableListOf<Uri>()
+    override fun playFile(file: Uri): Long {
+        files += file
+        return files.size.toLong()
+    }
     override fun togglePlay() = state.update { it.copy(isPlaying = !it.isPlaying) }
     /** The calls that change the title, by name. */
     val skips = mutableListOf<String>()

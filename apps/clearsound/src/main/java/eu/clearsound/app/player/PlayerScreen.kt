@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -167,7 +168,8 @@ private fun Header(
             current.album, Modifier.weight(1f), color = c.body, style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        TrackMenu(
+        // As wide as the menu, so that the album stays in the middle.
+        if (current.isForeign) Spacer(Modifier.size(48.dp)) else TrackMenu(
             stringResource(R.string.more_actions_for, current.title), listOf(current.id), current.title, menuOpen, { menuOpen = it },
             extra = artists.map { MenuEntry(stringResource(R.string.go_to_artist, it.name)) { onArtist(it.id) } } +
                 MenuEntry(stringResource(R.string.equalizer), onEqualizer),
@@ -194,9 +196,11 @@ private fun Controls(
                 ArtistLinks(current.artist, artists, onArtist, maxLines = 1, closeToTitle = true)
             }
         }
-        Row(Modifier.offset(x = 10.dp)) {
-            FavoriteButton(current.id, current.title, iconSize = 28.dp)
-            PlaylistButton(current.id, current.title, iconSize = 28.dp)
+        if (!current.isForeign) {
+            Row(Modifier.offset(x = 10.dp)) {
+                FavoriteButton(current.id, current.title, iconSize = 28.dp)
+                PlaylistButton(current.id, current.title, iconSize = 28.dp)
+            }
         }
     }
     val target = remember(current.id) { SeekTarget() }

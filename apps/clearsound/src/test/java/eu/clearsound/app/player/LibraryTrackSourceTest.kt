@@ -1,5 +1,18 @@
 package eu.clearsound.app.player
 
+import java.io.FileNotFoundException
+import java.io.ByteArrayOutputStream
+import java.io.File
+import eu.clearsound.core.library.tags.TagReader
+import eu.clearsound.core.library.tags.RawTags
+import android.provider.OpenableColumns
+import android.os.ParcelFileDescriptor
+import android.graphics.Bitmap
+import android.net.Uri
+import android.database.MatrixCursor
+import android.database.Cursor
+import android.content.ContentValues
+import android.content.ContentProvider
 import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -32,9 +45,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
@@ -216,5 +231,84 @@ class LibraryTrackSourceTest {
         assertNull("plays on its own", source.listFor(onOtherAlbum))
         assertEquals("9", onOtherAlbum)
         assertNull(source.listFor("2"))
+    }
+
+    // Files from other apps
+
+    private val foreign = Uri.parse("content://files/a%2Fb%20%23c/1")
+    private var tags: RawTags? = null
+    private val covers = mutableMapOf<String, ByteArray>()
+    private val files by lazy { Robolectric.buildContentProvider(OtherFiles::class.java).create("files").get() }
+    private val opener by lazy {
+        files
+        val reader = object : TagReader {
+            override fun read(uri: String) = tags
+            override fun readCover(uri: String) = covers[uri]
+        }
+        LibraryTrackSource(ApplicationProvider.getApplicationContext(), library, { null }, reader = reader)
+    }
+
+    class OtherFiles : ContentProvider() {
+        var name: String? = null
+        var opens = true
+        override fun onCreate() = true
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor =
+            MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply { addRow(arrayOf(name)) }
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (!opens) throw FileNotFoundException()
+            return ParcelFileDescriptor.open(File.createTempFile("song", null), ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
+    }
+
+    @Test fun fileOfTheLibraryBecomesItsTrack() = runTest {
+        library.trackOfFile = { 2L }
+        assertEquals(source.items(listOf(2)).single(), opener.fileItem(foreign))
+    }
+
+    @Test fun foreignFileTakesItsTags() = runTest {
+        tags = RawTags("Hunter", listOf("Björk", "Arca"), emptyList(), emptyList(), "Homogenic", 1, null, 1997, emptyList(), 255_000)
+        val item = opener.fileItem(foreign)!!
+        assertEquals("-1", item.mediaId)
+        assertEquals(foreign, item.localConfiguration!!.uri)
+        with(item.mediaMetadata) {
+            assertEquals(listOf("Hunter", "Björk, Arca", "Homogenic"), listOf(title, artist, albumTitle))
+            assertEquals(255_000L, durationMs)
+            assertEquals(FileCover(foreign), fileCover(artworkUri))
+        }
+        tags = tags!!.copy(durationMs = 0)
+        assertNull("no invented length", opener.fileItem(foreign)!!.mediaMetadata.durationMs)
+        assertEquals("the address of a foreign file stays", foreign, opener.locate(foreign))
+    }
+
+    @Test fun withoutTagsTheNameStands() = runTest {
+        files.name = "01 Song.live.mp3"
+        assertEquals("01 Song.live", opener.fileItem(foreign)!!.mediaMetadata.title)
+        files.name = null
+        assertEquals("1", opener.fileItem(foreign)!!.mediaMetadata.title)
+    }
+
+    @Test fun aFileThatCannotBeOpenedIsNull() = runTest {
+        files.opens = false
+        assertNull(opener.fileItem(foreign))
+    }
+
+    @Test fun fileCoverIsRead() = runTest {
+        assertNull(opener.artwork(fileCoverUri(foreign)))
+        val png = ByteArrayOutputStream().also { Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        covers["$foreign"] = png.toByteArray()
+        assertNotNull(opener.artwork(fileCoverUri(foreign)))
+    }
+
+    @Test fun fileCoverComesBack() {
+        val uri = fileCoverUri(foreign)
+        // As the system and the screens get it.
+        assertEquals(FileCover(foreign), fileCover(Uri.parse(uri.toString())))
+        assertNull(coverRef(uri))
+        assertNull(fileCover(coverUri(CoverRef(7, 3))))
+        assertNull(fileCover(null))
     }
 }

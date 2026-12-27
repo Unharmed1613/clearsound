@@ -7,6 +7,8 @@ import android.os.SystemClock
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import eu.clearsound.app.player.ClearSoundPlaybackService
+import eu.clearsound.app.player.FileCoverFetcher
+import eu.clearsound.app.player.FileCoverKeyer
 import eu.clearsound.app.ui.ArtistPictureFetcher
 import eu.clearsound.app.ui.ArtistPictureKeyer
 import eu.clearsound.app.ui.CoverFetcher
@@ -43,6 +45,8 @@ class ClearSoundApp : Application(), SingletonImageLoader.Factory {
             add(CoverFetcher.Factory(covers))
             add(ArtistPictureKeyer())
             add(ArtistPictureFetcher.Factory(covers, ::readImage))
+            add(FileCoverKeyer())
+            add(FileCoverFetcher.Factory(Library.tagReader(this@ClearSoundApp)))
             add(PlaylistCoverKeyer())
             add(PlaylistCoverFetcher.Factory(covers))
         }

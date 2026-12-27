@@ -5,7 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModelProvider
 import eu.clearsound.app.lists.ImportViewModel
+import eu.clearsound.app.player.OpenedFileViewModel
 import eu.clearsound.core.design.ClearTheme
 
 class MainActivity : ComponentActivity() {
@@ -17,16 +19,19 @@ class MainActivity : ComponentActivity() {
         setContent { ClearTheme { AppNavigation(app.player) } }
         // After rotation, or when started again from the recent apps, the file has been read already.
         val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!again) importFile(intent)
+        if (!again) openFile(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        importFile(intent)
+        openFile(intent)
     }
 
-    private fun importFile(intent: Intent) {
-        OpenPlaylistActivity.handedOn(intent, packageName)?.let(ImportViewModel.of(this)::import)
+    private fun openFile(intent: Intent) {
+        val file = OpenPlaylistActivity.handedOn(intent, packageName) ?: return
+        val import = ImportViewModel.of(this)::import
+        ViewModelProvider(this)[OpenedFileViewModel::class.java]
+            .take(file, OpenPlaylistActivity.isKnownPlaylist(intent), applicationContext.contentResolver, app.player, import)
     }
 
     override fun onStart() {

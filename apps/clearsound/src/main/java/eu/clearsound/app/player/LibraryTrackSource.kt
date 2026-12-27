@@ -8,8 +8,11 @@ import android.provider.DocumentsContract
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import eu.clearsound.core.library.CoverRef
+import eu.clearsound.core.library.Library
 import eu.clearsound.core.library.LibraryRepository
 import eu.clearsound.core.library.PlayableTrack
+import eu.clearsound.core.library.tags.TagReader
+import eu.clearsound.core.player.FOREIGN_ID
 import eu.clearsound.core.player.PlayRequest
 import eu.clearsound.core.player.TrackSource
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +37,11 @@ fun coverRef(uri: Uri?): CoverRef? {
 
 /** Gives the player what the library knows. */
 class LibraryTrackSource(
-    context: Context,
+    private val context: Context,
     private val library: LibraryRepository,
     private val loadCover: suspend (CoverRef) -> ByteArray?,
     private val keepsHistory: suspend () -> Boolean = { true },
+    private val reader: TagReader = Library.tagReader(context),
 ) : TrackSource {
     private val tree = LibraryTree(context, library, ::items)
 
@@ -49,6 +53,35 @@ class LibraryTrackSource(
             folderOf[track.id] = DocumentsContract.getTreeDocumentId(Uri.parse(track.uri))
             track.toItem()
         }
+    }
+
+    override suspend fun fileItem(file: Uri): MediaItem? = withContext(Dispatchers.IO) {
+        library.trackOfFile(file)?.let { items(listOf(it)).firstOrNull() }?.let { return@withContext it }
+        val tags = reader.read("$file")
+        // The player knows more formats than the reader, so only a file that cannot be opened at all is refused.
+        if (tags == null && !canOpen(file)) return@withContext null
+        val artists = tags?.run { artistsField.ifEmpty { artists } }.orEmpty()
+        MediaItem.Builder()
+            .setMediaId("$FOREIGN_ID")
+            .setUri(file)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(tags?.title ?: context.contentResolver.nameOf(file)?.let { it.substringBeforeLast('.').ifBlank { it } }.orEmpty())
+                    .setArtist(artists.joinToString(", ").ifEmpty { null })
+                    .setAlbumTitle(tags?.album)
+                    .setDurationMs(tags?.durationMs?.takeIf { it > 0 })
+                    .setArtworkUri(fileCoverUri(file))
+                    .setIsBrowsable(false).setIsPlayable(true)
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                    .build(),
+            )
+            .build()
+    }
+
+    private fun canOpen(file: Uri): Boolean = try {
+        context.contentResolver.openAssetFileDescriptor(file, "r")?.use { true } ?: false
+    } catch (_: Exception) {
+        false
     }
 
     /** The address of the file changes when its music folder is replaced, so it is looked up late. */
@@ -67,7 +100,8 @@ class LibraryTrackSource(
     override suspend fun item(mediaId: String): MediaItem? = tree.item(mediaId)
 
     override suspend fun artwork(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
-        coverRef(uri)?.let { loadCover(it) }?.let(::decode)
+        val bytes = coverRef(uri)?.let { loadCover(it) } ?: fileCover(uri)?.let { reader.readCover("${it.file}") }
+        bytes?.let(::decode)
     }
 
     private fun decode(bytes: ByteArray): Bitmap? {
