@@ -1,8 +1,10 @@
 package eu.clearsound.core.player
 
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -12,6 +14,7 @@ import kotlinx.coroutines.launch
  * Reports each run of a title once it was really heard, see [PlayCount]. Only the time while music
  * is playing counts, not the place in the title, so seeking and pausing add nothing.
  */
+@OptIn(UnstableApi::class)
 internal class PlayCounter(
     private val player: ListPlayer,
     private val scope: CoroutineScope,
