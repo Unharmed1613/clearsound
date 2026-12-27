@@ -24,6 +24,9 @@ _Avoid_: Lied, Datei; „Song“ nur in Namen der App wie „Songs“ und „Lie
 Musikrichtung aus dem Tag der Datei. Ein **Titel** kann mehrere haben, getrennt nur am Semikolon; Groß- und Kleinschreibung macht keinen Unterschied. Ein **Album** gehört zu jedem Genre, das einer seiner Titel hat.
 _Avoid_: Stil, Kategorie
 
+**Jahr** und **Jahrzehnt** (`YearRow`):
+Das Jahr eines **Albums** aus den Tags seiner Titel. Ein Jahrzehnt reicht von 1990 bis 1999. Jahre vor 1000 und nach 2999 sind Fehler im Tag und zählen als „ohne Jahr“.
+
 **Album** (`Album`):
 **Titel** mit gleichem Album-Tag und gleichem Album-Interpreten. Fehlt der Album-Interpret, gehören nur Titel aus demselben Ordner zusammen (CD-Unterordner zählen zum Ordner darüber). Fehlt der Album-Tag, gilt der Ordner als Album.
 _Avoid_: Platte, Sammlung
