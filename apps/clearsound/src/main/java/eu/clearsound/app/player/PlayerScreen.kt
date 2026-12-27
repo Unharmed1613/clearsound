@@ -1,5 +1,6 @@
 package eu.clearsound.app.player
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -184,12 +185,13 @@ private fun Controls(
             val link = if (onAlbum == null) Modifier else {
                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.open_album), role = Role.Button, onClick = onAlbum)
             }
+            // One line that never changes the height: a long title scrolls on its own instead of wrapping.
             Text(
-                current.title, link, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = c.heading,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                current.title, link.basicMarquee(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = c.heading, maxLines = 1,
             )
             if (current.artist.isNotEmpty()) {
-                ArtistLinks(current.artist, artists, onArtist, maxLines = 2, closeToTitle = true)
+                ArtistLinks(current.artist, artists, onArtist, maxLines = 1, closeToTitle = true)
             }
         }
         Row(Modifier.offset(x = 10.dp)) {
