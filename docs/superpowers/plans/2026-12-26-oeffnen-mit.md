@@ -63,6 +63,7 @@ Der Entwurf verlangt diese Prüfung vor dem Bau. Androids Dokumentation sagt es 
   2. Dann über die Benachrichtigung ans Ende und wieder an den Anfang springen (öffnet die Datei neu) → spielt sie weiter?
   3. Dasselbe, nachdem auch die Dateien-App weggewischt ist.
 - [ ] **Step 3: Ergebnis hier eintragen und entscheiden.**
+  - **Ergebnis (27.12.2026, Emulator 5582, Wegwerf-Fassung):** Die Datei (7 Min. 25 s, aus drei StreamBeats-Titeln) spielte nach dem Öffnen aus der Dateien-App. Nach 2 Min. spielte sie weiter, ein Sprung zurück an den Anfang lief ohne Fehler. Mit beendeter Dateien-App (`am force-stop`) und 30 s Pause spielte sie weiter, ein Sprung auf 2:43 und 3:01 lief ohne Fehler. Nicht geprüft: Schritt 1 wie geschrieben, denn seit 27.12.2026 stoppt Wegwischen die Musik (gewollt, siehe Entscheidungen). Wegwischen der App selbst also nicht als Test der Lesbarkeit verwertbar.
   - **Alles spielt weiter:** Der Weg über `startService` gilt.
   - **Es reißt ab:** `startService` bleibt, aber der Dienst öffnet die Datei sofort einmal mit `openFileDescriptor` und liest alles aus diesem Deskriptor (eigene `DataSource` über `FileChannel.position`, geschlossen beim Entfernen des Eintrags). Ein offener Deskriptor braucht das Recht nicht mehr. Das kommt dann zu Task 3 dazu, mit dem Test `fileIsReadThroughOneDescriptor`.
 - [ ] **Step 4: Wegwerf-Code verwerfen**, nur das Ergebnis committen: `docs: note how long the right to read a file lasts`
