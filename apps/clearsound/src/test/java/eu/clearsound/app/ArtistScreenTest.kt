@@ -153,11 +153,11 @@ class ArtistScreenTest {
         val (first, second) = tracks(2)
         library.lists.value = listOf(PlaylistDetail(list, listOf(PlaylistEntry(1, second)), 0))
         open(plain.copy(popular = listOf(first, second)))
-        val plus = rule.onAllNodesWithContentDescription("Add to playlist")
-        plus.assertCountEquals(2)
-        plus[0].assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
-        plus[1].assert(hasStateDescription("Already in it"))
-        plus[0].performClick()
+        val playlists = rule.onAllNodesWithContentDescription("Add to playlist")
+        playlists.assertCountEquals(2)
+        playlists[0].assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        playlists[1].assert(hasStateDescription("Already in it"))
+        playlists[0].performClick()
         rule.onNodeWithText("Sommer").assertIsDisplayed()
     }
 

@@ -247,7 +247,7 @@ fun TrackMenu(
  * Only the title, a second line and the menu, which holds the heart, too. [playing] marks the current
  * title, for eyes and for TalkBack. A long press opens the same menu as its button. Swiping right plays
  * the track next; with [swipeToPlaylist] swiping left adds it to playlists. [showPlaylists] puts the
- * plus before the menu, which tells whether the track is in a playlist.
+ * button for playlists before the menu, which tells whether the track is in a playlist.
  */
 @Composable
 fun TrackListRow(

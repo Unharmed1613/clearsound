@@ -2,8 +2,8 @@ package eu.clearsound.app.lists
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAddCheck
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -21,7 +21,7 @@ import eu.clearsound.app.R
 import eu.clearsound.app.ui.library
 import eu.clearsound.core.design.LocalClearColors
 
-/** A plus, filled while the track is in a playlist. Opens the playlists to choose from. */
+/** A list with a plus, or with a tick while the track is in a playlist. Opens the playlists to choose from. */
 @Composable
 fun PlaylistButton(trackId: Long, title: String, iconSize: Dp = 22.dp) {
     val c = LocalClearColors.current
@@ -35,7 +35,7 @@ fun PlaylistButton(trackId: Long, title: String, iconSize: Dp = 22.dp) {
         colors = IconButtonDefaults.iconButtonColors(contentColor = if (on) c.heading else c.mark),
     ) {
         Icon(
-            if (on) Icons.Rounded.AddCircle else Icons.Rounded.AddCircleOutline,
+            if (on) Icons.AutoMirrored.Rounded.PlaylistAddCheck else Icons.AutoMirrored.Rounded.PlaylistAdd,
             stringResource(R.string.add_to_playlist_title), Modifier.size(iconSize),
         )
     }

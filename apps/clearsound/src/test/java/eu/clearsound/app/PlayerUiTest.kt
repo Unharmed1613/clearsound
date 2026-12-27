@@ -250,7 +250,7 @@ class PlayerUiTest {
         assertTrue("below the buttons", message().top >= play.bottom)
     }
 
-    @Test fun miniPlayerHasHeartPlusAndOnePlayButton() {
+    @Test fun miniPlayerHasHeartPlaylistsAndOnePlayButton() {
         player.nowPlaying(2)
         library.lists.value = listOf(
             PlaylistDetail(PlaylistRow(3, "Sommer", 1, emptyList()), listOf(PlaylistEntry(300, track(2))), 0),
