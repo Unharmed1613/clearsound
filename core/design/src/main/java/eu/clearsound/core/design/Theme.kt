@@ -15,12 +15,10 @@ data class ClearColors(
     val card: Color,
     /** Menus and sheets above the page. */
     val raised: Color,
-    /** Fields and keys. */
+    /** Fields, dividers and empty tracks. Unlike [raised], so that it shows on sheets, too. */
     val soft: Color,
     /** The second button beside [action], and pictures without a cover. */
     val quiet: Color,
-    /** Dividers and empty tracks. */
-    val line: Color,
     /** The row that is playing. */
     val active: Color,
     /** The chosen tab and small switches in rows. */
@@ -34,8 +32,8 @@ data class ClearColors(
 )
 
 private fun clearColors(scheme: ColorScheme, raised: Color) = ClearColors(
-    page = scheme.background, card = scheme.surfaceContainer, raised = raised, soft = scheme.surfaceContainerHigh,
-    quiet = scheme.secondaryContainer, line = scheme.surfaceContainerHighest, active = scheme.primaryContainer,
+    page = scheme.background, card = scheme.surfaceContainer, raised = raised, soft = scheme.surfaceContainerHighest,
+    quiet = scheme.secondaryContainer, active = scheme.primaryContainer,
     tint = scheme.tertiaryContainer, action = scheme.primary, onAction = scheme.onPrimary,
     heading = scheme.onSurface, body = scheme.onSurfaceVariant, mark = scheme.tertiary, error = scheme.error,
 )

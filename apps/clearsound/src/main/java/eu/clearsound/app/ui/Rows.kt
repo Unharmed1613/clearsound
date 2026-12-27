@@ -310,9 +310,9 @@ fun ScanLine(scan: ScanProgress, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium, color = c.body,
         )
         if (scan.total == 0) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.mark, trackColor = c.line)
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.mark, trackColor = c.soft)
         } else {
-            LinearProgressIndicator({ scan.done.toFloat() / scan.total }, Modifier.fillMaxWidth(), color = c.mark, trackColor = c.line)
+            LinearProgressIndicator({ scan.done.toFloat() / scan.total }, Modifier.fillMaxWidth(), color = c.mark, trackColor = c.soft)
         }
     }
 }

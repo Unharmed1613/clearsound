@@ -17,8 +17,8 @@ import eu.clearsound.core.design.LocalClearColors
 fun clearSliderColors(): SliderColors {
     val c = LocalClearColors.current
     return SliderDefaults.colors(
-        thumbColor = c.mark, activeTrackColor = c.mark, inactiveTrackColor = c.line,
-        disabledThumbColor = c.line, disabledInactiveTrackColor = c.line, disabledActiveTrackColor = c.line,
+        thumbColor = c.mark, activeTrackColor = c.mark, inactiveTrackColor = c.soft,
+        disabledThumbColor = c.soft, disabledInactiveTrackColor = c.soft, disabledActiveTrackColor = c.soft,
     )
 }
 
@@ -34,6 +34,6 @@ fun steppedSliderColors(): SliderColors = clearSliderColors().copy(
 fun RoundThumb(enabled: Boolean) {
     val c = LocalClearColors.current
     Box(Modifier.size(20.dp, 44.dp), Alignment.Center) {
-        Box(Modifier.size(20.dp).background(if (enabled) c.mark else c.line, CircleShape))
+        Box(Modifier.size(20.dp).background(if (enabled) c.mark else c.soft, CircleShape))
     }
 }

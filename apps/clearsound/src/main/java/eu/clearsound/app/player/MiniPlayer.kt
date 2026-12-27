@@ -78,7 +78,7 @@ private fun ProgressLine(current: NowPlaying) {
     val position = positionMs()
     val duration = current.durationMs
     Box(
-        Modifier.fillMaxWidth().height(2.dp).background(c.line).drawBehind {
+        Modifier.fillMaxWidth().height(2.dp).background(c.soft).drawBehind {
             if (duration == null || duration <= 0) return@drawBehind
             val done = size.width * (position.value.toFloat() / duration).coerceIn(0f, 1f)
             drawRect(c.mark, Offset.Zero, Size(done, size.height))
