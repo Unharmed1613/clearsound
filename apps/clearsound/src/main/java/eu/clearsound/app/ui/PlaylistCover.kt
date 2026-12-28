@@ -25,7 +25,7 @@ private const val SIDE = 512
 /** Stands for one picture made of the first four of these [albums] that have one. */
 data class PlaylistCoverRef(val albums: List<CoverRef>)
 
-/** The picture of a playlist, or a note while there is none. [modifier] sets the size. */
+/** The picture of a playlist or a genre, or a note while there is none. [modifier] sets the size. */
 @Composable
 fun PlaylistCover(albums: List<CoverRef>, modifier: Modifier = Modifier) = CoverBox(PlaylistCoverRef(albums), modifier, null)
 

@@ -505,6 +505,17 @@ class LibraryViewsTest {
         assertEquals("one spelling, without a genre last", listOf("Pop" to 1, "rock" to 2, null to 1), genreNames())
     }
 
+    @Test fun genresShowTheCoversOfTheirNewestAlbums() = runTest {
+        for (year in 1991..1996) add("$year.mp3", album = "Rock $year", genre = "Rock", year = year)
+        add("pop.mp3", album = "Pop 2000", genre = "Pop", year = 2000)
+        add("none.mp3", album = "Plain", year = 1980)
+        val titles = views.albums.first().associate { it.id to it.title }
+        val covers = views.genres.first().associate { row -> row.name to row.covers.map { titles[it.albumId] } }
+        assertEquals((1996 downTo 1991).map { "Rock $it" }, covers["Rock"])
+        assertEquals(listOf("Pop 2000"), covers["Pop"])
+        assertEquals(listOf("Plain"), covers[null])
+    }
+
     @Test fun aGenrePlaysOnlyItsTracks() = runTest {
         add("1.mp3", number = 3, genre = "Rock")
         add("2.mp3", number = 2, genre = "Pop")

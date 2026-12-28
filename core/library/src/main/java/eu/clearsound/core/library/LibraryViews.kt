@@ -108,8 +108,8 @@ data class AlbumDetail(
     val quality: AudioQuality? = null,
 )
 
-/** [name] is null for [NO_GENRE_ID]. */
-data class GenreRow(val id: Long, val name: String?, val albumCount: Int)
+/** [name] is null for [NO_GENRE_ID]. [covers]: its newest albums, with or without a picture, only known in [LibraryViews.genres]. */
+data class GenreRow(val id: Long, val name: String?, val albumCount: Int, val covers: List<CoverRef> = emptyList())
 
 /** [albums]: all with a track of the genre. [trackIds]: only the tracks of the genre, in the order of the albums. */
 data class GenreDetail(val genre: GenreRow, val albums: List<AlbumRow>, val trackIds: List<Long>)

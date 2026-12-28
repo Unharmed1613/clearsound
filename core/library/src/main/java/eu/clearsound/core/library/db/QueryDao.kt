@@ -7,6 +7,7 @@ import androidx.room.RawQuery
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import eu.clearsound.core.library.ArtistLink
+import eu.clearsound.core.library.NO_GENRE_ID
 import eu.clearsound.core.library.RecentPlay
 import eu.clearsound.core.library.TrackFacts
 
@@ -17,6 +18,7 @@ data class CountedArtist(val id: Long, val name: String, val albumCount: Int, va
 data class ArtistAlbum(val artistId: Long, val albumId: Long)
 data class ArtistPictureFile(val artistId: Long, val treeUri: String, val pictureId: String, val stamp: Long?)
 data class CountedGenre(val id: Long, val name: String, val albumCount: Int)
+data class GenreAlbum(val genreId: Long, val albumId: Long)
 data class TrackArtistName(val trackId: Long, val artistId: Long, val name: String)
 
 private const val COUNTED_ARTIST = """SELECT a.id, a.name,
@@ -98,6 +100,11 @@ abstract class QueryDao {
            JOIN track_genre x ON x.genreId = g.id JOIN track t ON t.id = x.trackId GROUP BY g.id""",
     )
     abstract suspend fun genres(): List<CountedGenre>
+    @Query(
+        """SELECT DISTINCT x.genreId, t.albumId FROM track_genre x JOIN track t ON t.id = x.trackId
+           UNION SELECT $NO_GENRE_ID, t.albumId FROM track t WHERE $NO_GENRE""",
+    )
+    abstract suspend fun albumsOfGenres(): List<GenreAlbum>
     @Query("SELECT COUNT(DISTINCT t.albumId) FROM track t WHERE $NO_GENRE") abstract suspend fun albumsWithoutGenre(): Int
     @Query("SELECT name FROM genre WHERE id = :id") abstract suspend fun genreName(id: Long): String?
     @Query("$TRACK JOIN track_genre x ON x.trackId = t.id WHERE x.genreId = :genreId") abstract suspend fun tracksOfGenre(genreId: Long): List<TrackInAlbum>

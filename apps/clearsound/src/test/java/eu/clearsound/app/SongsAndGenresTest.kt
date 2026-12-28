@@ -3,6 +3,8 @@ package eu.clearsound.app
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -84,6 +87,17 @@ class SongsAndGenresTest {
         tap("Pop")
         tap("Debut")
         rule.onNodeWithContentDescription("Favorite: Debut").assertIsDisplayed()
+    }
+
+    private fun bounds(text: String) = rule.onNode(hasClickAction() and hasText(text)).fetchSemanticsNode().boundsInRoot
+
+    @Test fun genresAreWideTilesInTwoColumns() {
+        tap("Genres")
+        val (pop, none) = bounds("Pop") to bounds("No genre")
+        assertEquals("side by side", pop.top, none.top, 0.5f)
+        assertTrue("Pop comes first", pop.right < none.left)
+        assertTrue("wider than high: $pop", pop.width > pop.height * 1.5f)
+        rule.onNode(hasClickAction() and hasText("Pop") and hasText("1 album")).assertIsDisplayed()
     }
 
     @Test fun decadeAndYearOpenDifferentLists() {

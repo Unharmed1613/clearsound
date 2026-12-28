@@ -38,7 +38,7 @@ private const val MAX_POPULAR = 10
 private const val MAX_SIMILAR = 20
 
 /** Enough to find four with a picture. */
-private const val MAX_PLAYLIST_ALBUMS = 20
+private const val MAX_MOSAIC_ALBUMS = 20
 private val LIBRARY_TABLES = arrayOf("music_folder", "track", "artist", "album", "track_artist", "album_artist")
 private val ARTIST_TABLES = LIBRARY_TABLES + "artist_folder"
 private val GENRE_TABLES = LIBRARY_TABLES + arrayOf("genre", "track_genre")
@@ -221,8 +221,13 @@ internal class RoomLibraryViews(
 
     override val genres: Flow<List<GenreRow>> = live(*GENRE_TABLES) {
         val without = dao.albumsWithoutGenre()
-        dao.genres().sortedByName { it.name }.map { GenreRow(it.id, it.name, it.albumCount) } +
-            listOfNotNull(GenreRow(NO_GENRE_ID, null, without).takeIf { without > 0 })
+        val members = dao.albumsOfGenres().groupBy({ it.albumId }, { it.genreId })
+        val covers = HashMap<Long, MutableList<CoverRef>>()
+        for (album in dao.albums().newestFirst()) for (genre in members[album.id].orEmpty()) {
+            covers.getOrPut(genre, ::mutableListOf).let { if (it.size < MAX_MOSAIC_ALBUMS) it += CoverRef(album.id, album.coverVersion) }
+        }
+        dao.genres().sortedByName { it.name }.map { GenreRow(it.id, it.name, it.albumCount, covers[it.id].orEmpty()) } +
+            listOfNotNull(GenreRow(NO_GENRE_ID, null, without, covers[NO_GENRE_ID].orEmpty()).takeIf { without > 0 })
     }
 
     override fun genre(id: Long): Flow<GenreDetail?> = live(*GENRE_TABLES) {
@@ -334,7 +339,7 @@ internal class RoomLibraryViews(
 
     /** [albums]: that of each track that is there. */
     private fun Playlist.toRow(albums: List<CoverRef>) =
-        PlaylistRow(id, name, albums.size, albums.distinct().take(MAX_PLAYLIST_ALBUMS))
+        PlaylistRow(id, name, albums.size, albums.distinct().take(MAX_MOSAIC_ALBUMS))
 
     /** Without a year last. */
     private fun List<Album>.newestFirst(): List<Album> = sortedByName { it.title }.sortedByDescending { it.year ?: Int.MIN_VALUE }
