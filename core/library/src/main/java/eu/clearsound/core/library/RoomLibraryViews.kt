@@ -220,14 +220,14 @@ internal class RoomLibraryViews(
     override val tracks: Flow<List<TrackRow>> = live { dao.tracks().byTitle() }
 
     override val genres: Flow<List<GenreRow>> = live(*GENRE_TABLES) {
-        val without = dao.albumsWithoutGenre()
+        val without = dao.countWithoutGenre()
         val members = dao.albumsOfGenres().groupBy({ it.albumId }, { it.genreId })
         val covers = HashMap<Long, MutableList<CoverRef>>()
         for (album in dao.albums().newestFirst()) for (genre in members[album.id].orEmpty()) {
             covers.getOrPut(genre, ::mutableListOf).let { if (it.size < MAX_MOSAIC_ALBUMS) it += CoverRef(album.id, album.coverVersion) }
         }
-        dao.genres().sortedByName { it.name }.map { GenreRow(it.id, it.name, it.albumCount, covers[it.id].orEmpty()) } +
-            listOfNotNull(GenreRow(NO_GENRE_ID, null, without, covers[NO_GENRE_ID].orEmpty()).takeIf { without > 0 })
+        dao.genres().sortedByName { it.name }.map { GenreRow(it.id, it.name, it.albumCount, it.trackCount, covers[it.id].orEmpty()) } +
+            listOf(GenreRow(NO_GENRE_ID, null, without.albumCount, without.trackCount, covers[NO_GENRE_ID].orEmpty())).filter { it.trackCount > 0 }
     }
 
     override fun genre(id: Long): Flow<GenreDetail?> = live(*GENRE_TABLES) {

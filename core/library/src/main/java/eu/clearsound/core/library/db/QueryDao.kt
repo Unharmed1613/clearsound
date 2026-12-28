@@ -17,7 +17,8 @@ data class NewestTrack(val albumId: Long, val trackId: Long, val trackCount: Int
 data class CountedArtist(val id: Long, val name: String, val albumCount: Int, val otherAlbumCount: Int, val newestTrack: Long)
 data class ArtistAlbum(val artistId: Long, val albumId: Long)
 data class ArtistPictureFile(val artistId: Long, val treeUri: String, val pictureId: String, val stamp: Long?)
-data class CountedGenre(val id: Long, val name: String, val albumCount: Int)
+data class CountedGenre(val id: Long, val name: String, val albumCount: Int, val trackCount: Int)
+data class GenreCounts(val albumCount: Int, val trackCount: Int)
 data class GenreAlbum(val genreId: Long, val albumId: Long)
 data class TrackArtistName(val trackId: Long, val artistId: Long, val name: String)
 
@@ -96,7 +97,7 @@ abstract class QueryDao {
 
     @Query(TRACK) abstract suspend fun tracks(): List<TrackInAlbum>
     @Query(
-        """SELECT g.id, g.name, COUNT(DISTINCT t.albumId) AS albumCount FROM genre g
+        """SELECT g.id, g.name, COUNT(DISTINCT t.albumId) AS albumCount, COUNT(*) AS trackCount FROM genre g
            JOIN track_genre x ON x.genreId = g.id JOIN track t ON t.id = x.trackId GROUP BY g.id""",
     )
     abstract suspend fun genres(): List<CountedGenre>
@@ -105,7 +106,8 @@ abstract class QueryDao {
            UNION SELECT $NO_GENRE_ID, t.albumId FROM track t WHERE $NO_GENRE""",
     )
     abstract suspend fun albumsOfGenres(): List<GenreAlbum>
-    @Query("SELECT COUNT(DISTINCT t.albumId) FROM track t WHERE $NO_GENRE") abstract suspend fun albumsWithoutGenre(): Int
+    @Query("SELECT COUNT(DISTINCT t.albumId) AS albumCount, COUNT(*) AS trackCount FROM track t WHERE $NO_GENRE")
+    abstract suspend fun countWithoutGenre(): GenreCounts
     @Query("SELECT name FROM genre WHERE id = :id") abstract suspend fun genreName(id: Long): String?
     @Query("$TRACK JOIN track_genre x ON x.trackId = t.id WHERE x.genreId = :genreId") abstract suspend fun tracksOfGenre(genreId: Long): List<TrackInAlbum>
     @Query("$TRACK WHERE $NO_GENRE") abstract suspend fun tracksWithoutGenre(): List<TrackInAlbum>

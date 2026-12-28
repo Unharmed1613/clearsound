@@ -505,6 +505,14 @@ class LibraryViewsTest {
         assertEquals("one spelling, without a genre last", listOf("Pop" to 1, "rock" to 2, null to 1), genreNames())
     }
 
+    @Test fun genresCountTheirOwnTracksOnly() = runTest {
+        add("1.mp3", genre = "Rock")
+        add("2.mp3", genre = "Rock; Pop")
+        add("3.mp3")
+        add("4.mp3", album = "Y", genre = "Rock")
+        assertEquals(listOf("Pop" to 1, "Rock" to 3, null to 1), views.genres.first().map { it.name to it.trackCount })
+    }
+
     @Test fun genresShowTheCoversOfTheirNewestAlbums() = runTest {
         for (year in 1991..1996) add("$year.mp3", album = "Rock $year", genre = "Rock", year = year)
         add("pop.mp3", album = "Pop 2000", genre = "Pop", year = 2000)

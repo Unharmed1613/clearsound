@@ -80,10 +80,13 @@ private fun GenreTile(genre: GenreRow, onClick: () -> Unit) {
                 genre.displayName(), color = c.heading, style = MaterialTheme.typography.titleSmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                pluralStringResource(R.plurals.albums_count, genre.albumCount, genre.albumCount), color = c.body,
-                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            // Below each other: side by side they would be cut off.
+            for ((text, count) in listOf(R.plurals.albums_count to genre.albumCount, R.plurals.tracks_count to genre.trackCount)) {
+                Text(
+                    pluralStringResource(text, count, count), color = c.body,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

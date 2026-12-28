@@ -47,7 +47,7 @@ class SongsAndGenresTest {
         override val scan = flowOf(ScanProgress(false, 0, 0))
         override val albums = flowOf(listOf(album))
         override val tracks = flowOf(listOf(track(1), track(2), track(3)))
-        override val genres = flowOf(listOf(GenreRow(3, "Pop", 1), GenreRow(NO_GENRE_ID, null, 2)))
+        override val genres = flowOf(listOf(GenreRow(3, "Pop", 1, 12), GenreRow(NO_GENRE_ID, null, 2)))
         override fun genre(id: Long) = pop
         override val years = flowOf(listOf(YearRow(2001, 1), YearRow(1993, 2), YearRow(null, 1)))
         override fun albumsOf(years: IntRange?) = flowOf(
@@ -96,8 +96,8 @@ class SongsAndGenresTest {
         val (pop, none) = bounds("Pop") to bounds("No genre")
         assertEquals("side by side", pop.top, none.top, 0.5f)
         assertTrue("Pop comes first", pop.right < none.left)
-        assertTrue("wider than high: $pop", pop.width > pop.height * 1.5f)
-        rule.onNode(hasClickAction() and hasText("Pop") and hasText("1 album")).assertIsDisplayed()
+        assertTrue("wider than high: $pop", pop.width > pop.height)
+        rule.onNode(hasClickAction() and hasText("Pop") and hasText("1 album") and hasText("12 tracks")).assertIsDisplayed()
     }
 
     @Test fun decadeAndYearOpenDifferentLists() {
