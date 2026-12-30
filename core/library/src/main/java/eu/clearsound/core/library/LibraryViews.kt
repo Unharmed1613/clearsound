@@ -122,6 +122,18 @@ data class YearRow(val year: Int?, val albumCount: Int)
 
 /** Albums, and the ids of their tracks in the same order. */
 data class AlbumSelection(val albums: List<AlbumRow>, val trackIds: List<Long>)
+
+/** What to show of the artists and albums. Null leaves that part open. */
+data class LibraryFilter(val genreId: Long? = null, val years: YearFilter? = null) {
+    val isEmpty: Boolean get() = genreId == null && years == null
+}
+
+/** [range] is null for the albums without a year. */
+data class YearFilter(val range: IntRange?)
+
+/** The ids of what a [LibraryFilter] lets through, [UNKNOWN_ARTIST_ID] included. */
+data class Matching(val albums: Set<Long>, val artists: Set<Long>)
+
 data class FolderEntry(val path: String, val name: String)
 data class FolderListing(val path: String?, val folders: List<FolderEntry>, val tracks: List<TrackRow>)
 data class SearchResult(val artists: List<ArtistRow>, val albums: List<AlbumRow>, val tracks: List<TrackRow>)
@@ -206,6 +218,12 @@ interface LibraryViews {
 
     /** The latest first. [years] is null for the albums without one. */
     fun albumsOf(years: IntRange?): Flow<AlbumSelection>
+
+    /**
+     * Albums with a track of the genre, as long as the album itself is from these years, and everybody on those
+     * tracks, guests too. The artists of the album always go with it.
+     */
+    fun matching(filter: LibraryFilter): Flow<Matching>
 
     /** In the order of the tag. Empty without an artist, or if the track is gone. */
     fun artistsOfTrack(trackId: Long): Flow<List<ArtistLink>>

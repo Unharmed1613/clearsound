@@ -93,6 +93,9 @@
     <string name="sort_title">Tytuł</string>
     <string name="sort_artist">Wykonawca</string>
     <string name="sort_year">Rok</string>
+    <string name="filter">Filtruj</string>
+    <string name="filter_remove">Usuń filtr: %1$s</string>
+    <string name="filter_none">Nic nie pasuje do tego filtra.</string>
     <string name="ascending">rosnąco</string>
     <string name="descending">malejąco</string>
     <string name="more_actions">Więcej działań</string>

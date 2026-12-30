@@ -93,6 +93,9 @@
     <string name="sort_title">Naslov</string>
     <string name="sort_artist">Izvajalec</string>
     <string name="sort_year">Leto</string>
+    <string name="filter">Filtriraj</string>
+    <string name="filter_remove">Odstrani filter: %1$s</string>
+    <string name="filter_none">Nič ne ustreza temu filtru.</string>
     <string name="ascending">naraščajoče</string>
     <string name="descending">padajoče</string>
     <string name="more_actions">Več dejanj</string>

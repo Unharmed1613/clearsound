@@ -246,11 +246,25 @@ internal class RoomLibraryViews(
     }
 
     override fun albumsOf(years: IntRange?): Flow<AlbumSelection> = live {
-        val albums = dao.albums().filter { album -> album.knownYear().let { if (years == null) it == null else it != null && it in years } }
+        val albums = dao.albums().filter { album -> YearFilter(years).has(album) }
             .sortedByName { it.title }.sortedByDescending { it.knownYear() ?: 0 }
         if (albums.isEmpty()) return@live AlbumSelection(emptyList(), emptyList())
         val tracks = dao.tracks().groupBy { it.track.albumId }
         AlbumSelection(albums.map { it.toRow() }, albums.flatMap { tracks[it.id].orEmpty().inAlbumOrder() }.map { it.track.id })
+    }
+
+    override fun matching(filter: LibraryFilter): Flow<Matching> = live(*GENRE_TABLES) {
+        val inTime = dao.albums().filter { filter.years?.has(it) ?: true }.mapTo(HashSet()) { it.id }
+        val found = dao.artistsOnTracks(filter.genreId).filter { it.albumId in inTime }
+        val albums = found.mapTo(HashSet()) { it.albumId }
+        val artists = found.mapTo(HashSet()) { it.artistId }
+        dao.albumArtists().filter { it.albumId in albums }.mapTo(artists) { it.artistId }
+        Matching(albums, artists)
+    }
+
+    private fun YearFilter.has(album: Album): Boolean {
+        val year = album.knownYear()
+        return if (range == null) year == null else year != null && year in range
     }
 
     /** Some tags say 0 or 19955. */

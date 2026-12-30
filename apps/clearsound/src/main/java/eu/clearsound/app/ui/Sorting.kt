@@ -38,6 +38,7 @@ import eu.clearsound.app.R
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.AlbumSort
 import eu.clearsound.core.library.ArtistSort
+import eu.clearsound.core.library.LibraryFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -147,8 +148,8 @@ private fun <T : Enum<T>> SortButton(setting: OrderSetting<T>, sorts: List<T>, d
 
 /** After another choice the list starts at the top again, but not after a rotation or coming back. */
 @Composable
-fun StartAtTopWhenResorted(order: Order<*>, toTop: suspend () -> Unit) {
-    val now = "${order.by} ${order.reversed}"
+fun StartAtTopWhenResorted(order: Order<*>, filter: LibraryFilter = LibraryFilter(), toTop: suspend () -> Unit) {
+    val now = "${order.by} ${order.reversed} $filter"
     var shown by rememberSaveable { mutableStateOf(now) }
     LaunchedEffect(now) {
         if (shown != now) {

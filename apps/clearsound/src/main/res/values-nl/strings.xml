@@ -93,6 +93,9 @@
     <string name="sort_title">Titel</string>
     <string name="sort_artist">Artiest</string>
     <string name="sort_year">Jaar</string>
+    <string name="filter">Filteren</string>
+    <string name="filter_remove">Filter verwijderen: %1$s</string>
+    <string name="filter_none">Niets komt overeen met dit filter.</string>
     <string name="ascending">oplopend</string>
     <string name="descending">aflopend</string>
     <string name="more_actions">Meer acties</string>

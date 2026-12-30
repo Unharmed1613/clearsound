@@ -93,6 +93,9 @@
     <string name="sort_title">Назва</string>
     <string name="sort_artist">Виконавець</string>
     <string name="sort_year">Рік</string>
+    <string name="filter">Фільтр</string>
+    <string name="filter_remove">Прибрати фільтр: %1$s</string>
+    <string name="filter_none">Нічого не відповідає цьому фільтру.</string>
     <string name="ascending">за зростанням</string>
     <string name="descending">за спаданням</string>
     <string name="more_actions">Інші дії</string>

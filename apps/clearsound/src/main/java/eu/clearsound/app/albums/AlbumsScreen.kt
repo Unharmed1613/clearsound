@@ -1,6 +1,7 @@
 package eu.clearsound.app.albums
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,32 +18,48 @@ import eu.clearsound.app.NoMusic
 import eu.clearsound.app.ui.AlbumListRow
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.CoverTile
+import eu.clearsound.app.ui.FilterLine
 import eu.clearsound.app.ui.LocalViewSettings
+import eu.clearsound.app.ui.NothingFiltered
+import eu.clearsound.app.ui.Order
 import eu.clearsound.app.ui.StartAtTopWhenResorted
 import eu.clearsound.app.ui.albumOrder
 import eu.clearsound.app.ui.displayArtist
 import eu.clearsound.app.ui.displayTitle
 import eu.clearsound.app.ui.libraryState
+import eu.clearsound.app.ui.matching
 import eu.clearsound.core.library.AlbumRow
+import eu.clearsound.core.library.AlbumSort
+import eu.clearsound.core.library.LibraryFilter
 import eu.clearsound.core.library.sortedBy
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import java.util.Locale
 
 @Composable
-fun AlbumsTab(onAlbum: (Long) -> Unit) {
+fun AlbumsTab(filter: MutableStateFlow<LibraryFilter>, onAlbum: (Long) -> Unit) {
     val settings = LocalViewSettings.current
     val state by libraryState("albums") {
-        combine(albums, albumOrder(settings).order, albumView(settings)) { all, order, view ->
-            Triple(order, view, all.sortedBy(order.by, order.reversed, Locale.getDefault()))
+        combine(albums, albumOrder(settings).order, albumView(settings), matching(filter)) { all, order, view, (filter, matching) ->
+            val shown = if (matching == null) all else all.filter { it.id in matching.albums }
+            Shown(order, view, filter, shown.sortedBy(order.by, order.reversed, Locale.getDefault()), isEmpty = all.isEmpty())
         }
     }
-    val (order, view, albums) = state?.value ?: return
-    if (albums.isEmpty()) return NoMusic()
+    val (order, view, filtered, albums, isEmpty) = state?.value ?: return
+    if (isEmpty) return NoMusic()
     // One grid for all views, so that the place in the list stays when the view changes.
     val grid = rememberLazyGridState()
-    StartAtTopWhenResorted(order) { grid.scrollToItem(0) }
-    AlbumGrid(albums, view, state = grid, onAlbum = onAlbum)
+    StartAtTopWhenResorted(order, filtered) { grid.scrollToItem(0) }
+    Column(Modifier.fillMaxSize()) {
+        FilterLine(filter)
+        if (albums.isEmpty()) NothingFiltered() else AlbumGrid(albums, view, Modifier.weight(1f), grid, onAlbum = onAlbum)
+    }
 }
+
+/** [isEmpty]: there are no albums at all, with or without the [filter]. */
+private data class Shown(
+    val order: Order<AlbumSort>, val view: AlbumView, val filter: LibraryFilter, val albums: List<AlbumRow>, val isEmpty: Boolean,
+)
 
 /** [header] scrolls along. */
 @Composable

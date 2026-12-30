@@ -10,6 +10,7 @@ import eu.clearsound.core.library.ArtistLink
 import eu.clearsound.core.library.NO_GENRE_ID
 import eu.clearsound.core.library.RecentPlay
 import eu.clearsound.core.library.TrackFacts
+import eu.clearsound.core.library.UNKNOWN_ARTIST_ID
 
 data class TrackInAlbum(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
 data class TrackToPlay(@Embedded val track: Track, val albumTitle: String, val coverVersion: Long)
@@ -111,6 +112,16 @@ abstract class QueryDao {
     @Query("SELECT name FROM genre WHERE id = :id") abstract suspend fun genreName(id: Long): String?
     @Query("$TRACK JOIN track_genre x ON x.trackId = t.id WHERE x.genreId = :genreId") abstract suspend fun tracksOfGenre(genreId: Long): List<TrackInAlbum>
     @Query("$TRACK WHERE $NO_GENRE") abstract suspend fun tracksWithoutGenre(): List<TrackInAlbum>
+
+    /** Who is on the tracks of a genre, for each album. Null: on all tracks. Tracks without an artist have [UNKNOWN_ARTIST_ID]. */
+    @Query(
+        """SELECT DISTINCT COALESCE(ta.artistId, $UNKNOWN_ARTIST_ID) AS artistId, t.albumId FROM track t
+           LEFT JOIN track_artist ta ON ta.trackId = t.id
+           WHERE :genreId IS NULL OR (:genreId = $NO_GENRE_ID AND $NO_GENRE)
+           OR EXISTS (SELECT 1 FROM track_genre g WHERE g.trackId = t.id AND g.genreId = :genreId)""",
+    )
+    abstract suspend fun artistsOnTracks(genreId: Long?): List<ArtistAlbum>
+    @Query("SELECT artistId, albumId FROM album_artist") abstract suspend fun albumArtists(): List<ArtistAlbum>
 
     @Query("$TRACK WHERE t.albumId = :albumId") abstract suspend fun tracksOfAlbum(albumId: Long): List<TrackInAlbum>
     @Query(

@@ -93,6 +93,9 @@
     <string name="sort_title">शीर्षक</string>
     <string name="sort_artist">कलाकार</string>
     <string name="sort_year">वर्ष</string>
+    <string name="filter">फ़िल्टर करें</string>
+    <string name="filter_remove">फ़िल्टर हटाएँ: %1$s</string>
+    <string name="filter_none">इस फ़िल्टर से कुछ मेल नहीं खाता।</string>
     <string name="ascending">बढ़ता क्रम</string>
     <string name="descending">घटता क्रम</string>
     <string name="more_actions">और कार्रवाइयाँ</string>

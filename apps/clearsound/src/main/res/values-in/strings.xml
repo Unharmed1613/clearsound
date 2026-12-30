@@ -93,6 +93,9 @@
     <string name="sort_title">Judul</string>
     <string name="sort_artist">Artis</string>
     <string name="sort_year">Tahun</string>
+    <string name="filter">Filter</string>
+    <string name="filter_remove">Hapus filter: %1$s</string>
+    <string name="filter_none">Tidak ada yang cocok dengan filter ini.</string>
     <string name="ascending">menaik</string>
     <string name="descending">menurun</string>
     <string name="more_actions">Tindakan lainnya</string>

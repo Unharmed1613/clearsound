@@ -16,7 +16,9 @@ import eu.clearsound.core.library.GenreDetail
 import eu.clearsound.core.library.GenreRow
 import eu.clearsound.core.library.YearRow
 import eu.clearsound.core.library.ImportResult
+import eu.clearsound.core.library.LibraryFilter
 import eu.clearsound.core.library.LibraryRepository
+import eu.clearsound.core.library.Matching
 import eu.clearsound.core.library.PlayableTrack
 import eu.clearsound.core.library.PlaylistDetail
 import eu.clearsound.core.library.PlaylistRow
@@ -179,6 +181,8 @@ open class FakeLibrary : LibraryRepository {
     override fun genre(id: Long): Flow<GenreDetail?> = flowOf(null)
     override val years: Flow<List<YearRow>> = flowOf(emptyList())
     override fun albumsOf(years: IntRange?): Flow<AlbumSelection> = flowOf(AlbumSelection(emptyList(), emptyList()))
+    var matching: (LibraryFilter) -> Matching = { Matching(emptySet(), emptySet()) }
+    override fun matching(filter: LibraryFilter): Flow<Matching> = flowOf(matching.invoke(filter))
     var trackAlbum: (Long) -> Long? = { null }
     override fun albumOfTrack(trackId: Long): Flow<Long?> = flowOf(trackAlbum(trackId))
     override fun folder(path: String?): Flow<FolderListing> = emptyFlow()

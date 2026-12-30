@@ -544,6 +544,44 @@ class LibraryViewsTest {
         assertEquals(AlbumSelection(emptyList(), emptyList()), views.albumsOf(1800..1809).first())
     }
 
+    /** Titles of the albums and names of the artists that a filter lets through. */
+    private suspend fun matching(genre: String? = null, years: YearFilter? = null, noGenre: Boolean = false): Pair<Set<String>, Set<String?>> {
+        val id = if (noGenre) NO_GENRE_ID else genre?.let { name -> views.genres.first().single { it.name == name }.id }
+        val found = views.matching(LibraryFilter(id, years)).first()
+        return views.albums.first().filter { it.id in found.albums }.map { it.title }.toSet() to
+            views.artists.first().filter { it.id in found.artists }.map { it.name }.toSet()
+    }
+
+    @Test fun aGenreFindsItsAlbumsWithGuestsAndAlbumArtists() = runTest {
+        add("1.mp3", artist = "A feat. B", albumArtist = "Band", genre = "Rock")
+        add("2.mp3", artist = "C", albumArtist = "Band", genre = "Pop")
+        add("3.mp3", artist = "D", album = "Y", genre = "Pop")
+        assertEquals(setOf("X") to setOf("A", "B", "Band"), matching("Rock"))
+        assertEquals(setOf("X", "Y") to setOf("C", "D", "Band"), matching("Pop"))
+        assertEquals(setOf("X", "Y"), matching().first)
+    }
+
+    @Test fun genreAndYearsMustMeetOnOneAlbum() = runTest {
+        add("1.mp3", album = "Rock album", genre = "Rock", year = 1991)
+        add("2.mp3", album = "Pop album", genre = "Pop", year = 1985)
+        val nineties = YearFilter(1990..1999)
+        assertEquals(setOf("Rock album") to setOf("A"), matching("Rock", nineties))
+        assertEquals(emptySet<String>() to emptySet<String?>(), matching("Pop", nineties))
+    }
+
+    @Test fun aDecadeOnlyHoldsItsYears() = runTest {
+        for (year in listOf(1989, 1990, 1999, 2000)) add("$year.mp3", album = "$year", artist = "Artist $year", year = year)
+        assertEquals(setOf("1990", "1999") to setOf("Artist 1990", "Artist 1999"), matching(years = YearFilter(1990..1999)))
+    }
+
+    @Test fun whatHasNoGenreYearOrArtistIsFoundToo() = runTest {
+        add("1.mp3", album = "Plain", artist = null, year = 0)
+        add("2.mp3", album = "Tagged", genre = "Rock", year = 1990)
+        assertEquals(setOf("Plain") to setOf(null), matching(noGenre = true))
+        assertEquals(setOf("Plain") to setOf(null), matching(years = YearFilter(null)))
+        assertEquals(Matching(emptySet(), emptySet()), views.matching(LibraryFilter(genreId = 99)).first())
+    }
+
     @Test fun aGenreGoesWithItsLastTrack() = runTest {
         add("1.mp3", genre = "Rock")
         val rock = views.genres.first().single().id

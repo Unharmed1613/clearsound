@@ -127,6 +127,8 @@ import eu.clearsound.app.settings.SettingsScreen
 import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.ui.AlbumSortButton
 import eu.clearsound.app.ui.ArtistSortButton
+import eu.clearsound.app.ui.FilterButton
+import eu.clearsound.app.ui.FilterViewModel
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.LocalEditLibrary
@@ -286,6 +288,8 @@ private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, min
     // The other tabs are not below this one, so Back has to lead to the first.
     BackHandler(entry != null && nav.previousBackStackEntry == null && nav.currentTab(entry) != Tab.HOME) { nav.openTab(Tab.HOME) }
     val links = remember(nav) { Links(nav) }
+    // Outside of the pages, so it belongs to the activity.
+    val filters = viewModel { FilterViewModel() }
     NavHost(
         nav, startDestination = Tab.HOME.graph, modifier = Modifier.weight(1f),
         // The default takes 700 ms, which feels slow on every tap.
@@ -297,11 +301,11 @@ private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, min
                 pages(links)
             }
             navigation(Tab.ARTISTS.route, Tab.ARTISTS.graph) {
-                composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { ArtistSortButton() }) { ArtistsTab(it.onArtist()) } }
+                composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { FilterButton(filters.artists); ArtistSortButton() }) { ArtistsTab(filters.artists, it.onArtist()) } }
                 pages(links)
             }
             navigation(Tab.ALBUMS.route, Tab.ALBUMS.graph) {
-                composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(it.onAlbum()) } }
+                composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { FilterButton(filters.albums); AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(filters.albums, it.onAlbum()) } }
                 pages(links)
             }
             navigation(Tab.LISTS.route, Tab.LISTS.graph) {

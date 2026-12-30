@@ -31,7 +31,7 @@ import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.YearRow
 import kotlinx.coroutines.flow.combine
 
-private val YearRow.decade: IntRange? get() = year?.let { (it / 10 * 10).let { first -> first..first + 9 } }
+internal val YearRow.decade: IntRange? get() = year?.let { (it / 10 * 10).let { first -> first..first + 9 } }
 
 /** "1993", "1990s" or "No year". */
 @Composable
