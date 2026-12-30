@@ -75,6 +75,13 @@ class MirrorSettingsTest {
         shown("Turn off").assertDoesNotExist()
     }
 
+    /** Both look alike, so each says what it is for, also once the files are being written. */
+    @Test fun filesAndBackupSayWhatTheyAreFor() {
+        open(folder)
+        shows("so you can use your lists in other apps")
+        shows("One file for a new phone or after reinstalling the app")
+    }
+
     @Test fun hintComesBeforeThePicker() {
         open()
         tap("Choose folder")

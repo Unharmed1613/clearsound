@@ -252,7 +252,7 @@
     <string name="clear_history">Borrar historial de escucha</string>
     <string name="clear_history_text">¿Borrar tu historial de escucha? «Escuchadas recientemente» y «Escuchadas a menudo» quedarán vacías. Los favoritos y las listas de reproducción se conservan.</string>
     <string name="mirror_title">Favoritos como archivos</string>
-    <string name="mirror_text">Guarda los favoritos, los artistas favoritos y las listas de reproducción como archivos que otras aplicaciones pueden leer.</string>
+    <string name="mirror_text">Guarda los favoritos, los artistas favoritos y las listas de reproducción como archivos y los mantiene al día, para que puedas usar tus listas en otras aplicaciones.</string>
     <string name="mirror_choose">Elegir carpeta</string>
     <string name="mirror_hint">clearsound crea allí su propia carpeta y solo escribe en ella. Los cambios que hagas en estos archivos se sobrescriben. Lo mejor es un lugar junto a tu música.</string>
     <string name="mirror_ok">Última escritura: %1$s</string>
@@ -262,6 +262,7 @@
     <string name="mirror_stop">Desactivar</string>
     <string name="mirror_stop_text">¿Dejar de escribir archivos? Los que ya existen se conservan.</string>
     <string name="backup">Copia de seguridad</string>
+    <string name="backup_text">Un archivo para un teléfono nuevo o tras reinstalar la aplicación: recupera los favoritos, las listas de reproducción, el historial de escucha y los ajustes.</string>
     <string name="backup_save">Guardar copia</string>
     <string name="backup_save_text">Guarda los favoritos, las listas de reproducción, el historial de escucha y los ajustes en un archivo, pero no la música. El archivo no está cifrado.</string>
     <string name="backup_restore">Restaurar copia</string>

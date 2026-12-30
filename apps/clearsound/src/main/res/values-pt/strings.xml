@@ -252,7 +252,7 @@
     <string name="clear_history">Apagar histórico de reprodução</string>
     <string name="clear_history_text">Apagar seu histórico de reprodução? “Tocadas recentemente” e “Tocadas com frequência” ficarão vazias. Favoritos e playlists serão mantidos.</string>
     <string name="mirror_title">Favoritos como arquivos</string>
-    <string name="mirror_text">Salva favoritos, artistas favoritos e playlists como arquivos que outros apps podem ler.</string>
+    <string name="mirror_text">Salva favoritos, artistas favoritos e playlists como arquivos e os mantém atualizados, para você usar suas listas em outros apps.</string>
     <string name="mirror_choose">Escolher pasta</string>
     <string name="mirror_hint">O clearsound cria ali uma pasta própria e grava somente nela. As alterações que você fizer nesses arquivos serão substituídas. O ideal é um local ao lado das suas músicas.</string>
     <string name="mirror_ok">Última gravação: %1$s</string>
@@ -262,6 +262,7 @@
     <string name="mirror_stop">Desativar</string>
     <string name="mirror_stop_text">Parar de gravar arquivos? Os que já existem serão mantidos.</string>
     <string name="backup">Backup</string>
+    <string name="backup_text">Um arquivo para um celular novo ou após reinstalar o app: ele restaura favoritos, playlists, histórico de reprodução e configurações.</string>
     <string name="backup_save">Salvar backup</string>
     <string name="backup_save_text">Salva favoritos, playlists, histórico de reprodução e configurações em um arquivo, mas nenhuma música. O arquivo não é criptografado.</string>
     <string name="backup_restore">Restaurar backup</string>

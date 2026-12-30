@@ -283,7 +283,7 @@
     <string name="clear_history">مسح سجل الاستماع</string>
     <string name="clear_history_text">هل تريد مسح سجل الاستماع؟ ستصبح «المشغَّلة مؤخرًا» و«المشغَّلة كثيرًا» فارغتين. ستبقى المفضلة وقوائم التشغيل.</string>
     <string name="mirror_title">المفضلة كملفات</string>
-    <string name="mirror_text">يحفظ المفضلة والفنانين المفضلين وقوائم التشغيل كملفات يمكن لتطبيقات أخرى قراءتها.</string>
+    <string name="mirror_text">يحفظ المفضلة والفنانين المفضلين وقوائم التشغيل كملفات ويبقيها محدّثة، لتتمكن من استخدام قوائمك في تطبيقات أخرى.</string>
     <string name="mirror_choose">اختيار مجلد</string>
     <string name="mirror_hint">ينشئ clearsound هناك مجلدًا خاصًا به ولا يكتب إلا فيه. ستُستبدل التغييرات التي تجريها على هذه الملفات. أفضل مكان هو بجوار موسيقاك.</string>
     <string name="mirror_ok">آخر كتابة: \u2068%1$s\u2069</string>
@@ -293,6 +293,7 @@
     <string name="mirror_stop">إيقاف</string>
     <string name="mirror_stop_text">هل تريد التوقف عن كتابة الملفات؟ ستبقى الملفات الموجودة.</string>
     <string name="backup">نسخة احتياطية</string>
+    <string name="backup_text">ملف واحد لهاتف جديد أو بعد إعادة تثبيت التطبيق: يستعيد المفضلة وقوائم التشغيل وسجل الاستماع والإعدادات.</string>
     <string name="backup_save">حفظ نسخة احتياطية</string>
     <string name="backup_save_text">يحفظ المفضلة وقوائم التشغيل وسجل الاستماع والإعدادات في ملف، لكن دون الموسيقى. الملف غير مشفر.</string>
     <string name="backup_restore">استعادة نسخة احتياطية</string>

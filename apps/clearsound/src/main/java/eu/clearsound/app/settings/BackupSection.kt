@@ -123,6 +123,7 @@ internal fun BackupSection() {
 
     Column {
         SectionTitle(stringResource(R.string.backup))
+        Explanation(stringResource(R.string.backup_text))
         BackupRow(Icons.Outlined.Save, stringResource(R.string.backup_save), working) { saving = true }
         BackupRow(Icons.Outlined.Restore, stringResource(R.string.backup_restore), working) { restoring = true }
     }

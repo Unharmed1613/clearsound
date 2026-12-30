@@ -242,7 +242,7 @@
     <string name="clear_history">Luistergeschiedenis wissen</string>
     <string name="clear_history_text">Je luistergeschiedenis wissen? ‘Onlangs afgespeeld’ en ‘Vaak afgespeeld’ zijn dan leeg. Favorieten en afspeellijsten blijven.</string>
     <string name="mirror_title">Favorieten als bestanden</string>
-    <string name="mirror_text">Bewaart favorieten, favoriete artiesten en afspeellijsten als bestanden die andere apps kunnen lezen.</string>
+    <string name="mirror_text">Bewaart favorieten, favoriete artiesten en afspeellijsten als bestanden en houdt ze actueel, zodat je je lijsten in andere apps kunt gebruiken.</string>
     <string name="mirror_choose">Map kiezen</string>
     <string name="mirror_hint">clearsound maakt daar een eigen map en schrijft alleen daarin. Wijzigingen die je in deze bestanden aanbrengt, worden overschreven. Een plek naast je muziek werkt het best.</string>
     <string name="mirror_ok">Laatst geschreven: %1$s</string>
@@ -252,6 +252,7 @@
     <string name="mirror_stop">Uitschakelen</string>
     <string name="mirror_stop_text">Geen bestanden meer schrijven? De bestaande blijven bewaard.</string>
     <string name="backup">Back-up</string>
+    <string name="backup_text">Eén bestand voor een nieuwe telefoon of na het opnieuw installeren van de app: het zet favorieten, afspeellijsten, luistergeschiedenis en instellingen terug.</string>
     <string name="backup_save">Back-up opslaan</string>
     <string name="backup_save_text">Slaat favorieten, afspeellijsten, luistergeschiedenis en instellingen op in een bestand, maar geen muziek. Het bestand is niet versleuteld.</string>
     <string name="backup_restore">Back-up terugzetten</string>

@@ -232,7 +232,7 @@
     <string name="clear_history">Hapus riwayat putar</string>
     <string name="clear_history_text">Hapus riwayat putar Anda? “Baru diputar” dan “Sering diputar” akan kosong. Favorit dan playlist tetap ada.</string>
     <string name="mirror_title">Favorit sebagai file</string>
-    <string name="mirror_text">Menyimpan favorit, artis favorit, dan playlist sebagai file yang dapat dibaca aplikasi lain.</string>
+    <string name="mirror_text">Menyimpan favorit, artis favorit, dan playlist sebagai file dan terus memperbaruinya, agar Anda dapat memakai daftar Anda di aplikasi lain.</string>
     <string name="mirror_choose">Pilih folder</string>
     <string name="mirror_hint">clearsound membuat foldernya sendiri di sana dan hanya menulis ke folder itu. Perubahan yang Anda buat pada file ini akan ditimpa. Tempat terbaik adalah di samping musik Anda.</string>
     <string name="mirror_ok">Terakhir ditulis %1$s</string>
@@ -242,6 +242,7 @@
     <string name="mirror_stop">Nonaktifkan</string>
     <string name="mirror_stop_text">Berhenti menulis file? File yang sudah ada tetap disimpan.</string>
     <string name="backup">Cadangan</string>
+    <string name="backup_text">Satu file untuk ponsel baru atau setelah memasang ulang aplikasi: mengembalikan favorit, playlist, riwayat putar, dan setelan.</string>
     <string name="backup_save">Simpan cadangan</string>
     <string name="backup_save_text">Menyimpan favorit, playlist, riwayat putar, dan setelan ke sebuah file, tetapi tanpa musik. File tidak dienkripsi.</string>
     <string name="backup_restore">Pulihkan cadangan</string>

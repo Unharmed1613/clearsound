@@ -242,7 +242,7 @@
     <string name="clear_history">सुनने का इतिहास मिटाएँ</string>
     <string name="clear_history_text">सुनने का इतिहास मिटाएँ? “हाल ही में सुने गए” और “अक्सर सुने गए” खाली हो जाएँगे। पसंदीदा और प्लेलिस्ट बने रहेंगे।</string>
     <string name="mirror_title">पसंदीदा फ़ाइलों के रूप में</string>
-    <string name="mirror_text">पसंदीदा गाने, पसंदीदा कलाकार और प्लेलिस्ट ऐसी फ़ाइलों में सेव करता है जिन्हें दूसरे ऐप भी पढ़ सकते हैं।</string>
+    <string name="mirror_text">पसंदीदा गाने, पसंदीदा कलाकार और प्लेलिस्ट फ़ाइलों में सेव करता है और उन्हें अप-टू-डेट रखता है, ताकि आप अपनी सूचियाँ दूसरे ऐप में इस्तेमाल कर सकें।</string>
     <string name="mirror_choose">फ़ोल्डर चुनें</string>
     <string name="mirror_hint">clearsound वहाँ अपना फ़ोल्डर बनाता है और केवल उसी में लिखता है। इन फ़ाइलों में किए गए आपके बदलाव मिट जाएँगे। आपके संगीत के पास की जगह सबसे अच्छी रहती है।</string>
     <string name="mirror_ok">पिछली बार लिखा गया: %1$s</string>
@@ -252,6 +252,7 @@
     <string name="mirror_stop">बंद करें</string>
     <string name="mirror_stop_text">अब फ़ाइलें न लिखी जाएँ? मौजूदा फ़ाइलें बनी रहेंगी।</string>
     <string name="backup">बैकअप</string>
+    <string name="backup_text">नए फ़ोन के लिए या ऐप फिर से इंस्टॉल करने के बाद एक फ़ाइल: यह पसंदीदा, प्लेलिस्ट, सुनने का इतिहास और सेटिंग वापस लाती है।</string>
     <string name="backup_save">बैकअप सेव करें</string>
     <string name="backup_save_text">पसंदीदा, प्लेलिस्ट, सुनने का इतिहास और सेटिंग एक फ़ाइल में सेव करता है, लेकिन संगीत नहीं। फ़ाइल एन्क्रिप्ट नहीं होती।</string>
     <string name="backup_restore">बैकअप वापस लाएँ</string>

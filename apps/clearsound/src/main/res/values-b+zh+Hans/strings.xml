@@ -232,7 +232,7 @@
     <string name="clear_history">清除收听记录</string>
     <string name="clear_history_text">清除收听记录？“最近播放”和“经常播放”将清空。收藏和播放列表会保留。</string>
     <string name="mirror_title">将收藏保存为文件</string>
-    <string name="mirror_text">将收藏的歌曲、收藏的艺人和播放列表保存为其他应用也能读取的文件。</string>
+    <string name="mirror_text">将收藏的歌曲、收藏的艺人和播放列表保存为文件并保持更新，方便您在其他应用中使用这些列表。</string>
     <string name="mirror_choose">选择文件夹</string>
     <string name="mirror_hint">clearsound 会在那里创建自己的文件夹，并且只写入该文件夹。您对这些文件所做的更改会被覆盖。最好选择音乐旁边的位置。</string>
     <string name="mirror_ok">上次写入：%1$s</string>
@@ -242,6 +242,7 @@
     <string name="mirror_stop">关闭</string>
     <string name="mirror_stop_text">不再写入文件？已有的文件会保留。</string>
     <string name="backup">备份</string>
+    <string name="backup_text">一个文件，用于更换新手机或重新安装应用后：可恢复收藏、播放列表、收听记录和设置。</string>
     <string name="backup_save">保存备份</string>
     <string name="backup_save_text">将收藏、播放列表、收听记录和设置保存到文件中，但不包含音乐。文件未加密。</string>
     <string name="backup_restore">恢复备份</string>

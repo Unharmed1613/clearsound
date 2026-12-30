@@ -244,7 +244,7 @@
     <string name="clear_history">Clear listening history</string>
     <string name="clear_history_text">Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.</string>
     <string name="mirror_title">Favorites as files</string>
-    <string name="mirror_text">Saves favorites, favorite artists and playlists as files that other apps can read.</string>
+    <string name="mirror_text">Saves favorites, favorite artists and playlists as files and keeps them up to date, so you can use your lists in other apps.</string>
     <string name="mirror_choose">Choose folder</string>
     <string name="mirror_hint">clearsound creates its own folder there and only writes into that one. Changes you make to these files are overwritten. A place next to your music works best.</string>
     <string name="mirror_ok">Last written %1$s</string>
@@ -254,6 +254,7 @@
     <string name="mirror_stop">Turn off</string>
     <string name="mirror_stop_text">No longer write files? Those already there are kept.</string>
     <string name="backup">Backup</string>
+    <string name="backup_text">One file for a new phone or after reinstalling the app: it brings back favorites, playlists, listening history and settings.</string>
     <string name="backup_save">Save backup</string>
     <string name="backup_save_text">Saves favorites, playlists, listening history and settings to a file, but no music. The file is not encrypted.</string>
     <string name="backup_restore">Restore backup</string>

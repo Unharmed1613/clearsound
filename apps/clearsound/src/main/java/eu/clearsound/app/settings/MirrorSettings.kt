@@ -77,8 +77,8 @@ internal fun MirrorSection() {
 
     Column {
         SectionTitle(stringResource(R.string.mirror_title))
-        if (folder == null) Explanation(stringResource(R.string.mirror_text))
-        else ListRow(folder.path(), subtitle = folder.standing(), leading = { RowIcon(Icons.Outlined.Folder) })
+        Explanation(stringResource(R.string.mirror_text))
+        if (folder != null) ListRow(folder.path(), subtitle = folder.standing(), leading = { RowIcon(Icons.Outlined.Folder) })
         ListRow(stringResource(R.string.mirror_choose), onClick = { explains = true }, leading = { RowIcon(Icons.Outlined.CreateNewFolder) })
         if (folder != null) ListRow(stringResource(R.string.mirror_stop), onClick = { stopping = true }, leading = { RowIcon(Icons.Outlined.Stop) })
     }
@@ -116,8 +116,9 @@ internal fun MirrorSection() {
     ProblemDialog(model.problem)
 }
 
+/** What a section of the settings is for, below its title. */
 @Composable
-private fun Explanation(text: String) = Text(
+internal fun Explanation(text: String) = Text(
     text, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), color = LocalClearColors.current.body, style = MaterialTheme.typography.bodyMedium,
 )
 

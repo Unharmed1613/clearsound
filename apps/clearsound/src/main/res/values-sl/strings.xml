@@ -262,7 +262,7 @@
     <string name="clear_history">Izbriši zgodovino poslušanja</string>
     <string name="clear_history_text">Želite izbrisati zgodovino poslušanja? Seznama »Nedavno predvajane« in »Pogosto predvajane« bosta prazna. Priljubljene in seznami predvajanja ostanejo.</string>
     <string name="mirror_title">Priljubljene kot datoteke</string>
-    <string name="mirror_text">Shrani priljubljene skladbe, priljubljene izvajalce in sezname predvajanja kot datoteke, ki jih lahko berejo druge aplikacije.</string>
+    <string name="mirror_text">Shrani priljubljene skladbe, priljubljene izvajalce in sezname predvajanja kot datoteke in jih posodablja, da lahko svoje sezname uporabljate v drugih aplikacijah.</string>
     <string name="mirror_choose">Izberi mapo</string>
     <string name="mirror_hint">clearsound tam ustvari svojo mapo in piše samo vanjo. Vaše spremembe teh datotek bodo prepisane. Najprimernejše je mesto poleg vaše glasbe.</string>
     <string name="mirror_ok">Zadnje zapisovanje: %1$s</string>
@@ -272,6 +272,7 @@
     <string name="mirror_stop">Izklopi</string>
     <string name="mirror_stop_text">Želite prenehati zapisovati datoteke? Obstoječe ostanejo.</string>
     <string name="backup">Varnostna kopija</string>
+    <string name="backup_text">Ena datoteka za nov telefon ali po ponovni namestitvi aplikacije: povrne priljubljene, sezname predvajanja, zgodovino poslušanja in nastavitve.</string>
     <string name="backup_save">Shrani kopijo</string>
     <string name="backup_save_text">Shrani priljubljene, sezname predvajanja, zgodovino poslušanja in nastavitve v datoteko, vendar brez glasbe. Datoteka ni šifrirana.</string>
     <string name="backup_restore">Obnovi kopijo</string>

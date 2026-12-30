@@ -252,7 +252,7 @@
     <string name="clear_history">Cancella cronologia di ascolto</string>
     <string name="clear_history_text">Cancellare la cronologia di ascolto? “Ascoltati di recente” e “Ascoltati spesso” saranno vuoti. Preferiti e playlist restano.</string>
     <string name="mirror_title">Preferiti come file</string>
-    <string name="mirror_text">Salva preferiti, artisti preferiti e playlist in file che anche altre app possono leggere.</string>
+    <string name="mirror_text">Salva preferiti, artisti preferiti e playlist in file e li tiene aggiornati, così puoi usare i tuoi elenchi in altre app.</string>
     <string name="mirror_choose">Scegli cartella</string>
     <string name="mirror_hint">clearsound vi crea una propria cartella e scrive solo in quella. Le modifiche che apporti a questi file vengono sovrascritte. L’ideale è una posizione accanto alla tua musica.</string>
     <string name="mirror_ok">Ultima scrittura: %1$s</string>
@@ -262,6 +262,7 @@
     <string name="mirror_stop">Disattiva</string>
     <string name="mirror_stop_text">Non scrivere più file? Quelli già presenti restano.</string>
     <string name="backup">Backup</string>
+    <string name="backup_text">Un file per un nuovo telefono o dopo aver reinstallato l’app: ripristina preferiti, playlist, cronologia di ascolto e impostazioni.</string>
     <string name="backup_save">Salva backup</string>
     <string name="backup_save_text">Salva preferiti, playlist, cronologia di ascolto e impostazioni in un file, ma non la musica. Il file non è cifrato.</string>
     <string name="backup_restore">Ripristina backup</string>

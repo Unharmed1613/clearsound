@@ -242,7 +242,7 @@
     <string name="clear_history">Dinleme geçmişini sil</string>
     <string name="clear_history_text">Dinleme geçmişiniz silinsin mi? “Son dinlenenler” ve “Sık dinlenenler” boşalır. Favoriler ve çalma listeleri kalır.</string>
     <string name="mirror_title">Dosya olarak favoriler</string>
-    <string name="mirror_text">Favorileri, favori sanatçıları ve çalma listelerini diğer uygulamaların okuyabileceği dosyalar olarak kaydeder.</string>
+    <string name="mirror_text">Favorileri, favori sanatçıları ve çalma listelerini dosya olarak kaydeder ve güncel tutar, böylece listelerinizi diğer uygulamalarda kullanabilirsiniz.</string>
     <string name="mirror_choose">Klasör seç</string>
     <string name="mirror_hint">clearsound orada kendi klasörünü oluşturur ve yalnızca ona yazar. Bu dosyalarda yaptığınız değişikliklerin üzerine yazılır. En uygunu, müziğinizin yanındaki bir yerdir.</string>
     <string name="mirror_ok">Son yazma: %1$s</string>
@@ -252,6 +252,7 @@
     <string name="mirror_stop">Kapat</string>
     <string name="mirror_stop_text">Artık dosya yazılmasın mı? Var olanlar kalır.</string>
     <string name="backup">Yedek</string>
+    <string name="backup_text">Yeni bir telefon için veya uygulamayı yeniden yükledikten sonra tek bir dosya: favorileri, çalma listelerini, dinleme geçmişini ve ayarları geri getirir.</string>
     <string name="backup_save">Yedeği kaydet</string>
     <string name="backup_save_text">Favorileri, çalma listelerini, dinleme geçmişini ve ayarları bir dosyaya kaydeder, müzikleri kaydetmez. Dosya şifrelenmez.</string>
     <string name="backup_restore">Yedeği geri yükle</string>

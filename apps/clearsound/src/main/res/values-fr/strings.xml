@@ -252,7 +252,7 @@
     <string name="clear_history">Effacer l’historique d’écoute</string>
     <string name="clear_history_text">Effacer votre historique d’écoute\u00A0? «\u00A0Écoutés récemment\u00A0» et «\u00A0Souvent écoutés\u00A0» seront vides. Les favoris et les playlists sont conservés.</string>
     <string name="mirror_title">Favoris sous forme de fichiers</string>
-    <string name="mirror_text">Enregistre les favoris, les artistes favoris et les playlists dans des fichiers que d’autres applications peuvent lire.</string>
+    <string name="mirror_text">Enregistre les favoris, les artistes favoris et les playlists dans des fichiers et les tient à jour, pour que vous puissiez utiliser vos listes dans d’autres applications.</string>
     <string name="mirror_choose">Choisir un dossier</string>
     <string name="mirror_hint">clearsound y crée son propre dossier et n’écrit que dans celui-ci. Les modifications que vous apportez à ces fichiers sont écrasées. L’idéal est un emplacement à côté de votre musique.</string>
     <string name="mirror_ok">Dernière écriture\u00A0: %1$s</string>
@@ -262,6 +262,7 @@
     <string name="mirror_stop">Désactiver</string>
     <string name="mirror_stop_text">Ne plus écrire de fichiers\u00A0? Ceux qui existent sont conservés.</string>
     <string name="backup">Sauvegarde</string>
+    <string name="backup_text">Un fichier pour un nouveau téléphone ou après une réinstallation\u00A0: il rétablit les favoris, les playlists, l’historique d’écoute et les paramètres.</string>
     <string name="backup_save">Enregistrer une sauvegarde</string>
     <string name="backup_save_text">Enregistre les favoris, les playlists, l’historique d’écoute et les paramètres dans un fichier, mais pas la musique. Le fichier n’est pas chiffré.</string>
     <string name="backup_restore">Restaurer une sauvegarde</string>

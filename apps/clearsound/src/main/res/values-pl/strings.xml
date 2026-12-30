@@ -262,7 +262,7 @@
     <string name="clear_history">Wyczyść historię słuchania</string>
     <string name="clear_history_text">Wyczyścić historię słuchania? „Ostatnio odtwarzane” i „Często odtwarzane” będą puste. Ulubione i playlisty zostaną.</string>
     <string name="mirror_title">Ulubione jako pliki</string>
-    <string name="mirror_text">Zapisuje ulubione utwory, ulubionych wykonawców i playlisty jako pliki, które mogą odczytać inne aplikacje.</string>
+    <string name="mirror_text">Zapisuje ulubione utwory, ulubionych wykonawców i playlisty jako pliki i dba o ich aktualność, aby można było używać list w innych aplikacjach.</string>
     <string name="mirror_choose">Wybierz folder</string>
     <string name="mirror_hint">clearsound tworzy tam własny folder i zapisuje tylko w nim. Zmiany wprowadzone w tych plikach zostaną nadpisane. Najlepsze jest miejsce obok Twojej muzyki.</string>
     <string name="mirror_ok">Ostatni zapis: %1$s</string>
@@ -272,6 +272,7 @@
     <string name="mirror_stop">Wyłącz</string>
     <string name="mirror_stop_text">Nie zapisywać już plików? Istniejące pozostaną.</string>
     <string name="backup">Kopia zapasowa</string>
+    <string name="backup_text">Jeden plik na nowy telefon lub po ponownej instalacji aplikacji: przywraca ulubione, playlisty, historię słuchania i ustawienia.</string>
     <string name="backup_save">Zapisz kopię</string>
     <string name="backup_save_text">Zapisuje ulubione, playlisty, historię słuchania i ustawienia w pliku, ale bez muzyki. Plik nie jest zaszyfrowany.</string>
     <string name="backup_restore">Przywróć kopię</string>
