@@ -50,6 +50,8 @@ class FakeFolderSource : FolderSource {
         return contents[documentId]?.let { if (it.size > maxBytes) ByteArray(0) else it }
     }
 
+    override fun uriOf(treeUri: String, documentId: String) = "uri:$documentId"
+
     override suspend fun exists(file: SourceFile) = file.documentId in files
 }
 
@@ -67,4 +69,7 @@ class FakeTagReader : TagReader {
     }
 
     override fun readCover(uri: String): ByteArray? = null
+
+    val lyrics = mutableMapOf<String, List<String>>()
+    override fun readLyrics(uri: String): List<String> = lyrics[uri].orEmpty()
 }

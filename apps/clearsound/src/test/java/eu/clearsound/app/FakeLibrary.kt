@@ -1,6 +1,7 @@
 package eu.clearsound.app
 
 import android.net.Uri
+import eu.clearsound.core.library.rules.Lyrics
 import eu.clearsound.core.library.AddFolderResult
 import eu.clearsound.core.library.AlbumDetail
 import eu.clearsound.core.library.AlbumRow
@@ -192,6 +193,10 @@ open class FakeLibrary : LibraryRepository {
     }
     var playable: List<PlayableTrack> = emptyList()
     override suspend fun playable(ids: List<Long>) = ids.mapNotNull { id -> playable.firstOrNull { it.id == id } }
+    var lyrics: suspend (Long) -> Lyrics? = { null }
+    override suspend fun lyrics(trackId: Long): Lyrics? = lyrics.invoke(trackId)
+    var fileLyrics: (Uri) -> Lyrics? = { null }
+    override suspend fun lyrics(file: Uri): Lyrics? = fileLyrics.invoke(file)
     var trackOfFile: (Uri) -> Long? = { null }
     override suspend fun trackOfFile(file: Uri): Long? = trackOfFile.invoke(file)
     override suspend fun coverSource(albumId: Long): CoverSource = cover

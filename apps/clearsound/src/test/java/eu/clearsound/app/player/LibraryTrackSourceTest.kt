@@ -244,6 +244,7 @@ class LibraryTrackSourceTest {
         val reader = object : TagReader {
             override fun read(uri: String) = tags
             override fun readCover(uri: String) = covers[uri]
+            override fun readLyrics(uri: String) = emptyList<String>()
         }
         LibraryTrackSource(ApplicationProvider.getApplicationContext(), library, { null }, reader = reader)
     }

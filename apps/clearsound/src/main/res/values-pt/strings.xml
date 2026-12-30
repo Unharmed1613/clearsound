@@ -121,6 +121,9 @@
     <string name="repeat_one">Esta faixa</string>
     <string name="close_player">Fechar player</string>
     <string name="current_list">Lista atual</string>
+    <string name="lyrics">Letra</string>
+    <string name="lyrics_on">Visível</string>
+    <string name="lyrics_off">Oculta</string>
     <string name="position">Posição na faixa</string>
     <string name="position_of">%1$s de %2$s</string>
     <string name="sleep_timer">Timer de sono</string>

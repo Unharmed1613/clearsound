@@ -121,6 +121,9 @@
     <string name="repeat_one">Ce titre</string>
     <string name="close_player">Fermer le lecteur</string>
     <string name="current_list">Liste en cours</string>
+    <string name="lyrics">Paroles</string>
+    <string name="lyrics_on">Affichées</string>
+    <string name="lyrics_off">Masquées</string>
     <string name="position">Position dans le titre</string>
     <string name="position_of">%1$s sur %2$s</string>
     <string name="sleep_timer">Minuteur de mise en veille</string>

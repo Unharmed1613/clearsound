@@ -90,6 +90,8 @@ class SafFolderSource(context: Context) : FolderSource {
         }
     }
 
+    override fun uriOf(treeUri: String, documentId: String) = DocumentsContract.buildDocumentUriUsingTree(Uri.parse(treeUri), documentId).toString()
+
     override suspend fun exists(file: SourceFile): Boolean = try {
         resolver.query(Uri.parse(file.uri), arrayOf(Document.COLUMN_DOCUMENT_ID), null, null, null)
             ?.use { it.moveToFirst() } ?: false

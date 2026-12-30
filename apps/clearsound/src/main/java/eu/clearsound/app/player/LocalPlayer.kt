@@ -24,14 +24,14 @@ fun currentTrack(): State<Long?> {
 
 /** The place in the current track, as long as somebody can see it. */
 @Composable
-fun positionMs(): State<Long> {
+fun positionMs(everyMs: Long = 500): State<Long> {
     val player = LocalPlayer.current
     val lifecycle = LocalLifecycleOwner.current
-    return produceState(player.positionMs(), player, lifecycle) {
+    return produceState(player.positionMs(), player, lifecycle, everyMs) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = player.positionMs().coerceAtLeast(0)
-                delay(500)
+                delay(everyMs)
             }
         }
     }

@@ -21,7 +21,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from mutagen.flac import FLAC, Picture
-from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK
+from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK, USLT
 from mutagen.mp4 import MP4, MP4Cover
 from mutagen.oggopus import OggOpus
 from mutagen.oggvorbis import OggVorbis
@@ -107,6 +107,25 @@ def tag(path: Path, title, artists, album, album_artist=None, track=None, disc=N
     audio.save()
 
 
+def with_lyrics(path: Path, *texts: str) -> None:
+    """The first text gets a description in MP3 and a second field in FLAC and Opus; M4A has room for one."""
+    kind = path.suffix[1:]
+    if kind == "mp3":
+        tags = ID3(path)
+        for number, text in enumerate(texts):
+            tags.add(USLT(encoding=3, lang="deu", desc="" if number else "timed", text=text))
+        tags.save(path)
+    elif kind == "m4a":
+        audio = MP4(path)
+        audio["\xa9lyr"] = texts[0]
+        audio.save()
+    else:
+        audio = {"flac": FLAC, "opus": OggOpus}[kind](path)
+        for key, text in zip(("lyrics", "unsyncedlyrics"), texts):
+            audio[key] = text
+        audio.save()
+
+
 def base_set(target: Path) -> None:
     cover = red_png()
     for kind in ("mp3", "flac", "ogg", "opus", "m4a"):
@@ -118,6 +137,11 @@ def base_set(target: Path) -> None:
         path = target / f"two-genres.{kind}"
         tone(path)
         tag(path, f"Two genres {kind}", ["Björk"], "Genres", genre=["Rock", "Hip-Hop/Rap; Jazz"])
+    for kind in ("mp3", "flac", "opus", "m4a"):
+        path = target / f"lyrics.{kind}"
+        tone(path)
+        tag(path, f"Lyrics {kind}", ["Björk"], "Lyrics")
+        with_lyrics(path, "[00:01.00]Größe\n[00:02.00]zwei", "plain")
     tone(target / "no-tags.wav")
     tone(target / "no-tags.aac")
     (target / "empty.mp3").write_bytes(b"")

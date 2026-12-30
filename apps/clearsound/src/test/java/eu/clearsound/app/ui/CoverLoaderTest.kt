@@ -16,6 +16,7 @@ class CoverLoaderTest {
     private val asked = mutableListOf<String>()
     private val reader = object : TagReader {
         override fun read(uri: String): RawTags? = null
+        override fun readLyrics(uri: String) = emptyList<String>()
         override fun readCover(uri: String): ByteArray? {
             asked += uri
             return pictures[uri]

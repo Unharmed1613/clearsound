@@ -9,6 +9,9 @@ import com.kyant.taglib.AudioPropertiesReadStyle
 import com.kyant.taglib.TagLib
 import eu.clearsound.core.library.rules.bitsPerSample
 
+/** MP3 files add a description behind a colon. */
+private val LYRICS_KEYS = setOf("LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS", "SYNCEDLYRICS")
+
 /** Reads tags with TagLib. Files are opened for reading only; the save functions are never used. */
 class TagLibReader(context: Context) : TagReader {
     private val resolver = context.applicationContext.contentResolver
@@ -40,6 +43,12 @@ class TagLibReader(context: Context) : TagReader {
     override fun readCover(uri: String): ByteArray? = withFile(uri) { openFd ->
         TagLib.getFrontCover(openFd())?.data?.takeIf { it.isNotEmpty() }
     }
+
+    override fun readLyrics(uri: String): List<String> = withFile(uri) { openFd ->
+        TagLib.getMetadata(openFd(), readPictures = false)?.propertyMap?.entries
+            ?.filter { (key, _) -> key.uppercase().substringBefore(':') in LYRICS_KEYS }
+            ?.flatMap { (_, texts) -> texts.toList() }
+    }.orEmpty()
 
     /**
      * TagLib closes each descriptor it is given, so every call gets a detached copy.

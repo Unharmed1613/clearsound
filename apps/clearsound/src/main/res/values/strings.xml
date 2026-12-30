@@ -123,6 +123,9 @@
     <string name="repeat_one">This track</string>
     <string name="close_player">Close player</string>
     <string name="current_list">Current list</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="lyrics_on">Shown</string>
+    <string name="lyrics_off">Hidden</string>
     <string name="position">Position in the track</string>
     <string name="position_of">%1$s of %2$s</string>
     <string name="sleep_timer">Sleep timer</string>

@@ -24,8 +24,10 @@ import eu.clearsound.core.library.rules.LOCAL_AUTHORITY
 import eu.clearsound.core.library.rules.MirrorNames
 import eu.clearsound.core.library.rules.checkFolder
 import eu.clearsound.core.library.rules.folderName
+import eu.clearsound.core.library.scan.SafFolderSource
 import eu.clearsound.core.library.scan.ScanProgress
 import eu.clearsound.core.library.scan.ScanWorker
+import eu.clearsound.core.library.tags.TagLibReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,7 +46,8 @@ class RoomLibraryRepository private constructor(
     private val files: M3uFiles,
     private val mirrorFiles: Mirror,
     private val now: () -> Long,
-) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault, files), PlaylistEdits by RoomPlaylistEdits(db, files, now) {
+) : LibraryRepository, LibraryViews by RoomLibraryViews(db, Locale::getDefault, files), PlaylistEdits by RoomPlaylistEdits(db, files, now),
+    LyricsFinder by FileLyrics(db.queries(), SafFolderSource(context), TagLibReader(context)) {
     /** [mirror] is the one that is also used in the background. */
     constructor(context: Context, db: LibraryDatabase, mirror: Mirror, now: () -> Long) :
         this(context, db, M3uFiles(context.applicationContext.contentResolver), mirror, now)

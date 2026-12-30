@@ -121,6 +121,9 @@
     <string name="repeat_one">Bu parça</string>
     <string name="close_player">Oynatıcıyı kapat</string>
     <string name="current_list">Geçerli liste</string>
+    <string name="lyrics">Şarkı sözleri</string>
+    <string name="lyrics_on">Gösteriliyor</string>
+    <string name="lyrics_off">Gizli</string>
     <string name="position">Parçadaki konum</string>
     <string name="position_of">%1$s / %2$s</string>
     <string name="sleep_timer">Uyku zamanlayıcısı</string>

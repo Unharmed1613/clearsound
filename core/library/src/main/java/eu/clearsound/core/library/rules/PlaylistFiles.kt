@@ -1,8 +1,6 @@
 package eu.clearsound.core.library.rules
 
 import eu.clearsound.core.library.scan.isAudioFile
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
 
 /** One line of a list. [path] as written there. [artist] may name several. At least [path] or [title] is set. */
 data class ListEntry(
@@ -33,20 +31,13 @@ private val listColumns = listOf("playlist name")
 
 /** Tells the format by the content. Empty if there is no playlist in it, or far too much. */
 fun readPlaylists(bytes: ByteArray): List<ListedPlaylist> {
-    val text = decode(bytes).removePrefix("\uFEFF")
+    val text = decode(bytes)
     if ('\u0000' in text) return emptyList()
     val isM3u = text.startsWith(HEADER, ignoreCase = true)
     if (!isM3u) readCsv(text)?.let { return it }
     val entries = readLines(text, isM3u)
     if (entries.size > MAX_ENTRIES) return emptyList()
     return if (entries.isEmpty()) emptyList() else listOf(ListedPlaylist(null, entries))
-}
-
-/** Old programs write the code page of Windows. */
-private fun decode(bytes: ByteArray): String = try {
-    Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
-} catch (_: CharacterCodingException) {
-    bytes.toString(charset("windows-1252"))
 }
 
 /** [isM3u]: every line is a path. Otherwise it may also be "Artist - Title". */

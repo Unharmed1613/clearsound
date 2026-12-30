@@ -121,6 +121,9 @@
     <string name="repeat_one">Questo brano</string>
     <string name="close_player">Chiudi lettore</string>
     <string name="current_list">Lista attuale</string>
+    <string name="lyrics">Testo</string>
+    <string name="lyrics_on">Visibile</string>
+    <string name="lyrics_off">Nascosto</string>
     <string name="position">Posizione nel brano</string>
     <string name="position_of">%1$s di %2$s</string>
     <string name="sleep_timer">Timer di spegnimento</string>

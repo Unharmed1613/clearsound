@@ -121,6 +121,9 @@
     <string name="repeat_one">Ta skladba</string>
     <string name="close_player">Zapri predvajalnik</string>
     <string name="current_list">Trenutni seznam</string>
+    <string name="lyrics">Besedilo</string>
+    <string name="lyrics_on">Prikazano</string>
+    <string name="lyrics_off">Skrito</string>
     <string name="position">Položaj v skladbi</string>
     <string name="position_of">%1$s od %2$s</string>
     <string name="sleep_timer">Časovnik za spanje</string>

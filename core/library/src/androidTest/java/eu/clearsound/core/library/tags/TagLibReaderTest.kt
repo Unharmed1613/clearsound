@@ -54,6 +54,16 @@ class TagLibReaderTest {
         }
     }
 
+    @Test fun lyricsAreReadFromEveryFormat() {
+        for (name in listOf("lyrics.mp3", "lyrics.flac", "lyrics.opus", "lyrics.m4a")) {
+            val found = reader.readLyrics(asset(name))
+            assertTrue("$name $found", found.any { it.contains("[00:01.00]Größe\n[00:02.00]zwei") || it.contains("[00:01.00]Größe\r\n[00:02.00]zwei") })
+        }
+        assertTrue(reader.readLyrics(asset("lyrics.mp3")).any { "plain" in it })
+        assertTrue(reader.readLyrics(asset("lyrics.flac")).any { "plain" in it })
+        for (name in listOf("two-artists.mp3", "empty.mp3", "broken.flac")) assertEquals(name, emptyList<String>(), reader.readLyrics(asset(name)))
+    }
+
     @Test fun untaggedFilesHaveADurationAndNoCover() {
         for (name in listOf("no-tags.wav", "no-tags.aac")) {
             val uri = asset(name)

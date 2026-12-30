@@ -122,6 +122,9 @@
     <string name="repeat_one">هذه الأغنية</string>
     <string name="close_player">إغلاق المشغّل</string>
     <string name="current_list">القائمة الحالية</string>
+    <string name="lyrics">كلمات الأغنية</string>
+    <string name="lyrics_on">ظاهرة</string>
+    <string name="lyrics_off">مخفية</string>
     <string name="position">الموضع في الأغنية</string>
     <string name="position_of">\u2068%1$s\u2069 من \u2068%2$s\u2069</string>
     <string name="sleep_timer">مؤقّت النوم</string>

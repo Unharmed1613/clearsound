@@ -121,6 +121,9 @@
     <string name="repeat_one">यह गाना</string>
     <string name="close_player">प्लेयर बंद करें</string>
     <string name="current_list">मौजूदा सूची</string>
+    <string name="lyrics">गीत के बोल</string>
+    <string name="lyrics_on">दिख रहे हैं</string>
+    <string name="lyrics_off">छिपे हैं</string>
     <string name="position">गाने में स्थिति</string>
     <string name="position_of">%2$s में से %1$s</string>
     <string name="sleep_timer">स्लीप टाइमर</string>

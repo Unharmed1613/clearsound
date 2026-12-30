@@ -121,6 +121,9 @@
     <string name="repeat_one">Lagu ini</string>
     <string name="close_player">Tutup pemutar</string>
     <string name="current_list">Daftar saat ini</string>
+    <string name="lyrics">Lirik</string>
+    <string name="lyrics_on">Ditampilkan</string>
+    <string name="lyrics_off">Disembunyikan</string>
     <string name="position">Posisi dalam lagu</string>
     <string name="position_of">%1$s dari %2$s</string>
     <string name="sleep_timer">Timer tidur</string>

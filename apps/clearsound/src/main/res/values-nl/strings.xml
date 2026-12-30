@@ -121,6 +121,9 @@
     <string name="repeat_one">Dit nummer</string>
     <string name="close_player">Speler sluiten</string>
     <string name="current_list">Huidige lijst</string>
+    <string name="lyrics">Songtekst</string>
+    <string name="lyrics_on">Zichtbaar</string>
+    <string name="lyrics_off">Verborgen</string>
     <string name="position">Positie in het nummer</string>
     <string name="position_of">%1$s van %2$s</string>
     <string name="sleep_timer">Slaaptimer</string>

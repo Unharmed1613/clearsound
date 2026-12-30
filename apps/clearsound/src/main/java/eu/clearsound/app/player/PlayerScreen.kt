@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
@@ -84,13 +86,18 @@ import eu.clearsound.core.player.SleepTimer
 import kotlinx.coroutines.delay
 
 private val SMALLEST_COVER = 96.dp
+private val SMALLEST_TEXT = 200.dp
+
+/** Only there when the title has a text. */
+private class LyricsSwitch(val on: Boolean, val onChange: (Boolean) -> Unit)
 
 /** Buttons at the edge move out by the room around their icon, so that the icon ends where the cover does. */
 private val ICON_MARGIN = 12.dp
 
 @Composable
 fun PlayerScreen(
-    state: PlayerState, onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit,
+    state: PlayerState, showLyrics: Boolean, onShowLyrics: (Boolean) -> Unit,
+    onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onEqualizer: () -> Unit, onClose: () -> Unit,
 ) {
     val current = state.current ?: return
     var showSleep by rememberSaveable { mutableStateOf(false) }
@@ -104,6 +111,15 @@ fun PlayerScreen(
         remember { library.albumOfTrack(current.id) }.collectAsStateWithLifecycle(null).value
     }
     val openAlbum = album?.let { { onAlbum(it) } }
+    // Files from other apps share one id.
+    val loaded = key(current.id, current.artworkUri) { loadedLyrics(current) }
+    val lyrics = loaded?.text
+    // While the text is being read its place stays empty, instead of showing the cover for a moment.
+    val inPlaceOfCover = showLyrics && (loaded == null || lyrics != null)
+    val lyricsSwitch = lyrics?.let { LyricsSwitch(showLyrics, onShowLyrics) }
+    val text: @Composable (Modifier) -> Unit = { modifier ->
+        key(current.id, current.artworkUri) { if (lyrics == null) Spacer(modifier) else LyricsView(lyrics, state.isPlaying, modifier) }
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Header(current, artists, onArtist, onEqualizer, onClose)
         val onSleep = { showSleep = true }
@@ -113,13 +129,17 @@ fun PlayerScreen(
             val scrolling = Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0)
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                    SwipeableCover(current, state, openAlbum, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
-                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, onArtist, openAlbum, onSleep) }
+                    if (inPlaceOfCover) text(Modifier.weight(1f).fillMaxHeight().padding(bottom = 16.dp))
+                    else SwipeableCover(current, state, openAlbum, Modifier.padding(bottom = 16.dp).widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f).aspectRatio(1f))
+                    Column(Modifier.weight(1f).then(scrolling)) { Controls(current, artists, state, lyricsSwitch, onArtist, openAlbum, onSleep) }
                 }
             } else {
                 val room = constraints.maxHeight
-                CoverAbove(room, scrolling.padding(horizontal = 24.dp), { SwipeableCover(current, state, openAlbum, Modifier.fillMaxSize()) }) {
-                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, onArtist, openAlbum, onSleep) }
+                CoverAbove(
+                    room, scrolling.padding(horizontal = 24.dp), isText = inPlaceOfCover,
+                    { if (inPlaceOfCover) text(Modifier.fillMaxSize()) else SwipeableCover(current, state, openAlbum, Modifier.fillMaxSize()) },
+                ) {
+                    Column(Modifier.padding(top = 20.dp, bottom = 16.dp)) { Controls(current, artists, state, lyricsSwitch, onArtist, openAlbum, onSleep) }
                 }
             }
         }
@@ -137,19 +157,21 @@ private fun SwipeableCover(current: NowPlaying, state: PlayerState, onAlbum: (()
     }
 }
 
-/** The cover takes what the controls leave of [room]; when that is too little, everything scrolls. */
+/** The cover takes what the controls leave of [room], a text also the whole width; when that is too little, everything scrolls. */
 @Composable
-private fun CoverAbove(room: Int, modifier: Modifier, cover: @Composable () -> Unit, controls: @Composable () -> Unit) {
+private fun CoverAbove(room: Int, modifier: Modifier, isText: Boolean, cover: @Composable () -> Unit, controls: @Composable () -> Unit) {
     Layout(listOf(cover, controls), modifier) { (coverPart, controlPart), constraints ->
         val width = constraints.maxWidth
         val below = controlPart.first().measure(Constraints.fixedWidth(width))
-        val side = (room - below.height).coerceIn(minOf(SMALLEST_COVER.roundToPx(), width), width)
-        val above = coverPart.first().measure(Constraints.fixed(side, side))
-        val height = maxOf(room, side + below.height)
+        val left = room - below.height
+        val tall = if (isText) maxOf(left, SMALLEST_TEXT.roundToPx()) else left.coerceIn(minOf(SMALLEST_COVER.roundToPx(), width), width)
+        val wide = if (isText) width else tall
+        val above = coverPart.first().measure(Constraints.fixed(wide, tall))
+        val height = maxOf(room, tall + below.height)
         layout(width, height) {
-            val top = (height - side - below.height) / 2
-            above.place((width - side) / 2, top)
-            below.place(0, top + side)
+            val top = (height - tall - below.height) / 2
+            above.place((width - wide) / 2, top)
+            below.place(0, top + tall)
         }
     }
 }
@@ -179,7 +201,8 @@ private fun Header(
 
 @Composable
 private fun Controls(
-    current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, onArtist: (Long) -> Unit, onAlbum: (() -> Unit)?, onSleep: () -> Unit,
+    current: NowPlaying, artists: List<ArtistLink>, state: PlayerState, lyrics: LyricsSwitch?,
+    onArtist: (Long) -> Unit, onAlbum: (() -> Unit)?, onSleep: () -> Unit,
 ) {
     val c = LocalClearColors.current
     Row(verticalAlignment = Alignment.Top) {
@@ -206,7 +229,7 @@ private fun Controls(
     val target = remember(current.id) { SeekTarget() }
     LeftToRight {
         SeekBar(current, target)
-        TransportButtons(state, target, onSleep)
+        TransportButtons(state, target, lyrics, onSleep)
     }
 }
 
@@ -216,7 +239,7 @@ internal fun LeftToRight(content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 
 @Composable
-private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: () -> Unit) {
+private fun TransportButtons(state: PlayerState, target: SeekTarget, lyrics: LyricsSwitch?, onSleep: () -> Unit) {
     val c = LocalClearColors.current
     val player = LocalPlayer.current
     Row(
@@ -255,6 +278,9 @@ private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: ()
     }
     // The list is right below repeat.
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).offset(x = ICON_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        if (lyrics != null) ModeButton(
+            Icons.Rounded.Lyrics, stringResource(R.string.lyrics), lyrics.on, stringResource(if (lyrics.on) R.string.lyrics_on else R.string.lyrics_off),
+        ) { lyrics.onChange(!lyrics.on) }
         ModeButton(
             Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer), state.sleepTimer != SleepTimer.Off, sleepText(state.sleepTimer), onClick = onSleep,
         )
@@ -264,7 +290,7 @@ private fun TransportButtons(state: PlayerState, target: SeekTarget, onSleep: ()
     }
 }
 
-/** Shuffle, repeat and sleep timer: a filled circle when on, so color is not the only sign. */
+/** Shuffle, repeat, lyrics and sleep timer: a filled circle when on, so color is not the only sign. */
 @Composable
 private fun ModeButton(icon: ImageVector, label: String, on: Boolean, state: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = LocalClearColors.current

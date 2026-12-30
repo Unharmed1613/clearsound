@@ -121,6 +121,9 @@
     <string name="repeat_one">Esta canción</string>
     <string name="close_player">Cerrar reproductor</string>
     <string name="current_list">Lista actual</string>
+    <string name="lyrics">Letra</string>
+    <string name="lyrics_on">Visible</string>
+    <string name="lyrics_off">Oculta</string>
     <string name="position">Posición en la canción</string>
     <string name="position_of">%1$s de %2$s</string>
     <string name="sleep_timer">Temporizador de apagado</string>

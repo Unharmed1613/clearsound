@@ -33,7 +33,7 @@ sealed interface RestoreResult {
 }
 
 /** Everything the apps see of the library. */
-interface LibraryRepository : LibraryViews, PlaylistEdits {
+interface LibraryRepository : LibraryViews, PlaylistEdits, LyricsFinder {
     val folders: Flow<List<MusicFolder>>
     val scan: Flow<ScanProgress>
 

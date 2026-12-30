@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,6 +41,8 @@ fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit
     val hidden = remember { Animatable(if (open) 0f else 1f) }
     val close by rememberUpdatedState(onClose)
     val scope = rememberCoroutineScope()
+    // Here and not in the player, so that it is still chosen when the player opens again.
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
     var releaseVelocity by remember { mutableStateOf(0f) }
     LaunchedEffect(open) {
         val velocity = releaseVelocity
@@ -80,7 +83,7 @@ fun PlayerSheet(open: Boolean, onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit
                 ),
             color = LocalClearColors.current.page,
         ) {
-            PlayerScreen(shown, onArtist, onAlbum, onEqualizer, close)
+            PlayerScreen(shown, showLyrics, { showLyrics = it }, onArtist, onAlbum, onEqualizer, close)
         }
     }
 }

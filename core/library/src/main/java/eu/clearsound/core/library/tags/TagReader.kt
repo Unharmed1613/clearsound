@@ -25,4 +25,7 @@ interface TagReader {
 
     /** The front cover, else the first picture, else null. Never throws. */
     fun readCover(uri: String): ByteArray?
+
+    /** Every text that may be lyrics, as written in the file. Never throws. */
+    fun readLyrics(uri: String): List<String>
 }

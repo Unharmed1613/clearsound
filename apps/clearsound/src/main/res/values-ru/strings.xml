@@ -121,6 +121,9 @@
     <string name="repeat_one">Этот трек</string>
     <string name="close_player">Закрыть плеер</string>
     <string name="current_list">Текущий список</string>
+    <string name="lyrics">Текст песни</string>
+    <string name="lyrics_on">Показан</string>
+    <string name="lyrics_off">Скрыт</string>
     <string name="position">Позиция в треке</string>
     <string name="position_of">%1$s из %2$s</string>
     <string name="sleep_timer">Таймер сна</string>

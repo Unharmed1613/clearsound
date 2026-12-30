@@ -38,6 +38,9 @@ interface FolderSource {
 
     /** Null if it cannot be read right now; empty if it is larger than [maxBytes]. */
     suspend fun readFile(treeUri: String, documentId: String, maxBytes: Int): ByteArray?
+
+    /** The address of a file in a music folder. */
+    fun uriOf(treeUri: String, documentId: String): String
 }
 
 fun isAudioFile(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS
