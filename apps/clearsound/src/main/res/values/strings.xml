@@ -246,6 +246,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Classical</string>
     <string name="equalizer_electronic">Electronic</string>
+    <string name="loudness">Even out volume</string>
+    <string name="loudness_text">Works for files that contain volume information (ReplayGain or R128). Others stay as they are.</string>
     <string name="keep_history">Keep listening history</string>
     <string name="clear_history">Clear listening history</string>
     <string name="clear_history_text">Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.</string>

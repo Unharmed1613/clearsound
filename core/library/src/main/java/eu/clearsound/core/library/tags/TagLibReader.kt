@@ -7,7 +7,9 @@ import android.system.Os
 import android.system.OsConstants
 import com.kyant.taglib.AudioPropertiesReadStyle
 import com.kyant.taglib.TagLib
+import eu.clearsound.core.library.rules.Loudness
 import eu.clearsound.core.library.rules.bitsPerSample
+import eu.clearsound.core.library.rules.loudnessOf
 
 /** MP3 files add a description behind a colon. */
 private val LYRICS_KEYS = setOf("LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS", "SYNCEDLYRICS")
@@ -49,6 +51,12 @@ class TagLibReader(context: Context) : TagReader {
             ?.filter { (key, _) -> key.uppercase().substringBefore(':') in LYRICS_KEYS }
             ?.flatMap { (_, texts) -> texts.toList() }
     }.orEmpty()
+
+    override fun readLoudness(uri: String): Loudness? = withFile(uri) { openFd ->
+        // M4A files write the name of a program before the field.
+        TagLib.getMetadata(openFd(), readPictures = false)?.propertyMap?.entries
+            ?.associate { (key, values) -> key.substringAfterLast(':').uppercase() to values.toList() }?.let(::loudnessOf)
+    }
 
     /**
      * TagLib closes each descriptor it is given, so every call gets a detached copy.

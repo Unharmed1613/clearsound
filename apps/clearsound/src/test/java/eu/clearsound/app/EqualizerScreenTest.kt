@@ -1,5 +1,7 @@
 package eu.clearsound.app
 
+import eu.clearsound.app.settings.evensVolume
+import androidx.compose.ui.test.assertIsOn
 import android.app.Application
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -95,6 +98,16 @@ class EqualizerScreenTest {
     private fun SemanticsNodeInteraction.moveTo(db: Int) = performSemanticsAction(SemanticsActions.SetProgress) { it(db.toFloat()) }
     private fun showsValues(vararg values: String) = BANDS.zip(values).forEach { (band, value) -> band(band).assert(hasStateDescription(value)) }
 
+    @Test fun evenVolumeIsOffUntilSomebodyWantsIt() {
+        open(EqualizerSetting(on = false))
+        fun on() = runBlocking { evensVolume(settings).first() }
+        assertEquals(false, on())
+        rule.onNodeWithText("Even out volume").performScrollTo().assertIsOff().performClick()
+        waitUntil { on() }
+        rule.onNodeWithText("Even out volume").assertIsOn()
+        assertEquals("the equalizer is left alone", false, stored().on)
+    }
+
     @Test fun choosingAPresetMovesTheSliders() {
         open()
         showsValues("0 dB", "0 dB", "0 dB", "0 dB", "0 dB")
@@ -135,7 +148,7 @@ class EqualizerScreenTest {
         open(EqualizerSetting(on = false, preset = EqualizerPreset.ROCK))
         for (band in BANDS) band(band).assertIsNotEnabled()
         rule.onNodeWithText("Pop").assertIsNotEnabled()
-        rule.onNode(isToggleable()).assertIsOff().performClick()
+        rule.onNode(isToggleable() and hasText("Equalizer")).assertIsOff().performClick()
         for (band in BANDS) band(band).assertIsEnabled()
         rule.onNodeWithText("Pop").assertIsEnabled()
         waitUntil { stored() == EqualizerSetting(true, EqualizerPreset.ROCK) }

@@ -234,6 +234,8 @@
     <string name="equalizer_pop">流行</string>
     <string name="equalizer_classical">古典</string>
     <string name="equalizer_electronic">電子</string>
+    <string name="loudness">平衡音量</string>
+    <string name="loudness_text">適用於包含音量資訊（ReplayGain 或 R128）的檔案。其他檔案維持不變。</string>
     <string name="keep_history">保留收聽紀錄</string>
     <string name="clear_history">清除收聽紀錄</string>
     <string name="clear_history_text">要清除收聽紀錄嗎？「最近播放」和「經常播放」將會清空。收藏和播放清單會保留。</string>

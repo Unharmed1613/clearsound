@@ -3,6 +3,8 @@ package eu.clearsound.core.library.tags
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import eu.clearsound.core.library.rules.Gain
+import eu.clearsound.core.library.rules.Loudness
 import eu.clearsound.core.library.rules.splitGenres
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -62,6 +64,14 @@ class TagLibReaderTest {
         assertTrue(reader.readLyrics(asset("lyrics.mp3")).any { "plain" in it })
         assertTrue(reader.readLyrics(asset("lyrics.flac")).any { "plain" in it })
         for (name in listOf("two-artists.mp3", "empty.mp3", "broken.flac")) assertEquals(name, emptyList<String>(), reader.readLyrics(asset(name)))
+    }
+
+    @Test fun loudnessIsReadFromEveryFormat() {
+        for (name in listOf("loudness.mp3", "loudness.flac", "loudness.ogg", "loudness.m4a")) {
+            assertEquals(name, Loudness(Gain(-7.3f, 0.95f), Gain(-6.1f, 0.99f)), reader.readLoudness(asset(name)))
+        }
+        assertEquals(Loudness(Gain(-1f, null), Gain(1f, null)), reader.readLoudness(asset("loudness.opus")))
+        for (name in listOf("two-artists.mp3", "empty.mp3", "broken.flac")) assertNull(name, reader.readLoudness(asset(name)))
     }
 
     @Test fun untaggedFilesHaveADurationAndNoCover() {

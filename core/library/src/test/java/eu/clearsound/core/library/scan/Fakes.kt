@@ -70,6 +70,8 @@ class FakeTagReader : TagReader {
 
     override fun readCover(uri: String): ByteArray? = null
 
+    override fun readLoudness(uri: String) = null
+
     val lyrics = mutableMapOf<String, List<String>>()
     override fun readLyrics(uri: String): List<String> = lyrics[uri].orEmpty()
 }

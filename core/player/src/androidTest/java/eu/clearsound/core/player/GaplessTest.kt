@@ -236,6 +236,20 @@ class GaplessTest {
         assertSameSound(original(1) + original(2) + original(2), playToTheEnd(second))
     }
 
+    /** Each title has its volume from its first sample to its last, and none gets lost. */
+    @Test fun everyTitleHasItsVolumeUpToTheSeam() {
+        AssetPlaybackService.evensVolume.value = true
+        try {
+            start(listOf(id("wav", 1), id("flac", 2), id("flac", 1)))
+            val expected = original(1).times(0.5f) + original(2).times(0.25f) + original(1).times(0.5f)
+            assertSameSound(expected, playToTheEnd(id("flac", 1)))
+        } finally {
+            AssetPlaybackService.evensVolume.value = false
+        }
+    }
+
+    private fun ShortArray.times(volume: Float) = ShortArray(size) { Math.round(this[it] * volume).toShort() }
+
     @Test fun theEqualizerKeepsTheSeam() {
         AssetPlaybackService.equalizer.value = EqualizerGains(List(EQUALIZER_BANDS.size) { -6 })
         start(listOf(id("flac", 1), id("flac", 2)))

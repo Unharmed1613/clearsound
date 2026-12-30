@@ -244,6 +244,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Klassiek</string>
     <string name="equalizer_electronic">Elektronisch</string>
+    <string name="loudness">Volume gelijkmaken</string>
+    <string name="loudness_text">Werkt bij bestanden met volumegegevens (ReplayGain of R128). Andere blijven zoals ze zijn.</string>
     <string name="keep_history">Luistergeschiedenis bijhouden</string>
     <string name="clear_history">Luistergeschiedenis wissen</string>
     <string name="clear_history_text">Je luistergeschiedenis wissen? ‘Onlangs afgespeeld’ en ‘Vaak afgespeeld’ zijn dan leeg. Favorieten en afspeellijsten blijven.</string>

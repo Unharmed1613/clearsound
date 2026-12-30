@@ -57,6 +57,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /** Tells the app's own screens that a title was skipped; its name is in [UNPLAYABLE_TITLE]. */
 internal const val UNPLAYABLE = "eu.clearsound.core.player.UNPLAYABLE"
@@ -110,24 +111,43 @@ open class PlaybackService : MediaLibraryService() {
 
     internal val equalizerProcessor = EqualizerProcessor()
 
+    /** Whether titles are made equally loud. */
+    protected open fun evensVolume(): Flow<Boolean> = flowOf(false)
+
+    /** What the opened titles say about their loudness, by address; also while that is not used, so that switching works at once. */
+    private val volumes = ConcurrentHashMap<Uri, Volumes>()
+    internal val loudnessProcessor = LoudnessProcessor(::volumeOf)
+
+    /** An album played in order keeps its quiet titles quiet. Everywhere else each title counts for itself. */
+    internal fun volumeOf(item: MediaItem): Float {
+        val volumes = volumes[item.localConfiguration?.uri ?: return 1f] ?: return 1f
+        return if (!player.isShuffled && !item.isQueued && source.isAlbum(player.origin)) volumes.album else volumes.track
+    }
+
+    /** Where to read a title. Called by the loading thread just before it is opened, so its volume is known before its sound. */
+    internal suspend fun open(uri: Uri): Uri {
+        val file = source.locate(uri)
+        if (!volumes.containsKey(uri)) volumes[uri] = source.volumes(file) ?: Volumes(1f, 1f)
+        return file
+    }
+
     /** Further steps behind the equalizer; tests listen there. */
     internal open fun extraProcessors(): List<AudioProcessor> = emptyList()
 
-    /** The usual players of sound, only with the equalizer in between. */
+    /** The usual players of sound, only with loudness and equalizer in between. */
     private fun renderers() = object : DefaultRenderersFactory(this) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
             DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                .setAudioProcessors((listOf(equalizerProcessor) + extraProcessors()).toTypedArray())
+                .setAudioProcessors((listOf(loudnessProcessor, equalizerProcessor) + extraProcessors()).toTypedArray())
                 .build()
     }
 
     protected open fun buildPlayer(): ExoPlayer = ExoPlayer.Builder(this, renderers())
         .setMediaSourceFactory(
-            // Asked by the loading thread, just before a title is opened.
             DefaultMediaSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
-                spec.withUri(runBlocking { source.locate(spec.uri) })
+                spec.withUri(runBlocking { open(spec.uri) })
             })
                 // Files on the device do not get better by trying again.
                 .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(0)),
@@ -146,6 +166,7 @@ open class PlaybackService : MediaLibraryService() {
         }
         player = ListPlayer(exo, onUnplayable = ::tellUnplayable)
         scope.launch { equalizer().collect { equalizerProcessor.gains = it } }
+        scope.launch { evensVolume().collect { loudnessProcessor.isOn = it } }
         savedModes = scope.launch {
             withContext(disk) { store.load() }?.let { player.restoreModes(it.shuffle, it.repeatMode) }
         }

@@ -234,6 +234,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Klasik</string>
     <string name="equalizer_electronic">Elektronik</string>
+    <string name="loudness">Samakan volume</string>
+    <string name="loudness_text">Berlaku untuk file yang berisi informasi volume (ReplayGain atau R128). File lain tetap seperti semula.</string>
     <string name="keep_history">Simpan riwayat putar</string>
     <string name="clear_history">Hapus riwayat putar</string>
     <string name="clear_history_text">Hapus riwayat putar Anda? “Baru diputar” dan “Sering diputar” akan kosong. Favorit dan playlist tetap ada.</string>

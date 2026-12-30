@@ -244,6 +244,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Klasik</string>
     <string name="equalizer_electronic">Elektronik</string>
+    <string name="loudness">Ses düzeyini eşitle</string>
+    <string name="loudness_text">Ses düzeyi bilgisi (ReplayGain veya R128) içeren dosyalarda çalışır. Diğerleri olduğu gibi kalır.</string>
     <string name="keep_history">Dinleme geçmişini sakla</string>
     <string name="clear_history">Dinleme geçmişini sil</string>
     <string name="clear_history_text">Dinleme geçmişiniz silinsin mi? “Son dinlenenler” ve “Sık dinlenenler” boşalır. Favoriler ve çalma listeleri kalır.</string>

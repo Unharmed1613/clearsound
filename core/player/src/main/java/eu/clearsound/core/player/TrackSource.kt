@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.emptyFlow
  */
 data class PlayRequest(val ids: List<Long>, val startIndex: Int, val shuffle: Boolean? = null, val origin: String? = null)
 
+/** What to multiply the sound of a title with: on its own, and among the others of its album. */
+data class Volumes(val track: Float, val album: Float)
+
 /** What an app knows about its titles. The player itself knows no library. */
 interface TrackSource {
     /**
@@ -25,6 +28,12 @@ interface TrackSource {
 
     /** Where the title with the address [uri] can be read right now. */
     suspend fun locate(uri: Uri): Uri = uri
+
+    /** What evens out the file at [uri], as [locate] has found it. Null if nothing is known. Must not fail. */
+    suspend fun volumes(uri: Uri): Volumes? = null
+
+    /** Whether a list with this [PlayRequest.origin] is one album. Asked from any thread. */
+    fun isAlbum(origin: String?): Boolean = false
 
     /** The list a tap in the browsing tree starts, null if [mediaId] is a plain track id. */
     suspend fun listFor(mediaId: String): PlayRequest?

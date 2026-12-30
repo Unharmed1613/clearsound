@@ -10,7 +10,7 @@ import eu.clearsound.app.ui.SORT_KEYS
 import kotlinx.coroutines.flow.first
 
 // Every setting of the app. A new one belongs into one of these, too.
-private val SWITCHES = REVERSED_KEYS + listOf(KEEP_HISTORY, FINISH_TITLE, EQUALIZER_ON)
+private val SWITCHES = REVERSED_KEYS + listOf(KEEP_HISTORY, FINISH_TITLE, EQUALIZER_ON, EVENS_VOLUME)
 private val TEXTS = SORT_KEYS + listOf(ALBUM_VIEW, EQUALIZER_PRESET, EQUALIZER_CUSTOM)
 
 /** The settings that belong into a backup, by key. Those never touched are left out. */

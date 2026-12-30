@@ -2,6 +2,7 @@ package eu.clearsound.app.player
 
 import eu.clearsound.app.ClearSoundApp
 import eu.clearsound.app.settings.equalizerSetting
+import eu.clearsound.app.settings.evensVolume
 import eu.clearsound.app.settings.keepsHistory
 import eu.clearsound.app.ui.viewSettings
 import eu.clearsound.core.library.Library
@@ -21,4 +22,6 @@ class ClearSoundPlaybackService : PlaybackService() {
 
     override fun equalizer(): Flow<EqualizerGains?> =
         equalizerSetting(applicationContext.viewSettings).map { if (it.on) EqualizerGains(it.gains) else null }
+
+    override fun evensVolume(): Flow<Boolean> = evensVolume(applicationContext.viewSettings)
 }

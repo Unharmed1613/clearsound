@@ -264,6 +264,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Klasyka</string>
     <string name="equalizer_electronic">Elektronika</string>
+    <string name="loudness">Wyrównaj głośność</string>
+    <string name="loudness_text">Działa w przypadku plików z informacjami o głośności (ReplayGain lub R128). Inne pozostają bez zmian.</string>
     <string name="keep_history">Zapisuj historię słuchania</string>
     <string name="clear_history">Wyczyść historię słuchania</string>
     <string name="clear_history_text">Wyczyścić historię słuchania? „Ostatnio odtwarzane” i „Często odtwarzane” będą puste. Ulubione i playlisty zostaną.</string>

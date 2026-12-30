@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -137,7 +138,27 @@ fun EqualizerScreen(onBack: () -> Unit) {
             Presets(setting) { preset -> model.change { it.copy(preset = preset) } }
             val labels = labelWidth()
             setting.gains.forEachIndexed { band, db -> Band(EQUALIZER_BANDS[band], db, setting.on, labels) { model.move(band, it) } }
+            EvenVolume()
         }
+    }
+}
+
+/** Works with and without the equalizer. */
+@Composable
+private fun EvenVolume() {
+    val settings = LocalViewSettings.current
+    val model = viewModel { EvenVolumeViewModel(settings) }
+    val on = model.on.collectAsStateWithLifecycle(null).value ?: return
+    HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = LocalClearColors.current.soft)
+    SwitchRow(stringResource(R.string.loudness), on, model::set)
+    Explanation(stringResource(R.string.loudness_text))
+}
+
+private class EvenVolumeViewModel(private val settings: DataStore<Preferences>) : ViewModel() {
+    val on = evensVolume(settings)
+
+    fun set(on: Boolean) {
+        viewModelScope.launch { setEvensVolume(settings, on) }
     }
 }
 

@@ -1,5 +1,9 @@
 package eu.clearsound.app.player
 
+import eu.clearsound.core.library.rules.Gain
+import eu.clearsound.core.library.rules.Loudness
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import java.io.FileNotFoundException
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -233,11 +237,25 @@ class LibraryTrackSourceTest {
         assertNull(source.listFor("2"))
     }
 
+    @Test fun oneValueServesForTheOther() = runTest {
+        loudness["$foreign"] = Loudness(Gain(-6.0206f, null), null)
+        assertEquals(0.5f, opener.volumes(foreign)!!.album, 0.0001f)
+        loudness["$foreign"] = Loudness(Gain(-6.0206f, null), Gain(0f, null))
+        assertEquals(listOf(0.5f, 1f), opener.volumes(foreign)!!.run { listOf(track, album) }.map { Math.round(it * 100) / 100f })
+        assertNull(opener.volumes(Uri.parse("content://files/2")))
+    }
+
+    @Test fun onlyAlbumsAreAlbums() {
+        assertTrue(source.isAlbum(ListOrigin.Album("Debut", 7).encode()))
+        for (origin in listOf(null, ListOrigin.Favorites.encode(), ListOrigin.Folder("album", "p:M/album").encode(), "unknown")) assertFalse("$origin", source.isAlbum(origin))
+    }
+
     // Files from other apps
 
     private val foreign = Uri.parse("content://files/a%2Fb%20%23c/1")
     private var tags: RawTags? = null
     private val covers = mutableMapOf<String, ByteArray>()
+    private val loudness = mutableMapOf<String, Loudness>()
     private val files by lazy { Robolectric.buildContentProvider(OtherFiles::class.java).create("files").get() }
     private val opener by lazy {
         files
@@ -245,6 +263,7 @@ class LibraryTrackSourceTest {
             override fun read(uri: String) = tags
             override fun readCover(uri: String) = covers[uri]
             override fun readLyrics(uri: String) = emptyList<String>()
+            override fun readLoudness(uri: String) = loudness[uri]
         }
         LibraryTrackSource(ApplicationProvider.getApplicationContext(), library, { null }, reader = reader)
     }

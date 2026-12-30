@@ -1,5 +1,6 @@
 package eu.clearsound.app
 
+import eu.clearsound.app.settings.setEvensVolume
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -101,6 +102,7 @@ class BackupUiTest {
         setAlbumView(settings, AlbumView.LIST)
         setKeepsHistory(settings, false)
         setFinishesTitle(settings, true)
+        setEvensVolume(settings, true)
         setEqualizer(settings, EqualizerSetting(true, EqualizerPreset.CUSTOM, listOf(1, 2, 3, 4, 5)))
         val saved = settingsToSave(settings)
         assertEquals(settings.data.value.asMap().mapKeys { it.key.name }, saved)

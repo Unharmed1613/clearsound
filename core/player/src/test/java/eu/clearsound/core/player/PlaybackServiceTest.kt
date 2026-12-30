@@ -1,5 +1,6 @@
 package eu.clearsound.core.player
 
+import kotlinx.coroutines.runBlocking
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -71,6 +72,10 @@ class FakeSource : TrackSource {
         }
     }
 
+    var volumes = Volumes(0.5f, 0.25f)
+    override suspend fun volumes(uri: Uri) = volumes.takeIf { uri != Uri.parse("fake://8") }
+    override fun isAlbum(origin: String?) = origin == "album"
+
     /** Holds back the answer for this file. */
     val heldFiles = mutableMapOf<Uri, CompletableDeferred<Unit>>()
 
@@ -97,12 +102,14 @@ class TestService : PlaybackService() {
     override fun buildPlayer(): ExoPlayer =
         TestExoPlayerBuilder(this).setMediaSourceFactory(tracks).setClock(clock).build().also { exo = it }
     override fun equalizer() = equalizer
+    override fun evensVolume() = evensVolume
 
     companion object {
         var source = FakeSource()
         var tracks = FakeTracks()
         var clock = FakeClock(true)
         val equalizer = MutableStateFlow<EqualizerGains?>(null)
+        val evensVolume = MutableStateFlow(false)
     }
 }
 
@@ -285,6 +292,34 @@ class PlaybackServiceTest {
         running!!.destroy()
         running = null
         waitUntil { TestService.equalizer.subscriptionCount.value == 0 }
+    }
+
+    @Test fun theServiceFollowsTheSwitchForTheVolume() {
+        TestService.evensVolume.value = true
+        val service = start()
+        waitUntil { service.loudnessProcessor.isOn }
+        TestService.evensVolume.value = false
+        waitUntil { !service.loudnessProcessor.isOn }
+    }
+
+    @Test fun onlyAnAlbumInOrderKeepsItsQuietTitles() {
+        val service = start()
+        runBlocking { for (id in 1..8) assertEquals(Uri.parse("fake://$id"), service.open(Uri.parse("fake://$id"))) }
+        fun volume(index: Int = service.player.currentMediaItemIndex) = service.volumeOf(service.player.getMediaItemAt(index))
+        fun put(origin: String?) = service.player.setMediaItems(titles(listOf(1, 2, 3)).mapIndexed { i, item -> if (i == 0) item.withOrigin(origin) else item })
+        put("album")
+        assertEquals(0.25f, volume())
+        service.player.playNext(titles(listOf(4)))
+        assertEquals("queued", 0.5f, volume(1))
+        service.player.shuffleModeEnabled = true
+        assertEquals("shuffled", 0.5f, volume(0))
+        service.player.shuffleModeEnabled = false
+        assertEquals(0.25f, volume(0))
+        put("playlist")
+        assertEquals(0.5f, volume())
+        service.player.setMediaItems(titles(listOf(8, 0)))
+        assertEquals("says nothing", 1f, volume(0))
+        assertEquals("never opened, behind the queued one", 1f, volume(2))
     }
 
     /** Android 16 refuses the sound to an app in the background until its service shows a notification. */

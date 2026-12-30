@@ -1,10 +1,11 @@
 """Creates tagged test music from generated sine tones. No foreign recordings.
 
-Usage: python make-test-music.py <target folder> [--many 5000 | --artists | --playlists | --gapless]
+Usage: python make-test-music.py <target folder> [--many 5000 | --artists | --playlists | --gapless | --lyrics]
 --many creates a large collection instead: 200 artists, 10 tracks per album, with guests,
 samplers, CD folders and folder pictures.
 --artists creates folders of artists with artist.jpg and artist.nfo, as other programs write them.
 --playlists creates two albums with M3U files and lists as streaming services export them.
+--lyrics creates one album of longer tones with lyrics of its own: next to the file, in the tag, both and none.
 --gapless creates one tone cut in two in every format, to measure the seam between two titles.
 Needs ffmpeg on the PATH and mutagen (install it in a venv outside the repository).
 """
@@ -21,8 +22,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from mutagen.flac import FLAC, Picture
-from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK, USLT
-from mutagen.mp4 import MP4, MP4Cover
+from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK, TXXX, USLT
+from mutagen.mp4 import MP4, MP4Cover, MP4FreeForm
 from mutagen.oggopus import OggOpus
 from mutagen.oggvorbis import OggVorbis
 
@@ -126,6 +127,31 @@ def with_lyrics(path: Path, *texts: str) -> None:
         audio.save()
 
 
+def with_loudness(path: Path, track: float, album: float, track_peak: float = 0.95, album_peak: float = 0.99) -> None:
+    """In dB as ReplayGain, for Opus as R128, whose aim is 5 dB lower."""
+    kind = path.suffix[1:]
+    if kind == "opus":
+        audio = OggOpus(path)
+        audio["r128_track_gain"], audio["r128_album_gain"] = str(round((track - 5) * 256)), str(round((album - 5) * 256))
+        audio.save()
+        return
+    values = {"replaygain_track_gain": f"{track:.2f} dB", "replaygain_track_peak": f"{track_peak:.6f}",
+              "replaygain_album_gain": f"{album:.2f} dB", "replaygain_album_peak": f"{album_peak:.6f}"}
+    if kind == "mp3":
+        tags = ID3(path)
+        for key, value in values.items():
+            tags.add(TXXX(encoding=3, desc=key, text=value))
+        tags.save(path)
+        return
+    audio = {"flac": FLAC, "ogg": OggVorbis, "m4a": MP4}[kind](path)
+    for key, value in values.items():
+        if kind == "m4a":
+            audio[f"----:com.apple.iTunes:{key}"] = MP4FreeForm(value.encode())
+        else:
+            audio[key] = value
+    audio.save()
+
+
 def base_set(target: Path) -> None:
     cover = red_png()
     for kind in ("mp3", "flac", "ogg", "opus", "m4a"):
@@ -142,6 +168,11 @@ def base_set(target: Path) -> None:
         tone(path)
         tag(path, f"Lyrics {kind}", ["Björk"], "Lyrics")
         with_lyrics(path, "[00:01.00]Größe\n[00:02.00]zwei", "plain")
+    for kind in ("mp3", "flac", "ogg", "opus", "m4a"):
+        path = target / f"loudness.{kind}"
+        tone(path)
+        tag(path, f"Loudness {kind}", ["Björk"], "Loudness")
+        with_loudness(path, *((-1, 1) if kind == "opus" else (-7.3, -6.1)))
     tone(target / "no-tags.wav")
     tone(target / "no-tags.aac")
     (target / "empty.mp3").write_bytes(b"")
@@ -232,6 +263,33 @@ def artists(target: Path) -> None:
     drawing(without / "artist.jpg", "300x300", 90)
 
 
+def lyrics(target: Path) -> None:
+    """Each title is a minute long. Titles 1 and 2 also differ by 12 dB and say so."""
+    folder = target / "Die Generatoren" / "Mitlesen"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def timed(name: str, last: int = 60) -> str:
+        words = ("Ein Ton geht auf die Reise", "und kommt nicht weit", "", "er summt auf seine Weise", "die ganze lange Zeit")
+        return "\n".join(["[ti:" + name + "]"] + [f"[00:{second:02d}.00]{words[second // 4 % 5]}" for second in range(0, last, 4)])
+
+    arabic = "\n".join(f"[00:{second:02d}.00]{'النغمة تسافر بعيدا' if second % 8 else 'ثم تعود إلى البيت'}" for second in range(0, 60, 4))
+    plain = "Ohne Zeiten steht hier ein Text.\nEr hat zwei Strophen.\n\nDas ist die zweite,\nund sie ist kurz."
+    titles = (("Datei daneben", timed("Datei daneben"), None), ("Im Tag", None, timed("Im Tag")), ("Beides", plain, timed("Beides")),
+              ("Ohne Zeiten", None, plain), ("Ohne Text", None, None), ("Arabisch", arabic, None))
+    for number, (title, beside, inside) in enumerate(titles, 1):
+        path = folder / f"{number:02d} - {title}.mp3"
+        volume = 0.25 if number == 2 else 1
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"sine=frequency={330 + 40 * number}:duration=60",
+                        "-af", f"volume={volume}", "-map_metadata", "-1", *CODECS["mp3"], str(path)], check=True)
+        tag(path, title, ["Die Generatoren"], "Mitlesen", album_artist="Die Generatoren", track=str(number), date="2026", genre="Test", cover=red_png())
+        if inside:
+            with_lyrics(path, inside)
+        if beside:
+            path.with_suffix(".lrc").write_text(beside + "\n", "utf-8")
+        if number < 3:
+            with_loudness(path, -12 if number == 1 else 0, -6, track_peak=0.5 * volume)
+
+
 def playlists(target: Path) -> None:
     """Two albums, each with an M3U of its tracks, one list with gaps, a hidden one, and in "Import" files for the import."""
     lists = target / "Import"
@@ -307,6 +365,7 @@ def main() -> None:
     parser.add_argument("--artists", action="store_true")
     parser.add_argument("--playlists", action="store_true")
     parser.add_argument("--gapless", action="store_true")
+    parser.add_argument("--lyrics", action="store_true")
     args = parser.parse_args()
     args.target.mkdir(parents=True, exist_ok=True)
     if args.many:
@@ -315,6 +374,8 @@ def main() -> None:
         artists(args.target)
     elif args.playlists:
         playlists(args.target)
+    elif args.lyrics:
+        lyrics(args.target)
     elif args.gapless:
         gapless(args.target)
     else:

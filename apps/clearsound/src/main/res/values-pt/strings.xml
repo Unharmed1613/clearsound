@@ -254,6 +254,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Clássica</string>
     <string name="equalizer_electronic">Eletrônica</string>
+    <string name="loudness">Igualar o volume</string>
+    <string name="loudness_text">Funciona com arquivos que contêm informações de volume (ReplayGain ou R128). Os outros ficam como estão.</string>
     <string name="keep_history">Manter histórico de reprodução</string>
     <string name="clear_history">Apagar histórico de reprodução</string>
     <string name="clear_history_text">Apagar seu histórico de reprodução? “Tocadas recentemente” e “Tocadas com frequência” ficarão vazias. Favoritos e playlists serão mantidos.</string>

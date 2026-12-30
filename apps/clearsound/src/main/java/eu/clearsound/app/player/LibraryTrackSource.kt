@@ -1,5 +1,7 @@
 package eu.clearsound.app.player
 
+import eu.clearsound.core.library.rules.factor
+import eu.clearsound.core.player.Volumes
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -90,6 +92,12 @@ class LibraryTrackSource(
         val track = library.playable(listOf(uri.schemeSpecificPart.toLong())).firstOrNull()
         return Uri.parse((track ?: throw FileNotFoundException("$uri is gone")).uri)
     }
+
+    override suspend fun volumes(uri: Uri): Volumes? = withContext(Dispatchers.IO) {
+        reader.readLoudness("$uri")?.let { Volumes(track = factor(it.track ?: it.album), album = factor(it.album ?: it.track)) }
+    }
+
+    override fun isAlbum(origin: String?): Boolean = decodeOrigin(origin) is ListOrigin.Album
 
     override suspend fun played(id: Long, origin: String?) {
         if (keepsHistory()) library.addPlay(id, origin)

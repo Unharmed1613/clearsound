@@ -44,6 +44,12 @@ class AssetPlaybackService : PlaybackService() {
         }
 
         override suspend fun locate(uri: Uri): Uri = Uri.parse("asset:///${FILES[uri.schemeSpecificPart.toInt()]}")
+        /** The first parts of the cut tones are halved, the second ones quartered. */
+        override suspend fun volumes(uri: Uri): Volumes? = when {
+            "/part-1" in "$uri" -> Volumes(0.5f, 0.5f)
+            "/part-2" in "$uri" -> Volumes(0.25f, 0.25f)
+            else -> null
+        }
         override suspend fun listFor(mediaId: String): PlayRequest? = null
         override suspend fun children(parentId: String) = emptyList<MediaItem>()
         override suspend fun item(mediaId: String): MediaItem? = null
@@ -52,11 +58,13 @@ class AssetPlaybackService : PlaybackService() {
     }
 
     override fun equalizer() = equalizer
-    override fun extraProcessors() = listOf(TeeAudioProcessor(Loudness), TeeAudioProcessor(Recording))
+    override fun evensVolume() = evensVolume
+    override fun extraProcessors() = listOf(TeeAudioProcessor(Loudness), TeeAudioProcessor(Recording), SeamProbe())
     override fun buildPlayer() = super.buildPlayer().apply { addAnalyticsListener(Recording.outputs) }
 
     companion object {
         val equalizer = MutableStateFlow<EqualizerGains?>(null)
+        val evensVolume = MutableStateFlow(false)
     }
 }
 

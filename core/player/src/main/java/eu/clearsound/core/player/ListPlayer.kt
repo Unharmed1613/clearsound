@@ -38,7 +38,11 @@ class ListPlayer(
     val indexAfterEnd: Int get() = waiting.firstOrNull() ?: exo.currentTimeline.getFirstWindowIndex(exo.shuffleModeEnabled)
 
     /** Where the current list comes from, see [PlayRequest.origin]. */
-    var origin: String? = null
+    @Volatile var origin: String? = null
+        private set
+
+    /** The same as [getShuffleModeEnabled], but for any thread. */
+    @Volatile var isShuffled = false
         private set
 
     /** Begins anywhere, so numbers from an earlier service match nothing. */
@@ -130,6 +134,7 @@ class ListPlayer(
     /** Shuffle and repeat outlast the list they were saved with. */
     fun restoreModes(shuffle: Boolean, repeatMode: Int) {
         if (!shuffleChosen) exo.shuffleModeEnabled = shuffle
+        isShuffled = exo.shuffleModeEnabled
         if (!repeatChosen) exo.repeatMode = repeatMode
     }
 
@@ -327,6 +332,7 @@ class ListPlayer(
             exo.setShuffleOrder(FixedShuffleOrder(behindCurrent(shuffledFromCurrent(), exo.currentMediaItemIndex, waiting)))
         }
         exo.shuffleModeEnabled = enabled
+        isShuffled = enabled
     }
 
     private fun shuffledFromCurrent() = shuffledOrder(exo.mediaItemCount, exo.currentMediaItemIndex, random)

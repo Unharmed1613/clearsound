@@ -264,6 +264,8 @@
     <string name="equalizer_pop">Поп</string>
     <string name="equalizer_classical">Класика</string>
     <string name="equalizer_electronic">Електроніка</string>
+    <string name="loudness">Вирівнювати гучність</string>
+    <string name="loudness_text">Працює для файлів із даними про гучність (ReplayGain або R128). Інші залишаються без змін.</string>
     <string name="keep_history">Зберігати історію прослуховування</string>
     <string name="clear_history">Очистити історію прослуховування</string>
     <string name="clear_history_text">Очистити історію прослуховування? Списки «Нещодавно прослухані» та «Часто прослухувані» стануть порожніми. Вибране та плейлисти збережуться.</string>

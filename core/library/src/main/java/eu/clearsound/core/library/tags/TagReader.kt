@@ -1,5 +1,7 @@
 package eu.clearsound.core.library.tags
 
+import eu.clearsound.core.library.rules.Loudness
+
 /** The tags of one file as they are written in it, before any rule is applied. */
 data class RawTags(
     val title: String?,
@@ -28,4 +30,7 @@ interface TagReader {
 
     /** Every text that may be lyrics, as written in the file. Never throws. */
     fun readLyrics(uri: String): List<String>
+
+    /** Null if the file does not say how loud it is. Never throws. */
+    fun readLoudness(uri: String): Loudness?
 }

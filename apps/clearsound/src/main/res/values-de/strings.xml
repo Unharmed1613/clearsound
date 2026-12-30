@@ -244,6 +244,8 @@
     <string name="equalizer_pop">Pop</string>
     <string name="equalizer_classical">Klassik</string>
     <string name="equalizer_electronic">Elektronisch</string>
+    <string name="loudness">Lautstärke angleichen</string>
+    <string name="loudness_text">Wirkt bei Dateien mit Angaben zur Lautstärke (ReplayGain oder R128). Andere bleiben, wie sie sind.</string>
     <string name="keep_history">Hörverlauf merken</string>
     <string name="clear_history">Hörverlauf löschen</string>
     <string name="clear_history_text">Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Lieblingssongs und Playlists bleiben.</string>
