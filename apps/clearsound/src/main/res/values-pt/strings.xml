@@ -152,13 +152,6 @@
     <string name="status_unreachable">Inacessível. As faixas continuam na biblioteca.</string>
     <string name="status_no_permission">Falta o acesso. Escolha a pasta novamente.</string>
     <string name="status_empty">A pasta está vazia. “Ler novamente” remove as faixas dela.</string>
-    <string name="info">Sobre</string>
-    <string name="info_version">Versão %1$s</string>
-    <string name="info_rights">© 2026 Timo Genzen. O código-fonte é público, mas não é open source.</string>
-    <string name="info_privacy">Sem anúncios, sem conta. Esta versão não se conecta à internet.</string>
-    <string name="privacy_policy">Política de privacidade</string>
-    <string name="info_licenses">Bibliotecas utilizadas</string>
-    <string name="info_source">Código-fonte: %1$s</string>
     <plurals name="albums_count">
         <item quantity="one">%d álbum</item>
         <item quantity="many">%d de álbuns</item>

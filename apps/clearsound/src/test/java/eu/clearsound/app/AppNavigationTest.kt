@@ -221,8 +221,9 @@ class AppNavigationTest {
         button("Settings"); check("settings")
         rule.openTab("Library"); button("More actions")
         rule.onNodeWithText("Settings").performClick(); check("settings from the menu"); button("Back"); button("More actions")
-        rule.onNodeWithText("About", substring = true).performClick(); check("info")
-        rule.onNodeWithText("TagLib").performClick(); check("license")
+        rule.onNodeWithText("Info").performClick(); check("info")
+        rule.onNodeWithText("Libraries used").performScrollTo().performClick(); check("libraries")
+        rule.onNodeWithText("License texts").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun theBarStaysBelowTheFullPlayer() {

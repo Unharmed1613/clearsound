@@ -153,13 +153,6 @@
     <string name="status_unreachable">لا يمكن الوصول إليه. تبقى الأغاني في المكتبة.</string>
     <string name="status_no_permission">إذن الوصول مفقود. اختر المجلد مرة أخرى.</string>
     <string name="status_empty">المجلد فارغ. «إعادة القراءة» تزيل أغانيه.</string>
-    <string name="info">حول</string>
-    <string name="info_version">الإصدار \u2068%1$s\u2069</string>
-    <string name="info_rights">حقوق النشر © 2026 Timo Genzen. الشفرة المصدرية متاحة للعموم، لكنها ليست مفتوحة المصدر.</string>
-    <string name="info_privacy">بلا إعلانات وبلا حساب. لا يتصل هذا الإصدار بالإنترنت.</string>
-    <string name="privacy_policy">سياسة الخصوصية</string>
-    <string name="info_licenses">المكتبات المستخدمة</string>
-    <string name="info_source">الشفرة المصدرية: \u2068%1$s\u2069</string>
     <plurals name="albums_count">
         <item quantity="zero">%d ألبوم</item>
         <item quantity="one">ألبوم واحد</item>

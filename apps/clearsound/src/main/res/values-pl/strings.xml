@@ -152,13 +152,6 @@
     <string name="status_unreachable">Niedostępny. Utwory pozostają w bibliotece.</string>
     <string name="status_no_permission">Brak dostępu. Wybierz folder ponownie.</string>
     <string name="status_empty">Folder jest pusty. „Odczytaj ponownie” usunie jego utwory.</string>
-    <string name="info">O aplikacji</string>
-    <string name="info_version">Wersja %1$s</string>
-    <string name="info_rights">© 2026 Timo Genzen. Kod źródłowy jest publiczny, ale nie jest open source.</string>
-    <string name="info_privacy">Bez reklam, bez konta. Ta wersja nie łączy się z internetem.</string>
-    <string name="privacy_policy">Polityka prywatności</string>
-    <string name="info_licenses">Użyte biblioteki</string>
-    <string name="info_source">Kod źródłowy: %1$s</string>
     <plurals name="albums_count">
         <item quantity="one">%d album</item>
         <item quantity="few">%d albumy</item>

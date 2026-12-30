@@ -152,13 +152,6 @@
     <string name="status_unreachable">Niet bereikbaar. De nummers blijven in de bibliotheek.</string>
     <string name="status_no_permission">De toegang ontbreekt. Kies de map opnieuw.</string>
     <string name="status_empty">De map is leeg. ‘Opnieuw lezen’ verwijdert de nummers ervan.</string>
-    <string name="info">Over</string>
-    <string name="info_version">Versie %1$s</string>
-    <string name="info_rights">© 2026 Timo Genzen. De broncode is openbaar, maar niet open source.</string>
-    <string name="info_privacy">Geen advertenties, geen account. Deze versie maakt geen verbinding met internet.</string>
-    <string name="privacy_policy">Privacybeleid</string>
-    <string name="info_licenses">Gebruikte bibliotheken</string>
-    <string name="info_source">Broncode: %1$s</string>
     <plurals name="albums_count">
         <item quantity="one">%d album</item>
         <item quantity="other">%d albums</item>

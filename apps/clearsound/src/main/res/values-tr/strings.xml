@@ -152,13 +152,6 @@
     <string name="status_unreachable">Erişilemiyor. Parçalar kitaplıkta kalır.</string>
     <string name="status_no_permission">Erişim izni yok. Klasörü yeniden seçin.</string>
     <string name="status_empty">Klasör boş. “Yeniden oku” bu klasörün parçalarını kaldırır.</string>
-    <string name="info">Hakkında</string>
-    <string name="info_version">Sürüm %1$s</string>
-    <string name="info_rights">© 2026 Timo Genzen. Kaynak kodu herkese açıktır, ancak açık kaynak lisanslı değildir.</string>
-    <string name="info_privacy">Reklam yok, hesap yok. Bu sürüm internete bağlanmaz.</string>
-    <string name="privacy_policy">Gizlilik politikası</string>
-    <string name="info_licenses">Kullanılan kitaplıklar</string>
-    <string name="info_source">Kaynak kodu: %1$s</string>
     <plurals name="albums_count">
         <item quantity="one">%d albüm</item>
         <item quantity="other">%d albüm</item>

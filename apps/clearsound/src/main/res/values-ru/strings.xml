@@ -152,13 +152,6 @@
     <string name="status_unreachable">Недоступна. Треки остаются в медиатеке.</string>
     <string name="status_no_permission">Нет доступа. Выберите папку ещё раз.</string>
     <string name="status_empty">Папка пуста. «Прочитать заново» уберёт её треки.</string>
-    <string name="info">О приложении</string>
-    <string name="info_version">Версия %1$s</string>
-    <string name="info_rights">© 2026 Timo Genzen. Исходный код открыт для просмотра, но это не open source.</string>
-    <string name="info_privacy">Без рекламы и без учётной записи. Эта версия не подключается к интернету.</string>
-    <string name="privacy_policy">Политика конфиденциальности</string>
-    <string name="info_licenses">Используемые библиотеки</string>
-    <string name="info_source">Исходный код: %1$s</string>
     <plurals name="albums_count">
         <item quantity="one">%d альбом</item>
         <item quantity="few">%d альбома</item>

@@ -121,8 +121,8 @@ import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.player.yearsRoute
 import eu.clearsound.app.search.SearchScreen
 import eu.clearsound.app.settings.EqualizerScreen
-import eu.clearsound.app.settings.InfoScreen
-import eu.clearsound.app.settings.LicenseScreen
+import eu.clearsound.app.info.InfoScreen
+import eu.clearsound.app.info.ThisApp
 import eu.clearsound.app.settings.SettingsScreen
 import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.ui.AlbumSortButton
@@ -385,8 +385,7 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
     composable("settings") { SettingsScreen(it.onBack()) }
     composable("equalizer") { EqualizerScreen(it.onBack()) }
-    composable("info") { InfoScreen({ file -> it.to("license/$file")() }, it.onBack()) }
-    composable("license/{file}") { LicenseScreen(requireNotNull(it.arguments?.getString("file")), it.onBack()) }
+    composable("info") { InfoScreen(ThisApp, onBack = it.onBack()) }
 }
 
 /** From the player or the current list, which may lie above that very page. */
@@ -509,7 +508,7 @@ private fun AppMenu(onOpen: (String) -> Unit) {
                 listOf(
                     MenuEntry(stringResource(R.string.equalizer)) { onOpen("equalizer") },
                     MenuEntry(stringResource(R.string.settings)) { onOpen("settings") },
-                    MenuEntry(stringResource(R.string.info)) { onOpen("info") },
+                    MenuEntry(stringResource(R.string.info_page_title)) { onOpen("info") },
                 ),
             ) { open = false }
         }
