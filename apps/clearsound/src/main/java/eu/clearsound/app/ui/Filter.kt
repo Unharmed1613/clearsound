@@ -24,10 +24,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -88,6 +90,8 @@ fun FilterButton(filter: MutableStateFlow<LibraryFilter>) {
     if (open) FilterSheet(now, { change -> filter.update(change) }) { open = false }
 }
 
+private const val GENRES_AT_ONCE = 60
+
 /** Every tap works at once, and a second one takes the choice back. The years come first, as there may be hundreds of genres. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,12 +102,21 @@ private fun FilterSheet(filter: LibraryFilter, onChange: ((LibraryFilter) -> Lib
         onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = LocalClearColors.current.raised,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        // Hundreds of chips at once would hold up the sheet as it opens, so more come as the end draws near.
+        val scroll = rememberScrollState()
+        var shown by remember { mutableIntStateOf(GENRES_AT_ONCE) }
+        val total = genres?.value.orEmpty().size
+        LaunchedEffect(total) {
+            // With the height, so that it is asked again once the last ones have their place.
+            snapshotFlow { scroll.maxValue to (scroll.maxValue - scroll.value < scroll.viewportSize) }
+                .collect { (_, nearEnd) -> if (nearEnd && shown < total) shown += GENRES_AT_ONCE }
+        }
+        Column(Modifier.verticalScroll(scroll).padding(bottom = 16.dp)) {
             years?.value?.takeIf { it.isNotEmpty() }?.let { YearChoice(it, filter.years) { new -> onChange { it.copy(years = new) } } }
             genres?.value?.takeIf { it.isNotEmpty() }?.let { all ->
                 SectionTitle(stringResource(R.string.genres))
                 Chips {
-                    for (genre in all) {
+                    for (genre in all.take(shown)) {
                         val chosen = filter.genreId == genre.id
                         Choice(genre.label(), chosen) { onChange { it.copy(genreId = if (chosen) null else genre.id) } }
                     }

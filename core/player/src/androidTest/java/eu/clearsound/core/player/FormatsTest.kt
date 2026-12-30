@@ -138,7 +138,8 @@ class FormatsTest {
         fun loudness(gains: EqualizerGains?): Int {
             AssetPlaybackService.equalizer.value = gains
             play(6)
-            waitUntil("the tone plays") { connection.state.value.let { it.isPlaying && it.current?.id == 6L } }
+            // New values are reached in small steps; only what follows them counts.
+            waitUntil("the tone plays") { connection.state.value.let { it.isPlaying && it.current?.id == 6L } && connection.positionMs() >= 200 }
             Loudness.highest = 0
             main { connection.seekTo(300) }
             waitUntil("the tone ends") { !connection.state.value.isPlaying }

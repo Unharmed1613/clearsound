@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -141,6 +142,21 @@ class FilterUiTest {
         allGenres.value = allGenres.value.drop(1)
         rule.waitForIdle()
         shows("Loud", "Smooth", "Plain")
+    }
+
+    @Test fun hundredsOfGenresComeInParts() {
+        allGenres.value = (1L..500).map { GenreRow(it, "Genre $it", 1) }
+        rule.onNodeWithContentDescription("Filter").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Genre 1").assertExists()
+        rule.onNodeWithText("Genre 500").assertDoesNotExist()
+        var last = 0
+        while (last < 500) {
+            val next = (last + 1..500).lastOrNull { rule.onAllNodesWithText("Genre $it").fetchSemanticsNodes().isNotEmpty() }
+            last = checkNotNull(next) { "Nothing comes after $last" }
+            rule.onNodeWithText("Genre $last").performScrollTo()
+            rule.waitForIdle()
+        }
     }
 
     @Test fun sortingStaysWithAFilter() {
