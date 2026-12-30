@@ -24,6 +24,7 @@ internal class LoudnessProcessor(private val volumeOf: (MediaItem) -> Float) : B
     @Volatile var isOn = false
 
     private var title = 1f
+    private var entry: Long? = null
     private var now = 1f
     private var target = 1f
     private var step = 0f
@@ -36,7 +37,11 @@ internal class LoudnessProcessor(private val volumeOf: (MediaItem) -> Float) : B
     }
 
     override fun onFlush(streamMetadata: StreamMetadata) {
-        streamMetadata.item()?.let { title = volumeOf(it) }
+        streamMetadata.item()?.let {
+            // A jump within a title keeps its volume, even if the list was shuffled in the meantime.
+            if (it.entry == null || it.entry != entry) title = volumeOf(it)
+            entry = it.entry
+        }
         target = if (isOn) title else 1f
         now = target
         framesLeft = 0

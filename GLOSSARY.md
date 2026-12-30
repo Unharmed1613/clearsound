@@ -27,6 +27,10 @@ _Avoid_: Stil, Kategorie
 **Jahr** und **Jahrzehnt** (`YearRow`):
 Das Jahr eines **Albums** aus den Tags seiner Titel. Ein Jahrzehnt reicht von 1990 bis 1999. Jahre vor 1000 und nach 2999 sind Fehler im Tag und zählen als „ohne Jahr“.
 
+**Filter** (`LibraryFilter`):
+Schränkt „Interpreten“ und „Alben“ auf ein **Genre** und ein **Jahr** oder Jahrzehnt ein. Beides muss auf demselben **Album** zusammentreffen. Jeder der beiden Reiter hat seinen eigenen; nach dem Beenden der App sind sie leer.
+_Avoid_: Suche, Sortierung
+
 **Album** (`Album`):
 **Titel** mit gleichem Album-Tag und gleichem Album-Interpreten. Fehlt der Album-Interpret, gehören nur Titel aus demselben Ordner zusammen (CD-Unterordner zählen zum Ordner darüber). Fehlt der Album-Tag, gilt der Ordner als Album.
 _Avoid_: Platte, Sammlung
@@ -131,9 +135,17 @@ _Avoid_: Springen (das ist der Wechsel des Titels), Vorhören
 Der Knopf in Androids Schnelleinstellungen, der die **laufende Liste** weiterspielt oder pausiert, auch wenn die App beendet ist. Gibt es nichts zum Weiterhören, öffnet er die App.
 _Avoid_: Widget (das gibt es nicht), Kachel für die Cover auf der **Startseite**
 
+**Songtext** (`Lyrics`):
+Der Text eines **Titels** aus einer LRC-Datei mit demselben Namen daneben oder aus dem Tag, nie aus dem Internet. Mit Zeitangaben läuft er mit, und ein Tipp auf eine Zeile springt dorthin. Ein Text mit Zeiten geht vor einem ohne.
+_Avoid_: Lyrics (in deutschen Texten), Untertitel
+
+**Lautstärkeausgleich** (`Loudness`, `Volumes`, in der App „Lautstärke angleichen“):
+Spielt **Titel** gleich laut, sofern ihre Dateien sagen, wie laut sie sind (ReplayGain oder R128). Die App misst nicht selbst. Ein **Album** der Reihe nach bekommt einen gemeinsamen Wert, sonst zählt jeder Titel für sich.
+_Avoid_: Equalizer, Normalisierung
+
 **Equalizer** (`EqualizerSetting`, `EqualizerGains`):
 Hebt oder senkt fünf Bereiche von tief bis hoch, für alles, was spielt. Wird etwas angehoben, wird das Ganze um die höchste Anhebung leiser, damit nichts verzerrt.
-_Avoid_: Lautstärkeausgleich (der gleicht Titel aneinander an und ist nicht gebaut)
+_Avoid_: **Lautstärkeausgleich** (der gleicht Titel aneinander an)
 
 **Voreinstellung** (`EqualizerPreset`):
 Feste Werte für den **Equalizer**, etwa Bass oder Stimme. Bewegt man einen Regler, wird daraus „Eigene“; diese Werte bleiben gemerkt.

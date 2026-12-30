@@ -13,6 +13,7 @@ class LoudnessTest {
             assertEquals(text, Gain(db, null), track(text))
         }
         assertEquals(Gain(-1f, 0.988f), track("-1 dB", "0.988"))
+        assertEquals(Gain(-1f, 0.98765432f), track("-1 dB", "0.98765432109"))
     }
 
     @Test fun nonsenseIsNoValue() {

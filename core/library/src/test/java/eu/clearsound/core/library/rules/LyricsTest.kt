@@ -40,7 +40,8 @@ class LyricsTest {
         }
     }
 
-    @Test fun bothEncodingsAreRead() {
+    @Test fun allEncodingsAreRead() {
+        for (utf16 in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) assertEquals("Größe", decode("\uFEFFGröße".toByteArray(utf16)))
         assertEquals("Größe", decode("\uFEFFGröße".toByteArray()))
         assertEquals("Größe", decode("Größe".toByteArray(charset("windows-1252"))))
     }

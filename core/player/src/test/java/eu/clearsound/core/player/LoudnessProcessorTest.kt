@@ -73,6 +73,25 @@ class LoudnessProcessorTest {
         assertArrayEquals(flat(250), processor.run(flat(1_000)))
     }
 
+    @Test fun aJumpWithinATitleKeepsItsVolume() {
+        var volume = 0.5f
+        fun entry(number: Long): StreamMetadata {
+            val item = MediaItem.Builder().setMediaId("1").build().asEntry(number)
+            val timeline = FakeTimeline(FakeTimeline.TimelineWindowDefinition.Builder().setUid(1).setMediaItem(item).build())
+            return StreamMetadata.Builder().setTimeline(timeline).setPeriodUid(timeline.getUidOfPeriod(0)).build()
+        }
+        val processor = LoudnessProcessor { volume }.apply {
+            isOn = true
+            configure(AudioFormat(RATE, 1, C.ENCODING_PCM_16BIT))
+            flush(entry(1))
+        }
+        volume = 0.25f
+        processor.flush(entry(1))
+        assertArrayEquals(flat(500), processor.run(flat(1_000)))
+        processor.flush(entry(2))
+        assertArrayEquals(flat(250), processor.run(flat(1_000)))
+    }
+
     @Test fun aPlayerThatNamesNoTitleChangesNothing() {
         val processor = processor(1)
         processor.flush(StreamMetadata.DEFAULT)

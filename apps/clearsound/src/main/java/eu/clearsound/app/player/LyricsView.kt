@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,13 +59,12 @@ fun loadedLyrics(current: NowPlaying): LoadedLyrics? {
 
 /** A text with times goes along with the music, and a tap on a line jumps there. */
 @Composable
-fun LyricsView(lyrics: Lyrics, isPlaying: Boolean, modifier: Modifier) {
+fun LyricsView(lyrics: Lyrics, list: LazyListState, isPlaying: Boolean, modifier: Modifier) {
     val position = positionMs(everyMs = 100)
     val now by remember(lyrics, position) { derivedStateOf { lyrics.lineAt(position.value) } }
     if (lyrics.isTimed) KeepScreenOn(isPlaying)
     BoxWithConstraints(modifier) {
         val height = constraints.maxHeight
-        val list = rememberLazyListState()
         var byHand by remember { mutableStateOf(false) }
         LaunchedEffect(list) {
             list.interactionSource.interactions.collectLatest {

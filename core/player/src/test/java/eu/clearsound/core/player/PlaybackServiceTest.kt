@@ -322,6 +322,18 @@ class PlaybackServiceTest {
         assertEquals("never opened, behind the queued one", 1f, volume(2))
     }
 
+    @Test fun changedTagsCountTheNextTimeATitleBegins() {
+        val service = start()
+        val uri = Uri.parse("fake://1")
+        val item = titles(listOf(1)).single()
+        runBlocking { service.open(uri) }
+        TestService.source.volumes = Volumes(0.8f, 0.8f)
+        runBlocking { service.open(uri, fromStart = false) }
+        assertEquals(0.5f, service.volumeOf(item))
+        runBlocking { service.open(uri) }
+        assertEquals(0.8f, service.volumeOf(item))
+    }
+
     /** Android 16 refuses the sound to an app in the background until its service shows a notification. */
     @Test fun aPlayKeyPutsTheServiceInTheForegroundBeforeItPlays() {
         val service = start()

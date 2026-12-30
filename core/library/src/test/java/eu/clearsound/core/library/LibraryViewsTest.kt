@@ -624,11 +624,14 @@ class LibraryViewsTest {
                 batch.map {
                     val album = it / 10
                     val file = SourceFile("p:M/$album/$it.mp3", "u", "p:M/$album", "$it.mp3", 1, 1)
-                    TrackWrite.of(folderId, file, rawTags("T$it", listOf("Artist ${album % 200}"), album = "Album $album"), 1)
+                    TrackWrite.of(folderId, file, rawTags("T$it", listOf("Artist ${album % 200}"), album = "Album $album").copy(genres = listOf("Genre ${it % 50}"), year = 1970 + album % 50), 1)
                 },
             )
         }
         val fastest = (1..3).minOf { measureTime { assertEquals(200, views.artists.first().size) } }
         assertTrue("$fastest", fastest < 1.seconds)
+        val genre = views.genres.first().first().id
+        val filtered = (1..3).minOf { measureTime { assertTrue(views.matching(LibraryFilter(genre, YearFilter(1970..1979))).first().albums.isNotEmpty()) } }
+        assertTrue("$filtered", filtered < 0.3.seconds)
     }
 }

@@ -13,7 +13,7 @@ private val SENSIBLE_DB = -30f..20f
 
 /** R128 aims at -23 LUFS, ReplayGain 2 at -18. */
 private const val R128_TO_REPLAYGAIN = 5f
-private val number = Regex("""^\s*([+-]?\d{1,9}(?:[.,]\d{1,9})?)\s*(?:dB)?\s*$""", RegexOption.IGNORE_CASE)
+private val number = Regex("""^\s*([+-]?\d{1,9}(?:[.,]\d{1,30})?)\s*(?:dB)?\s*$""", RegexOption.IGNORE_CASE)
 
 /** [values] by the name of the field in capital letters. Null if they say nothing useful. */
 fun loudnessOf(values: Map<String, List<String>>): Loudness? {

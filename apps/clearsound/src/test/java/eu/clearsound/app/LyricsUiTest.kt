@@ -139,6 +139,16 @@ class LyricsUiTest {
         rule.onNodeWithText("four").assertIsDisplayed()
     }
 
+    @Test fun theCoverStaysWhileTheNextTitleIsLookedAt() {
+        show(1)
+        player.nowPlaying(3)
+        rule.waitForIdle()
+        library.lyrics = { CompletableDeferred<Unit>().await(); null }
+        player.nowPlaying(5)
+        rule.waitForIdle()
+        covers(1)
+    }
+
     @Test fun aClosedPlayerRemembersTheChoice() {
         show(2)
         rule.onNodeWithContentDescription("Close player").performClick()

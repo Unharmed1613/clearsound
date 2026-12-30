@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -88,6 +89,8 @@ import kotlinx.coroutines.delay
 private val SMALLEST_COVER = 96.dp
 private val SMALLEST_TEXT = 200.dp
 
+private class PlaceOfCover(var hasText: Boolean)
+
 /** Only there when the title has a text. */
 private class LyricsSwitch(val on: Boolean, val onChange: (Boolean) -> Unit)
 
@@ -114,11 +117,15 @@ fun PlayerScreen(
     // Files from other apps share one id.
     val loaded = key(current.id, current.artworkUri) { loadedLyrics(current) }
     val lyrics = loaded?.text
-    // While the text is being read its place stays empty, instead of showing the cover for a moment.
-    val inPlaceOfCover = showLyrics && (loaded == null || lyrics != null)
+    // While the next text is being read, whatever was there keeps its place: an empty one instead of a text, or the cover on its glide.
+    val before = remember { PlaceOfCover(showLyrics) }
+    val inPlaceOfCover = showLyrics && if (loaded == null) before.hasText else lyrics != null
+    SideEffect { before.hasText = inPlaceOfCover }
+    // Out here, so that turning the phone keeps the place in the text.
+    val list = key(current.id, current.artworkUri) { rememberLazyListState() }
     val lyricsSwitch = lyrics?.let { LyricsSwitch(showLyrics, onShowLyrics) }
     val text: @Composable (Modifier) -> Unit = { modifier ->
-        key(current.id, current.artworkUri) { if (lyrics == null) Spacer(modifier) else LyricsView(lyrics, state.isPlaying, modifier) }
+        key(current.id, current.artworkUri) { if (lyrics == null) Spacer(modifier) else LyricsView(lyrics, list, state.isPlaying, modifier) }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Header(current, artists, onArtist, onEqualizer, onClose)

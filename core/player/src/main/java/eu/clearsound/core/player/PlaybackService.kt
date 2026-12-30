@@ -124,10 +124,13 @@ open class PlaybackService : MediaLibraryService() {
         return if (!player.isShuffled && !item.isQueued && source.isAlbum(player.origin)) volumes.album else volumes.track
     }
 
-    /** Where to read a title. Called by the loading thread just before it is opened, so its volume is known before its sound. */
-    internal suspend fun open(uri: Uri): Uri {
+    /**
+     * Where to read a title. Called by the loading thread just before it is opened, so its volume is
+     * known before its sound. [fromStart]: the tags may have changed since the title was last played.
+     */
+    internal suspend fun open(uri: Uri, fromStart: Boolean = true): Uri {
         val file = source.locate(uri)
-        if (!volumes.containsKey(uri)) volumes[uri] = source.volumes(file) ?: Volumes(1f, 1f)
+        if (fromStart || !volumes.containsKey(uri)) volumes[uri] = source.volumes(file) ?: Volumes(1f, 1f)
         return file
     }
 
@@ -147,7 +150,7 @@ open class PlaybackService : MediaLibraryService() {
     protected open fun buildPlayer(): ExoPlayer = ExoPlayer.Builder(this, renderers())
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
-                spec.withUri(runBlocking { open(spec.uri) })
+                spec.withUri(runBlocking { open(spec.uri, fromStart = spec.position == 0L) })
             })
                 // Files on the device do not get better by trying again.
                 .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(0)),
