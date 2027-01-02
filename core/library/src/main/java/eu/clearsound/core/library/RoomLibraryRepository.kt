@@ -60,7 +60,8 @@ class RoomLibraryRepository private constructor(
     private val mirrorDao = db.mirror()
     private val backup = RoomBackup(db, now)
     private val folderChanges = Mutex()
-    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Lives as long as the app. Tests end it before they close the database. */
+    internal val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val folders: Flow<List<MusicFolder>> = dao.watchFolders()
 

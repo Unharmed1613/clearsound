@@ -16,6 +16,8 @@ import eu.clearsound.core.library.rules.rawTags
 import eu.clearsound.core.library.scan.FakeFolderSource
 import eu.clearsound.core.library.scan.FakeTagReader
 import eu.clearsound.core.library.scan.Scanner
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -226,5 +228,6 @@ class RoomBackupTest {
         assertEquals(mapOf("on" to true), (restore(out.toString("UTF-8")) as RestoreResult.Done).restored.settings)
         assertEquals(listOf("Song 1", "Song 2"), new.hearts())
         assertEquals(listOf(null, null, null), new.db.backup().plays().map { it.origin })
+        library.background.coroutineContext.job.cancelAndJoin()
     }
 }

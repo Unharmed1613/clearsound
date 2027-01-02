@@ -12,8 +12,10 @@ import eu.clearsound.core.library.RoomLibraryRepository
 import eu.clearsound.core.library.db.LibraryDatabase
 import eu.clearsound.core.library.rules.LOCAL_AUTHORITY
 import eu.clearsound.core.library.rules.MirrorNames
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -38,7 +40,10 @@ class MirrorAccessTest {
         library = RoomLibraryRepository(context, db, Mirror(db, store) { 1 }) { 100 }
     }
 
-    @After fun close() = db.close()
+    @After fun close() {
+        runBlocking { library.background.coroutineContext.job.cancelAndJoin() }
+        db.close()
+    }
 
     private fun tree(id: String, authority: String = LOCAL_AUTHORITY): Uri = DocumentsContract.buildTreeDocumentUri(authority, id)
 
