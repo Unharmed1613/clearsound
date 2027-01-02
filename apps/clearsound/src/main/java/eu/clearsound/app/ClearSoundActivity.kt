@@ -11,7 +11,7 @@ import eu.clearsound.app.player.OpenedFileViewModel
 import eu.clearsound.core.design.ClearTheme
 import eu.clearsound.core.library.Library
 
-class MainActivity : ComponentActivity() {
+class ClearSoundActivity : ComponentActivity() {
     private val app get() = application as ClearSoundApp
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,12 +37,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        app.visible = this
         app.musicCheck.onOpen()
         app.player.connect()
     }
 
     override fun onStop() {
-        app.player.release(restarts = isChangingConfigurations)
+        // When the app opens itself again, the new activity has the player already (chooseAfterRestart).
+        if (app.visible === this) {
+            app.visible = null
+            app.player.release(restarts = isChangingConfigurations)
+        }
         // Hearts and playlists only change while the app is open.
         if (!isChangingConfigurations) Library.repository(this).updateMirror()
         super.onStop()

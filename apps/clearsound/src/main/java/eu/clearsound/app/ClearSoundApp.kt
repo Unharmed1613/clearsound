@@ -23,6 +23,9 @@ import kotlinx.coroutines.MainScope
 class ClearSoundApp : Application(), SingletonImageLoader.Factory {
     val musicCheck by lazy { MusicCheck(Library.repository(this), SystemClock::elapsedRealtime) }
 
+    /** The one that started last, until it stops. */
+    var visible: ClearSoundActivity? = null
+
     /** Ends with the process. */
     val scope = MainScope()
 

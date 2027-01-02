@@ -102,15 +102,15 @@ class OpenPlaylistTest {
 
     @Test fun handsTheFileOnToTheOneActivity() {
         val next = handedOn(Intent(Intent.ACTION_VIEW, file))!!
-        assertEquals(MainActivity::class.java.name, next.component?.className)
+        assertEquals(ClearSoundActivity::class.java.name, next.component?.className)
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION
         assertEquals(flags, next.flags)
         assertEquals(file, next.clipData!!.getItemAt(0).uri)
         assertNull(handedOn(send(null)))
     }
 
-    private fun launch(uri: Uri = file, flags: Int = 0): ActivityScenario<MainActivity> {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).addFlags(flags)
+    private fun launch(uri: Uri = file, flags: Int = 0): ActivityScenario<ClearSoundActivity> {
+        val intent = Intent(ApplicationProvider.getApplicationContext(), ClearSoundActivity::class.java).addFlags(flags)
         intent.clipData = ClipData.newRawUri(null, uri)
         return ActivityScenario.launch(intent)
     }
@@ -146,7 +146,7 @@ class OpenPlaylistTest {
             val second = Uri.parse("content://other.app/second.csv")
             library.imported = ImportResult.NothingFound(4)
             scenario.onActivity { activity ->
-                val next = Intent(activity, MainActivity::class.java).apply { clipData = ClipData.newRawUri(null, second) }
+                val next = Intent(activity, ClearSoundActivity::class.java).apply { clipData = ClipData.newRawUri(null, second) }
                 InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, next)
             }
             rule.waitForIdle()

@@ -226,7 +226,7 @@ class AppNavigationTest {
         rule.onNodeWithText("Favorite artists").performClick(); check("favorite artists"); button("Back")
         rule.onNodeWithText("Summer").performClick(); check("playlist"); button("Back")
         search(); check("search"); button("Back")
-        for (page in listOf("Equalizer", "Music folders", "Listening history", "Favorites as files", "Backup")) {
+        for (page in listOf("Equalizer", "Music folders", "Listening history", "Favorites as files", "Backup", "App icon")) {
             button("More actions")
             rule.onNodeWithText(page).performClick(); check(page)
             rule.onNodeWithText("Songs").assertDoesNotExist()
@@ -432,7 +432,7 @@ class AppNavigationTest {
 
     /** At the far right, and on pages with actions of their own below those. */
     @Test @Config(qualifiers = "en-w400dp-h2000dp") fun theMenuIsTheSameOnEveryPage() {
-        val entries = listOf("Equalizer", "Music folders", "Listening history", "Favorites as files", "Backup", "Info")
+        val entries = listOf("Equalizer", "Music folders", "Listening history", "Favorites as files", "Backup", "App icon", "Info")
         fun check(page: String, own: List<String> = emptyList()) {
             rule.waitForIdle()
             val right = rule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot().right

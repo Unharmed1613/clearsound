@@ -76,13 +76,13 @@ class MusicTileTest {
         running.get().onClick()
         settle(20_000)
         val opened: Intent = shadowOf(app).nextStartedActivity
-        assertEquals(MainActivity::class.java.name, opened.component!!.className)
+        assertEquals(ClearSoundActivity::class.java.name, opened.component!!.className)
     }
 
     @Test fun aLongPressOpensTheApp() {
         val preferences = Intent("android.service.quicksettings.action.QS_TILE_PREFERENCES").setPackage(app.packageName)
         val found = app.packageManager.resolveActivity(preferences, 0)
-        assertEquals(MainActivity::class.java.name, found!!.activityInfo.name)
+        assertEquals(ClearSoundActivity::class.java.name, found!!.activityInfo.name)
         // Else the system would replace the open activity, whose end takes the player from the new one.
         assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, found.activityInfo.launchMode)
     }

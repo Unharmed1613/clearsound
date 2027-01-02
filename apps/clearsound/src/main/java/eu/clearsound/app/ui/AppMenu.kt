@@ -30,6 +30,7 @@ fun appEntries(): List<MenuEntry> {
         R.string.listening_history to "listening-history",
         R.string.mirror_title to "favorites-as-files",
         R.string.backup to "backup",
+        R.string.app_icon to "app-icon",
         R.string.info_page_title to "info",
     ).map { (label, page) -> MenuEntry(stringResource(label)) { open(page) } }
 }

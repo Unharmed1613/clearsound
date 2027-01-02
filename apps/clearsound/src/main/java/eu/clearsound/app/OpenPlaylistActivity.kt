@@ -27,7 +27,7 @@ private fun Uri.isForeignContent(ownPackage: String) =
 
 /**
  * Invisible. Takes audio files, too: the name stays, or "always open with clearsound" would be lost with an update.
- * Hands the file on to the one MainActivity there is, with the right to read it.
+ * Hands the file on to the one ClearSoundActivity there is, with the right to read it.
  */
 class OpenPlaylistActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +38,7 @@ class OpenPlaylistActivity : ComponentActivity() {
 
     private fun handOn(file: Uri) {
         // Like the start from the home screen, which otherwise would open a second activity above this one.
-        val open = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(this, MainActivity::class.java)
+        val open = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(this, ClearSoundActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         open.clipData = ClipData.newRawUri(null, file)
         // Only playlists can be shared. A type like audio/* on the other hand says nothing about what the file is.
@@ -58,7 +58,7 @@ class OpenPlaylistActivity : ComponentActivity() {
         fun isKnownPlaylist(intent: Intent): Boolean = try {
             intent.getBooleanExtra(PLAYLIST, false)
         } catch (_: RuntimeException) {
-            // Any app can start the MainActivity, also with something that this one does not know.
+            // Any app can start the ClearSoundActivity, also with something that this one does not know.
             false
         }
 

@@ -7,7 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import eu.clearsound.app.ClearSoundApp
-import eu.clearsound.app.MainActivity
+import eu.clearsound.app.ClearSoundActivity
 import eu.clearsound.core.player.PlaybackService
 import eu.clearsound.core.player.togglePlayback
 import kotlinx.coroutines.Job
@@ -52,7 +52,7 @@ class MusicTileService : TileService() {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     @Suppress("DEPRECATION")
     private fun openApp() {
-        val app = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val app = Intent(this, ClearSoundActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(PendingIntent.getActivity(this, 0, app, PendingIntent.FLAG_IMMUTABLE))

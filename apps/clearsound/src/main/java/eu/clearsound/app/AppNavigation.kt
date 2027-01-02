@@ -115,6 +115,7 @@ import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.player.yearsRoute
 import eu.clearsound.app.search.SearchScreen
+import eu.clearsound.app.settings.AppIconScreen
 import eu.clearsound.app.settings.BackupScreen
 import eu.clearsound.app.settings.EqualizerScreen
 import eu.clearsound.app.info.InfoScreen
@@ -122,6 +123,7 @@ import eu.clearsound.app.info.ThisApp
 import eu.clearsound.app.settings.ListeningHistoryScreen
 import eu.clearsound.app.settings.MirrorScreen
 import eu.clearsound.app.settings.MusicFoldersScreen
+import eu.clearsound.app.settings.iconAfterRestart
 import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.ui.AlbumSortButton
 import eu.clearsound.app.ui.ArtistSortButton
@@ -176,6 +178,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
         }
     }
     val nav = rememberBarController(Tab.entries.map { it.graph })
+    LaunchedEffect(nav) { if (iconAfterRestart != null) nav.openPage("app-icon") }
     /** The tracks to put into playlists, and what they are called together. */
     var adding by rememberSaveable { mutableStateOf<Pair<LongArray, String>?>(null) }
     val messages = remember { SnackbarHostState() }
@@ -387,6 +390,7 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     composable("listening-history") { ListeningHistoryScreen(it.onBack()) }
     composable("favorites-as-files") { MirrorScreen(it.onBack()) }
     composable("backup") { BackupScreen(it.onBack()) }
+    composable("app-icon") { AppIconScreen(it.onBack()) }
     composable("equalizer") { EqualizerScreen(it.onBack()) }
     composable("info") { InfoScreen(ThisApp, onBack = it.onBack()) }
 }

@@ -1,8 +1,10 @@
 package eu.clearsound.core.player
 
 import kotlinx.coroutines.runBlocking
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.media.AudioManager
 import android.net.Uri
@@ -446,6 +448,20 @@ class PlaybackServiceTest {
         assertTrue(shadowOf(service).isStoppedBySelf)
         assertFalse(service.exo.playWhenReady)
         waitUntil { kept()!!.let { it.index == 1 && it.positionMs in 1_234..3_000 } }
+    }
+
+    /** Android removes the old task then, and the app is open in a new one. */
+    @Test fun choosingAnotherAppIconKeepsPlaying() {
+        val service = start()
+        connect(service).tap(1, 2)
+        waitUntil { service.exo.isPlaying }
+        val entry = ComponentName(context, "eu.clearsound.app.Entry")
+        service.onTaskRemoved(Intent().setComponent(entry))
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(service.exo.playWhenReady)
+        shadowOf(context.packageManager).addOrUpdateActivity(ActivityInfo().apply { packageName = entry.packageName; name = entry.className })
+        service.onTaskRemoved(Intent().setComponent(entry))
+        assertFalse(service.exo.playWhenReady)
     }
 
     @Test fun unpluggingHeadphonesPauses() {

@@ -292,6 +292,9 @@ open class PlaybackService : MediaLibraryService() {
 
     /** Swiping the app away stops the music; the place is kept for the next start. */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // Another app icon was chosen: the entry this task was started through is gone, and the app goes on in a new task.
+        val entry = rootIntent?.component
+        if (entry != null && runCatching { packageManager.getActivityInfo(entry, 0) }.isFailure) return
         player.pause()
         savePlace()
         stopSelf()
@@ -306,8 +309,11 @@ open class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
-    private fun openApp(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let {
-        PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun openApp(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
+        // The entry in the launcher may be an alias that is gone once another app icon is chosen. What it opens stays.
+        val entry = intent.component?.let { packageManager.getActivityInfo(it, 0) }
+        entry?.targetActivity?.let { intent.setClassName(packageName, it) }
+        PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     /** What the screens need to know beyond the player itself. */

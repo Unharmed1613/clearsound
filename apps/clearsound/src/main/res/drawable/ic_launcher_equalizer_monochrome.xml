@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed layer (Android 13+) of the app icon "equalizer". 48 dp. Android only uses the alpha. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="30" android:translateY="30" android:scaleX="0.07101" android:scaleY="0.07101">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M71.2,2.8L84.8,0.5L94.0,0.0L586.6,0.1L595.8,1.0L604.8,2.8L613.7,5.5L622.2,9.0L630.3,13.4L638.0,18.5L645.1,24.4L651.6,30.9L657.5,38.0L662.6,45.7L668.8,58.0L673.2,71.2L675.0,80.2L675.9,89.4L676.0,582.0L675.0,595.8L673.2,604.8L670.5,613.7L667.0,622.2L662.6,630.3L657.5,638.0L651.6,645.1L645.1,651.6L638.0,657.5L630.3,662.6L618.0,668.8L604.8,673.2L595.8,675.0L586.6,675.9L94.0,676.0L84.8,675.5L75.7,674.2L66.7,672.0L58.0,668.8L45.7,662.6L38.0,657.5L30.9,651.6L24.4,645.1L15.8,634.2L11.1,626.3L7.2,618.0L2.8,604.8L1.0,595.8L0.1,586.6L0.1,89.4L1.0,80.2L2.8,71.2L7.2,58.0L13.4,45.7L21.3,34.4L30.9,24.4L38.0,18.5L45.7,13.4L58.0,7.2ZM153.0,413.0L153.0,263.0L99.0,263.0L99.0,413.0ZM259.0,183.0L205.0,183.0L205.0,493.0L259.0,493.0ZM311.0,108.0L311.0,568.0L365.0,568.0L365.0,108.0ZM417.0,458.0L471.0,458.0L471.0,218.0L417.0,218.0ZM577.0,398.0L577.0,278.0L523.0,278.0L523.0,398.0Z" />
+    </group>
+</vector>
