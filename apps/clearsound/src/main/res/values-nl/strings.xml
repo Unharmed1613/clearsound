@@ -58,12 +58,10 @@
     <string name="favorite_remove">Uit favorieten verwijderen</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bit</string>
-    <string name="search">Zoeken</string>
     <string name="search_hint">Artiest, album of nummer</string>
     <string name="search_clear">Zoekopdracht wissen</string>
     <string name="search_none">Niets gevonden voor ‘%1$s’.</string>
     <string name="tracks">Nummers</string>
-    <string name="settings">Instellingen</string>
     <string name="back">Terug</string>
     <string name="ok">OK</string>
     <string name="cancel">Annuleren</string>
@@ -239,6 +237,7 @@
     <string name="equalizer_electronic">Elektronisch</string>
     <string name="loudness">Volume gelijkmaken</string>
     <string name="loudness_text">Werkt bij bestanden met volumegegevens (ReplayGain of R128). Andere blijven zoals ze zijn.</string>
+    <string name="listening_history">Luistergeschiedenis</string>
     <string name="keep_history">Luistergeschiedenis bijhouden</string>
     <string name="clear_history">Luistergeschiedenis wissen</string>
     <string name="clear_history_text">Je luistergeschiedenis wissen? ‘Onlangs afgespeeld’ en ‘Vaak afgespeeld’ zijn dan leeg. Favorieten en afspeellijsten blijven.</string>

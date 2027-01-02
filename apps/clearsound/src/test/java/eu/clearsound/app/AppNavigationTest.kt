@@ -18,9 +18,9 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -190,8 +190,16 @@ class AppNavigationTest {
 
     // The bar at the bottom
 
-    /** Only the main pages offer the settings; the start page has them in its menu and the search as a field. */
-    private fun onAMainPage() = rule.onNode(hasContentDescription("Settings") or hasText("Artist, album or track")).assertIsDisplayed()
+    /** Every page has the menu, only the main pages have no way back. */
+    private fun onAMainPage() {
+        rule.onNodeWithContentDescription("More actions").assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("Back").assertCountEquals(0)
+    }
+    private fun search() {
+        // Twice: the tab may still show a page of its own.
+        repeat(2) { rule.openTab("Library") }
+        tap("Artist, album or track")
+    }
     private fun tap(text: String) {
         rule.onNode(hasText(text) and isSelectable().not()).performScrollTo().performClick()
         rule.waitForIdle()
@@ -217,10 +225,14 @@ class AppNavigationTest {
         rule.onNodeWithText("Favorite songs").performClick(); check("favorites"); button("Back")
         rule.onNodeWithText("Favorite artists").performClick(); check("favorite artists"); button("Back")
         rule.onNodeWithText("Summer").performClick(); check("playlist"); button("Back")
-        button("Search"); check("search"); button("Back")
-        button("Settings"); check("settings")
-        rule.openTab("Library"); button("More actions")
-        rule.onNodeWithText("Settings").performClick(); check("settings from the menu"); button("Back"); button("More actions")
+        search(); check("search"); button("Back")
+        for (page in listOf("Equalizer", "Music folders", "Listening history", "Favorites as files", "Backup")) {
+            button("More actions")
+            rule.onNodeWithText(page).performClick(); check(page)
+            rule.onNodeWithText("Songs").assertDoesNotExist()
+            button("Back")
+        }
+        button("More actions")
         rule.onNodeWithText("Info").performClick(); check("info")
         rule.onNodeWithText("Libraries used").performScrollTo().performClick(); check("libraries")
         rule.onNodeWithText("License texts").performScrollTo().assertIsDisplayed()
@@ -299,8 +311,7 @@ class AppNavigationTest {
     @Test fun theBarDoesNotRideOnTheKeyboard() {
         rule.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false) }
         player.nowPlaying(2)
-        rule.openTab("Artists")
-        button("Search")
+        search()
         val before = rule.tab("Artists").getUnclippedBoundsInRoot()
         rule.runOnUiThread {
             val open = WindowInsets.Builder().setVisible(WindowInsets.Type.ime(), true)
@@ -407,14 +418,52 @@ class AppNavigationTest {
         rule.onNodeWithText("Summer").assertIsDisplayed()
     }
 
-    @Test fun noMagnifierOnTheStartPage() {
-        rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
+    @Test fun theSearchIsOnlyInTheLibrary() {
         rule.onAllNodesWithText("Artist, album or track").assertCountEquals(1)
         tap("Artist, album or track")
         rule.onNode(hasSetTextAction()).assertIsDisplayed()
         button("Back")
-        rule.openTab("Albums")
-        rule.onNodeWithContentDescription("Search").assertIsDisplayed()
+        for (tab in listOf("Artists", "Albums", "Lists")) {
+            rule.openTab(tab)
+            rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
+            rule.onAllNodesWithText("Artist, album or track").assertCountEquals(0)
+        }
+    }
+
+    /** At the far right, and on pages with actions of their own below those. */
+    @Test @Config(qualifiers = "en-w400dp-h2000dp") fun theMenuIsTheSameOnEveryPage() {
+        val entries = listOf("Equalizer", "Music folders", "Listening history", "Favorites as files", "Backup", "Info")
+        fun check(page: String, own: List<String> = emptyList()) {
+            rule.waitForIdle()
+            val right = rule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot().right
+            assertTrue("$right on $page", right >= rule.onRoot().getUnclippedBoundsInRoot().right - 8.dp)
+            button("More actions")
+            val tops = (own + entries).map { rule.onNode(hasText(it) and hasAnyAncestor(isPopup())).getUnclippedBoundsInRoot().top }
+            assertEquals(page, tops.sorted(), tops)
+            rule.onAllNodesWithText("Settings").assertCountEquals(0)
+            // Opens over this page and leads back to it.
+            val other = if (page == "Equalizer") "Backup" else "Equalizer"
+            rule.onNode(hasText(other) and hasAnyAncestor(isPopup())).performClick()
+            rule.waitForIdle()
+            rule.onAllNodes(isPopup()).assertCountEquals(0)
+            button("Back")
+        }
+        check("library")
+        for (tab in listOf("Artists", "Albums", "Lists")) { rule.openTab(tab); check(tab) }
+        for (page in listOf("Favorite songs", "Favorite albums", "Favorite artists", "Recently played", "Often played")) {
+            tap(page); check(page); button("Back")
+        }
+        tap("Summer"); check("playlist", listOf("Rename", "Delete"))
+        openArtist(); check("artist")
+        tap("All albums"); check("all albums")
+        tap("Album 4"); check("album")
+        search(); check("search"); button("Back")
+        for (page in listOf("Songs", "Genres", "Years", "Folders")) { tap(page); check(page); button("Back") }
+        for (page in entries - "Info") {
+            button("More actions")
+            rule.onNode(hasText(page) and hasAnyAncestor(isPopup())).performClick()
+            check(page)
+        }
     }
 
     /** Down and sideways. */

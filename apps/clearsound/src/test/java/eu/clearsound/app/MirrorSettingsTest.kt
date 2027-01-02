@@ -7,13 +7,11 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
-import eu.clearsound.app.settings.SettingsScreen
+import eu.clearsound.app.settings.MirrorScreen
 import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.core.design.ClearTheme
@@ -49,8 +47,7 @@ class MirrorSettingsTest {
 
     private fun open(folder: MirrorFolder? = null) {
         library.mirror.value = folder
-        rule.setContent { CompositionLocalProvider(LocalViewSettings provides FakeSettings(), LocalMessages provides {}) { ClearTheme { SettingsScreen({}) } } }
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rule.activity.getString(R.string.backup_restore)))
+        rule.setContent { CompositionLocalProvider(LocalViewSettings provides FakeSettings(), LocalMessages provides {}) { ClearTheme { MirrorScreen({}) } } }
     }
 
     private fun shows(text: String) = rule.onNodeWithText(text, substring = true).assertIsDisplayed()
@@ -75,11 +72,10 @@ class MirrorSettingsTest {
         shown("Turn off").assertDoesNotExist()
     }
 
-    /** Both look alike, so each says what it is for, also once the files are being written. */
-    @Test fun filesAndBackupSayWhatTheyAreFor() {
+    /** It looks like the backup, so each page says what it is for, also once the files are being written. */
+    @Test fun saysWhatItIsFor() {
         open(folder)
         shows("so you can use your lists in other apps")
-        shows("One file for a new phone or after reinstalling the app")
     }
 
     @Test fun hintComesBeforeThePicker() {

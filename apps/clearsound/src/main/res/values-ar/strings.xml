@@ -59,12 +59,10 @@
     <string name="favorite_remove">إزالة من المفضلة</string>
     <string name="sample_rate">\u2068%1$s\u2069 كيلوهرتز</string>
     <string name="bit_depth">\u2068%1$s\u2069 بت</string>
-    <string name="search">بحث</string>
     <string name="search_hint">فنان أو ألبوم أو أغنية</string>
     <string name="search_clear">مسح البحث</string>
     <string name="search_none">لم يُعثر على شيء لـ «\u2068%1$s\u2069».</string>
     <string name="tracks">الأغاني</string>
-    <string name="settings">الإعدادات</string>
     <string name="back">رجوع</string>
     <string name="ok">حسنًا</string>
     <string name="cancel">إلغاء</string>
@@ -280,6 +278,7 @@
     <string name="equalizer_electronic">إلكتروني</string>
     <string name="loudness">توحيد مستوى الصوت</string>
     <string name="loudness_text">يعمل مع الملفات التي تحتوي على معلومات مستوى الصوت (ReplayGain أو R128). وتبقى الملفات الأخرى كما هي.</string>
+    <string name="listening_history">سجل الاستماع</string>
     <string name="keep_history">حفظ سجل الاستماع</string>
     <string name="clear_history">مسح سجل الاستماع</string>
     <string name="clear_history_text">هل تريد مسح سجل الاستماع؟ ستصبح «المشغَّلة مؤخرًا» و«المشغَّلة كثيرًا» فارغتين. ستبقى المفضلة وقوائم التشغيل.</string>

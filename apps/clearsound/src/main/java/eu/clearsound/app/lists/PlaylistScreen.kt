@@ -39,6 +39,7 @@ import eu.clearsound.app.player.ListOrigin
 import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.encode
+import eu.clearsound.app.ui.AppMenu
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.CoverBox
@@ -79,14 +80,16 @@ fun PlaylistScreen(id: Long, onBack: () -> Unit) {
         containerColor = c.page,
         topBar = {
             if (editing) {
-                ClearTopBar(stringResource(R.string.edit_playlist), { editing = false }) {
+                ClearTopBar(stringResource(R.string.edit_playlist), { editing = false }, menu = {}) {
                     TextButton({ editing = false }, colors = ButtonDefaults.textButtonColors(contentColor = c.heading)) {
                         Text(stringResource(R.string.done))
                     }
                 }
             } else {
                 // Without tracks there is no header to show the name.
-                ClearTopBar(if (isEmpty) detail.playlist.name else "", onBack) { if (detail != null) PlaylistMenu(detail) { editing = true } }
+                ClearTopBar(if (isEmpty) detail.playlist.name else "", onBack, menu = {
+                    if (detail == null) AppMenu() else PlaylistMenu(detail) { editing = true }
+                })
             }
         },
     ) { padding ->
@@ -212,6 +215,7 @@ private fun PlaylistMenu(detail: PlaylistDetail, onEdit: () -> Unit) {
             MenuEntry(stringResource(R.string.export_playlist), export).takeIf { ids.isNotEmpty() },
             MenuEntry(stringResource(R.string.delete)) { deleting = true },
         ),
+        isPageMenu = true,
     )
     if (renaming) RenameDialog(playlist) { renaming = false }
     if (deleting) DeleteDialog(playlist) { deleting = false }

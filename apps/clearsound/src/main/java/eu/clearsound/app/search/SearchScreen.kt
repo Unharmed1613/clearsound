@@ -47,6 +47,7 @@ import eu.clearsound.app.ui.BackButton
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.TrackListRow
+import eu.clearsound.app.ui.AppMenu
 import eu.clearsound.app.ui.artistsAndAlbum
 import eu.clearsound.app.ui.library
 import eu.clearsound.core.design.LocalClearColors
@@ -98,6 +99,7 @@ fun SearchScreen(onArtist: (Long) -> Unit, onAlbum: (Long) -> Unit, onBack: () -
                         ),
                     )
                 },
+                actions = { AppMenu() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.page, scrolledContainerColor = c.page, navigationIconContentColor = c.mark),
             )
         },

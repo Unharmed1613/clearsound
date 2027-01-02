@@ -58,12 +58,10 @@
     <string name="favorite_remove">Keluarkan dari favorit</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bit</string>
-    <string name="search">Cari</string>
     <string name="search_hint">Artis, album, atau lagu</string>
     <string name="search_clear">Hapus pencarian</string>
     <string name="search_none">Tidak ada hasil untuk “%1$s”.</string>
     <string name="tracks">Lagu</string>
-    <string name="settings">Setelan</string>
     <string name="back">Kembali</string>
     <string name="ok">Oke</string>
     <string name="cancel">Batal</string>
@@ -229,6 +227,7 @@
     <string name="equalizer_electronic">Elektronik</string>
     <string name="loudness">Samakan volume</string>
     <string name="loudness_text">Berlaku untuk file yang berisi informasi volume (ReplayGain atau R128). File lain tetap seperti semula.</string>
+    <string name="listening_history">Riwayat putar</string>
     <string name="keep_history">Simpan riwayat putar</string>
     <string name="clear_history">Hapus riwayat putar</string>
     <string name="clear_history_text">Hapus riwayat putar Anda? “Baru diputar” dan “Sering diputar” akan kosong. Favorit dan playlist tetap ada.</string>

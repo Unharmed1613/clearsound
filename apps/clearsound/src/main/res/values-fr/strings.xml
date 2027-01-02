@@ -58,12 +58,10 @@
     <string name="favorite_remove">Retirer des favoris</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bits</string>
-    <string name="search">Rechercher</string>
     <string name="search_hint">Artiste, album ou titre</string>
     <string name="search_clear">Effacer la recherche</string>
     <string name="search_none">Aucun résultat pour «\u00A0%1$s\u00A0».</string>
     <string name="tracks">Titres</string>
-    <string name="settings">Paramètres</string>
     <string name="back">Retour</string>
     <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
@@ -249,6 +247,7 @@
     <string name="equalizer_electronic">Électronique</string>
     <string name="loudness">Uniformiser le volume</string>
     <string name="loudness_text">Fonctionne avec les fichiers qui contiennent des informations de volume (ReplayGain ou R128). Les autres restent inchangés.</string>
+    <string name="listening_history">Historique d’écoute</string>
     <string name="keep_history">Conserver l’historique d’écoute</string>
     <string name="clear_history">Effacer l’historique d’écoute</string>
     <string name="clear_history_text">Effacer votre historique d’écoute\u00A0? «\u00A0Écoutés récemment\u00A0» et «\u00A0Souvent écoutés\u00A0» seront vides. Les favoris et les playlists sont conservés.</string>

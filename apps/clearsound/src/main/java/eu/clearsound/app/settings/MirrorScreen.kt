@@ -5,15 +5,12 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,18 +18,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearsound.app.R
 import eu.clearsound.app.lists.ProblemDialog
 import eu.clearsound.app.ui.ListRow
-import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
@@ -65,7 +58,10 @@ internal class MirrorViewModel(private val library: LibraryRepository) : ViewMod
 
 /** Favorites and playlists as files: choose the folder, see how it stands, turn it off. */
 @Composable
-internal fun MirrorSection() {
+fun MirrorScreen(onBack: () -> Unit) = SettingsPage(stringResource(R.string.mirror_title), onBack) { MirrorContent() }
+
+@Composable
+private fun MirrorContent() {
     val library = library()
     val model = viewModel { MirrorViewModel(library) }
     // Nothing until it is read, so nobody sees "off" for a moment.
@@ -75,13 +71,15 @@ internal fun MirrorSection() {
     var stopping by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(OpenDocumentTree()) { tree -> if (tree != null) model.start(tree, names) }
 
-    Column {
-        SectionTitle(stringResource(R.string.mirror_title))
-        Explanation(stringResource(R.string.mirror_text))
-        if (folder != null) ListRow(folder.path(), subtitle = folder.standing(), leading = { RowIcon(Icons.Outlined.Folder) })
-        ListRow(stringResource(R.string.mirror_choose), onClick = { explains = true }, leading = { RowIcon(Icons.Outlined.CreateNewFolder) })
-        if (folder != null) ListRow(stringResource(R.string.mirror_stop), onClick = { stopping = true }, leading = { RowIcon(Icons.Outlined.Stop) })
+    Explanation(stringResource(R.string.mirror_text))
+    if (folder != null) {
+        ListRow(
+            folder.path(), subtitle = folder.standing(),
+            leading = { Icon(Icons.Outlined.Folder, contentDescription = null, tint = LocalClearColors.current.mark) },
+        )
     }
+    ActionRow(Icons.Outlined.CreateNewFolder, stringResource(R.string.mirror_choose)) { explains = true }
+    if (folder != null) ActionRow(Icons.Outlined.Stop, stringResource(R.string.mirror_stop)) { stopping = true }
 
     if (explains) {
         AlertDialog(
@@ -115,15 +113,6 @@ internal fun MirrorSection() {
     }
     ProblemDialog(model.problem)
 }
-
-/** What a section of the settings is for, below its title. */
-@Composable
-internal fun Explanation(text: String) = Text(
-    text, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), color = LocalClearColors.current.body, style = MaterialTheme.typography.bodyMedium,
-)
-
-@Composable
-private fun RowIcon(icon: ImageVector) = Icon(icon, contentDescription = null, tint = LocalClearColors.current.mark)
 
 /** Without the storage, as in the folders of the library. */
 private fun MirrorFolder.path() = folderId.substringAfter(':').replace("/", " › ")

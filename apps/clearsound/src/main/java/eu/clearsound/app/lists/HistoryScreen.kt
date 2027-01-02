@@ -20,6 +20,7 @@ import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.playRequest
+import eu.clearsound.app.ui.AppMenu
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.EmptyState
@@ -44,10 +45,10 @@ fun HistoryScreen(kind: HistoryKind, onBack: () -> Unit) {
     Scaffold(
         containerColor = LocalClearColors.current.page,
         topBar = {
-            ClearTopBar(name, onBack) {
+            ClearTopBar(name, onBack, menu = {
                 val ids = state?.value?.map { it.id }.orEmpty()
-                if (ids.isNotEmpty()) HistoryMenu(ids, name)
-            }
+                if (ids.isNotEmpty()) HistoryMenu(ids, name) else AppMenu()
+            })
         },
     ) { padding ->
         val tracks = state?.value ?: return@Scaffold
@@ -75,5 +76,5 @@ fun HistoryScreen(kind: HistoryKind, onBack: () -> Unit) {
 @Composable
 private fun HistoryMenu(ids: List<Long>, name: String) {
     var open by remember { mutableStateOf(false) }
-    TrackMenu(stringResource(R.string.more_actions), ids, name, open, { open = it })
+    TrackMenu(stringResource(R.string.more_actions), ids, name, open, { open = it }, isPageMenu = true)
 }

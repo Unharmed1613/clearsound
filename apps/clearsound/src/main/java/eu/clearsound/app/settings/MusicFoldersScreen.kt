@@ -8,10 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -23,23 +21,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearsound.app.R
 import eu.clearsound.app.folders.rememberAddFolder
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.ListRow
-import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.ScanLine
-import eu.clearsound.app.ui.SectionTitle
-import eu.clearsound.app.ui.SwitchRow
 import eu.clearsound.app.ui.library
 import eu.clearsound.app.ui.libraryState
 import eu.clearsound.core.design.LocalClearColors
@@ -48,17 +39,7 @@ import eu.clearsound.core.library.db.FolderStatus
 import eu.clearsound.core.library.db.MusicFolder
 import kotlinx.coroutines.launch
 
-private class SettingsViewModel(private val library: LibraryRepository, private val settings: DataStore<Preferences>) : ViewModel() {
-    val keepsHistory = keepsHistory(settings)
-
-    fun keepHistory(on: Boolean) {
-        viewModelScope.launch { setKeepsHistory(settings, on) }
-    }
-
-    fun clearHistory() {
-        viewModelScope.launch { library.clearPlayHistory() }
-    }
-
+private class MusicFoldersViewModel(private val library: LibraryRepository) : ViewModel() {
     fun remove(id: Long) {
         viewModelScope.launch { library.removeFolder(id) }
     }
@@ -78,23 +59,18 @@ fun MusicFolder.problem(): String? = when (status) {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun MusicFoldersScreen(onBack: () -> Unit) {
     val c = LocalClearColors.current
     val library = library()
-    val settings = LocalViewSettings.current
-    val model = viewModel { SettingsViewModel(library, settings) }
-    // Nothing until it is read, so the switch never jumps.
-    val keeps by model.keepsHistory.collectAsStateWithLifecycle(null)
-    var clearing by rememberSaveable { mutableStateOf(false) }
+    val model = viewModel { MusicFoldersViewModel(library) }
     val folders by libraryState("folders") { folders }
     val scan by libraryState("scan") { scan }
     val addFolder = rememberAddFolder()
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
     val running = scan?.value?.running == true
 
-    Scaffold(containerColor = c.page, topBar = { ClearTopBar(stringResource(R.string.settings), onBack) }) { padding ->
+    Scaffold(containerColor = c.page, topBar = { ClearTopBar(stringResource(R.string.music_folders), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            item { SectionTitle(stringResource(R.string.music_folders)) }
             items(folders?.value.orEmpty(), key = { it.id }) { folder ->
                 FolderRow(folder, onRenew = addFolder, onRemove = { removing = folder.id })
             }
@@ -103,28 +79,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 item { ActionRow(Icons.Outlined.Refresh, stringResource(R.string.rescan), onClick = model::rescan) }
             }
             item { scan?.value?.let { ScanLine(it) } }
-            item { HorizontalDivider(color = c.soft) }
-            item { keeps?.let { HistoryRow(it, model::keepHistory) } }
-            item { ActionRow(Icons.Outlined.Delete, stringResource(R.string.clear_history), onClick = { clearing = true }) }
-            item { HorizontalDivider(color = c.soft) }
-            item { MirrorSection() }
-            item { HorizontalDivider(color = c.soft) }
-            item { BackupSection() }
         }
-    }
-
-    if (clearing) {
-        AlertDialog(
-            onDismissRequest = { clearing = false },
-            text = { Text(stringResource(R.string.clear_history_text)) },
-            confirmButton = {
-                TextButton({
-                    clearing = false
-                    model.clearHistory()
-                }) { Text(stringResource(R.string.delete), color = c.error) }
-            },
-            dismissButton = { TextButton({ clearing = false }) { Text(stringResource(R.string.cancel)) } },
-        )
     }
 
     val folder = folders?.value?.firstOrNull { it.id == removing }
@@ -165,12 +120,3 @@ private fun FolderRow(folder: MusicFolder, onRenew: () -> Unit, onRemove: () -> 
         ActionRow(Icons.Outlined.Refresh, stringResource(R.string.renew_access), onClick = onRenew)
     }
 }
-
-@Composable
-private fun HistoryRow(on: Boolean, onChange: (Boolean) -> Unit) = SwitchRow(stringResource(R.string.keep_history), on, onChange) {
-    Icon(Icons.Outlined.History, contentDescription = null, tint = LocalClearColors.current.mark)
-}
-
-@Composable
-private fun ActionRow(icon: ImageVector, text: String, onClick: () -> Unit) =
-    ListRow(text, onClick = onClick, leading = { Icon(icon, contentDescription = null, tint = LocalClearColors.current.mark) })

@@ -58,12 +58,10 @@
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s Bit</string>
     <string name="favorite">Favorit: %1$s</string>
-    <string name="search">Suchen</string>
     <string name="search_hint">Interpret, Album oder Titel</string>
     <string name="search_clear">Suche leeren</string>
     <string name="search_none">Nichts gefunden zu „%1$s“.</string>
     <string name="tracks">Titel</string>
-    <string name="settings">Einstellungen</string>
     <string name="back">Zurück</string>
     <string name="ok">OK</string>
     <string name="cancel">Abbrechen</string>
@@ -239,6 +237,7 @@
     <string name="equalizer_electronic">Elektronisch</string>
     <string name="loudness">Lautstärke angleichen</string>
     <string name="loudness_text">Wirkt bei Dateien mit Angaben zur Lautstärke (ReplayGain oder R128). Andere bleiben, wie sie sind.</string>
+    <string name="listening_history">Hörverlauf</string>
     <string name="keep_history">Hörverlauf merken</string>
     <string name="clear_history">Hörverlauf löschen</string>
     <string name="clear_history_text">Hörverlauf löschen? „Zuletzt gehört“ und „Oft gehört“ sind dann leer. Lieblingssongs und Playlists bleiben.</string>

@@ -133,15 +133,16 @@ class ListsUiTest {
         rule.openTab("Lists")
     }
 
-    // Listening history in the settings
+    // The page of the listening history
 
-    private fun openSettings() {
+    private fun openHistorySettings() {
         openLists()
-        press("Settings")
+        press("More actions")
+        tap("Listening history")
     }
 
     @Test fun clearingTheHistoryAsksFirst() {
-        openSettings()
+        openHistorySettings()
         tap("Clear listening history")
         shows("Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.")
         tap("Cancel")
@@ -153,7 +154,7 @@ class ListsUiTest {
 
     @Test fun historySwitchIsOnAtFirst() {
         library.recentlyPlayed.value = listOf(track(1))
-        openSettings()
+        openHistorySettings()
         rule.onNodeWithText("Keep listening history").assertIsOn()
         tap("Keep listening history")
         rule.onNodeWithText("Keep listening history").assertIsOff()
@@ -632,10 +633,12 @@ class ListsUiTest {
         shows("Rename")
     }
 
-    @Test fun emptyFavoritesHaveNoMenu() {
+    @Test fun emptyFavoritesOfferNothingForTracks() {
         openLists()
         tap("Favorite songs")
-        button("More actions").assertDoesNotExist()
+        press("More actions")
+        shows("Equalizer")
+        listOf("Play next", "Export").forEach { rule.onNodeWithText(it).assertDoesNotExist() }
     }
 
     @Test fun cancelledPickersDoNothing() {

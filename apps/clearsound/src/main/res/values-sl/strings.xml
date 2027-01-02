@@ -58,12 +58,10 @@
     <string name="favorite_remove">Odstrani iz priljubljenih</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bitov</string>
-    <string name="search">Iskanje</string>
     <string name="search_hint">Izvajalec, album ali skladba</string>
     <string name="search_clear">Počisti iskanje</string>
     <string name="search_none">Za »%1$s« ni zadetkov.</string>
     <string name="tracks">Skladbe</string>
-    <string name="settings">Nastavitve</string>
     <string name="back">Nazaj</string>
     <string name="ok">V redu</string>
     <string name="cancel">Prekliči</string>
@@ -259,6 +257,7 @@
     <string name="equalizer_electronic">Elektronika</string>
     <string name="loudness">Izenači glasnost</string>
     <string name="loudness_text">Deluje pri datotekah s podatki o glasnosti (ReplayGain ali R128). Druge ostanejo, kot so.</string>
+    <string name="listening_history">Zgodovina poslušanja</string>
     <string name="keep_history">Shranjuj zgodovino poslušanja</string>
     <string name="clear_history">Izbriši zgodovino poslušanja</string>
     <string name="clear_history_text">Želite izbrisati zgodovino poslušanja? Seznama »Nedavno predvajane« in »Pogosto predvajane« bosta prazna. Priljubljene in seznami predvajanja ostanejo.</string>

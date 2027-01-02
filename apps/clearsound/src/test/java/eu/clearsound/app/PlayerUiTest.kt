@@ -141,9 +141,9 @@ class PlayerUiTest {
     }
 
     private fun search() {
-        // The start page has its own way to the search.
-        rule.openTab("Artists")
-        button("Search").performClick()
+        // Twice: the tab may still show a page of its own.
+        repeat(2) { rule.openTab("Library") }
+        tap("Artist, album or track")
         rule.onNodeWithText("Artist, album or track").performTextInput("x")
         // The search waits for a pause in typing.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
@@ -203,7 +203,8 @@ class PlayerUiTest {
         rule.onNodeWithTag("miniPlayer").assertIsDisplayed()
         button("Back").performClick()
         rule.onNodeWithTag("miniPlayer").assertIsDisplayed()
-        button("Settings").performClick()
+        button("More actions").performClick()
+        tap("Backup")
         rule.onNodeWithTag("miniPlayer").assertIsDisplayed()
         player.state.value = PlayerState()
         rule.waitForIdle()
@@ -214,8 +215,7 @@ class PlayerUiTest {
         rule.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false) }
         player.nowPlaying(2)
         open()
-        rule.openTab("Artists")
-        button("Search").performClick()
+        tap("Artist, album or track")
         rule.onNodeWithTag("miniPlayer").assertIsDisplayed()
         rule.runOnUiThread {
             val open = WindowInsets.Builder().setVisible(WindowInsets.Type.ime(), true)

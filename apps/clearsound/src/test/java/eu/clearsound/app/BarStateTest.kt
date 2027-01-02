@@ -29,11 +29,12 @@ class BarStateTest {
 
     /** Not a state: only what is composed anew after the restart sees the change. */
     private var tabs = old
+    private var pages = 1
     private lateinit var nav: NavHostController
 
     @Before fun leaveInTheFolders() {
         screen.setContent {
-            nav = rememberBarController(tabs)
+            nav = rememberBarController(tabs, pages)
             NavHost(nav, startDestination = tabs.first()) {
                 for (tab in tabs) navigation("start of $tab", tab) { composable("start of $tab") { Text("Page of $tab") } }
             }
@@ -46,6 +47,13 @@ class BarStateTest {
         tabs = new
         screen.emulateSavedInstanceStateRestore()
         rule.onNodeWithText("Page of tab/HOME").assertIsDisplayed()
+    }
+
+    /** As when the settings were taken away. */
+    @Test fun anUpdateWithoutAPageStartsAtTheFirst() {
+        pages = 2
+        screen.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Page of tab/ARTISTS").assertIsDisplayed()
     }
 
     @Test fun theSameBarKeepsThePlace() {

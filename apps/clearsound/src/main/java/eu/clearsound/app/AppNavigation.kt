@@ -25,14 +25,9 @@ import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -120,10 +115,13 @@ import eu.clearsound.app.player.QueueSheet
 import eu.clearsound.app.player.decodeOrigin
 import eu.clearsound.app.player.yearsRoute
 import eu.clearsound.app.search.SearchScreen
+import eu.clearsound.app.settings.BackupScreen
 import eu.clearsound.app.settings.EqualizerScreen
 import eu.clearsound.app.info.InfoScreen
 import eu.clearsound.app.info.ThisApp
-import eu.clearsound.app.settings.SettingsScreen
+import eu.clearsound.app.settings.ListeningHistoryScreen
+import eu.clearsound.app.settings.MirrorScreen
+import eu.clearsound.app.settings.MusicFoldersScreen
 import eu.clearsound.app.songs.SongsContent
 import eu.clearsound.app.ui.AlbumSortButton
 import eu.clearsound.app.ui.ArtistSortButton
@@ -133,10 +131,9 @@ import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.EmptyState
 import eu.clearsound.app.ui.LocalEditLibrary
 import eu.clearsound.app.ui.LocalMessages
+import eu.clearsound.app.ui.LocalOpenPage
 import eu.clearsound.app.ui.LocalOpenQueue
 import eu.clearsound.app.ui.LocalViewSettings
-import eu.clearsound.app.ui.MenuEntries
-import eu.clearsound.app.ui.MenuEntry
 import eu.clearsound.app.ui.Message
 import eu.clearsound.app.ui.ScanLine
 import eu.clearsound.app.ui.cornerInsets
@@ -151,6 +148,9 @@ import eu.clearsound.core.player.PlayerControl
 import java.time.ZoneId
 
 private const val PAGE_FADE_MS = 120
+
+/** Goes up whenever a page is removed, see [rememberBarController]. 1: without the settings. */
+private const val PAGES = 1
 
 private enum class Tab(val route: String, val label: Int, val icon: ImageVector) {
     HOME("home", R.string.tab_library, Icons.Outlined.LibraryMusic),
@@ -206,7 +206,7 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
         LocalOpenQueue provides { if (player.state.value.current != null) listOpen = true },
         LocalEditLibrary provides rememberEditLibrary(), LocalViewSettings provides settings,
         LocalAddToPlaylist provides { ids, name -> adding = ids.distinct().toLongArray() to name },
-        LocalImportFile provides imports::import,
+        LocalImportFile provides imports::import, LocalOpenPage provides { nav.openPage(it) },
     ) {
         val entry by nav.currentBackStackEntryAsState()
         var barHeight by remember { mutableIntStateOf(0) }
@@ -265,10 +265,10 @@ fun AppNavigation(player: PlayerControl, settings: DataStore<Preferences> = Loca
 /**
  * Where one was is only restored in a bar with the same [tabs]. An update that takes one away would otherwise
  * crash at its first start for everybody who left the app in it: the saved place no longer exists.
- * The same goes for any page that is removed, so the key must then change as well.
+ * The same goes for any page that is removed: then count [pages] up.
  */
 @Composable
-internal fun rememberBarController(tabs: List<String>): NavHostController = key(tabs) { rememberNavController() }
+internal fun rememberBarController(tabs: List<String>, pages: Int = PAGES): NavHostController = key(tabs, pages) { rememberNavController() }
 
 /** Belongs to the activity, so that the suggestions stay whatever page is open. */
 @Composable
@@ -297,20 +297,20 @@ private fun ColumnScope.Screens(nav: NavHostController, home: HomeViewModel, min
     ) {
         with(links) {
             navigation(Tab.HOME.route, Tab.HOME.graph) {
-                composable(Tab.HOME.route) { TabScreen(nav, isStart = true) { HomeTab(home, it.homeLinks()) } }
+                composable(Tab.HOME.route) { TabScreen { HomeTab(home, it.homeLinks()) } }
                 pages(links)
             }
             navigation(Tab.ARTISTS.route, Tab.ARTISTS.graph) {
-                composable(Tab.ARTISTS.route) { TabScreen(nav, sort = { FilterButton(filters.artists); ArtistSortButton() }) { ArtistsTab(filters.artists, it.onArtist()) } }
+                composable(Tab.ARTISTS.route) { TabScreen(sort = { FilterButton(filters.artists); ArtistSortButton() }) { ArtistsTab(filters.artists, it.onArtist()) } }
                 pages(links)
             }
             navigation(Tab.ALBUMS.route, Tab.ALBUMS.graph) {
-                composable(Tab.ALBUMS.route) { TabScreen(nav, sort = { FilterButton(filters.albums); AlbumViewButton(); AlbumSortButton() }) { AlbumsTab(filters.albums, it.onAlbum()) } }
+                composable(Tab.ALBUMS.route) { TabScreen(sort = { AlbumViewButton(); FilterButton(filters.albums); AlbumSortButton() }) { AlbumsTab(filters.albums, it.onAlbum()) } }
                 pages(links)
             }
             navigation(Tab.LISTS.route, Tab.LISTS.graph) {
                 composable(Tab.LISTS.route) {
-                    TabScreen(nav) {
+                    TabScreen {
                         ListsTab(
                             it.to("favorites"), it.to("favorite-albums"), it.to("favorite-artists"), it.to("recent"), it.to("often"),
                             it.onPlaylist(),
@@ -365,17 +365,17 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
     composable("album/{id}", id) { AlbumScreen(it.id(), it.onArtist(), it.onBack()) }
     composable("folders?path={path}", listOf(navArgument("path") { nullable = true; defaultValue = null })) {
         val path = it.arguments?.getString("path")
-        TabScreen(nav, path?.let(::folderName) ?: stringResource(R.string.tab_folders), it.onBack()) {
+        TabScreen(path?.let(::folderName) ?: stringResource(R.string.tab_folders), it.onBack()) {
             FolderContent(path) { inner -> it.to("folders?path=${Uri.encode(inner)}")() }
         }
     }
-    composable("songs") { TabScreen(nav, stringResource(R.string.songs), it.onBack()) { SongsContent() } }
+    composable("songs") { TabScreen(stringResource(R.string.songs), it.onBack()) { SongsContent() } }
     composable("genres") {
-        TabScreen(nav, stringResource(R.string.genres), it.onBack()) { GenresContent { genre -> it.to("genre/$genre")() } }
+        TabScreen(stringResource(R.string.genres), it.onBack()) { GenresContent { genre -> it.to("genre/$genre")() } }
     }
     composable("genre/{id}", id) { GenreScreen(it.id(), it.onAlbum(), it.onBack()) }
     composable("years") {
-        TabScreen(nav, stringResource(R.string.years), it.onBack()) { YearsContent { years -> it.to(yearsRoute(years))() } }
+        TabScreen(stringResource(R.string.years), it.onBack()) { YearsContent { years -> it.to(yearsRoute(years))() } }
     }
     composable("years/{from}/{to}", listOf("from", "to").map { navArgument(it) { type = NavType.IntType } }) {
         val from = requireNotNull(it.arguments).getInt("from")
@@ -383,12 +383,15 @@ private fun NavGraphBuilder.pages(links: Links) = with(links) {
         YearsScreen(years, it.onAlbum(), it.onBack())
     }
     composable("search") { SearchScreen(it.onArtist(), it.onAlbum(), it.onBack()) }
-    composable("settings") { SettingsScreen(it.onBack()) }
+    composable("music-folders") { MusicFoldersScreen(it.onBack()) }
+    composable("listening-history") { ListeningHistoryScreen(it.onBack()) }
+    composable("favorites-as-files") { MirrorScreen(it.onBack()) }
+    composable("backup") { BackupScreen(it.onBack()) }
     composable("equalizer") { EqualizerScreen(it.onBack()) }
     composable("info") { InfoScreen(ThisApp, onBack = it.onBack()) }
 }
 
-/** From the player or the current list, which may lie above that very page. */
+/** From the menu, the player or the current list, which may all lie above that very page. */
 private fun NavController.openPage(route: String) {
     val entry = currentBackStackEntry
     val top = entry?.destination?.route
@@ -458,10 +461,10 @@ private fun TabBar(current: Tab, modifier: Modifier, onTab: (Tab) -> Unit) {
     }
 }
 
-/** Frame of the tabs: search, settings, scan progress. Without a music folder it asks for one. */
+/** Frame of the tabs: title, buttons, menu, scan progress. Without a music folder it asks for one. */
 @Composable
 private fun TabScreen(
-    nav: NavController, title: String? = null, onBack: (() -> Unit)? = null, isStart: Boolean = false, sort: @Composable () -> Unit = {},
+    title: String? = null, onBack: (() -> Unit)? = null, sort: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalClearColors.current
@@ -472,14 +475,6 @@ private fun TabScreen(
         topBar = {
             ClearTopBar(title ?: stringResource(R.string.app_name), onBack) {
                 if (!folders?.value.isNullOrEmpty()) sort()
-                fun open(page: String) = nav.navigate(page) { launchSingleTop = true }
-                // The start page has the search as a field of its own.
-                if (isStart) {
-                    AppMenu(::open)
-                } else {
-                    IconButton({ open("search") }) { Icon(Icons.Outlined.Search, stringResource(R.string.search)) }
-                    IconButton({ open("settings") }) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
-                }
             }
         },
     ) { padding ->
@@ -493,24 +488,6 @@ private fun TabScreen(
                 scan?.value?.takeIf { firstScan || it.done < it.total }?.let { ScanLine(it) }
                 content()
             }
-        }
-    }
-}
-
-/** What belongs to the whole app. */
-@Composable
-private fun AppMenu(onOpen: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
-        DropdownMenu(open, { open = false }, containerColor = LocalClearColors.current.raised) {
-            MenuEntries(
-                listOf(
-                    MenuEntry(stringResource(R.string.equalizer)) { onOpen("equalizer") },
-                    MenuEntry(stringResource(R.string.settings)) { onOpen("settings") },
-                    MenuEntry(stringResource(R.string.info_page_title)) { onOpen("info") },
-                ),
-            ) { open = false }
         }
     }
 }

@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Save
@@ -40,7 +39,6 @@ import eu.clearsound.app.ui.ListRow
 import eu.clearsound.app.ui.LocalMessages
 import eu.clearsound.app.ui.LocalViewSettings
 import eu.clearsound.app.ui.Message
-import eu.clearsound.app.ui.SectionTitle
 import eu.clearsound.app.ui.library
 import eu.clearsound.core.design.LocalClearColors
 import eu.clearsound.core.library.LibraryRepository
@@ -51,7 +49,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
 
-/** Works on when the device is rotated or the settings are left; the results wait here until the screen shows them. */
+/** Works on when the device is rotated or the page is left; the results wait here until the screen shows them. */
 private class BackupViewModel(private val library: LibraryRepository, private val settings: DataStore<Preferences>) : ViewModel() {
     val working = MutableStateFlow(false)
     val saved = MutableStateFlow(false)
@@ -95,7 +93,10 @@ private class BackupViewModel(private val library: LibraryRepository, private va
 
 /** Hearts, playlists, plays and settings to a file and back. */
 @Composable
-internal fun BackupSection() {
+fun BackupScreen(onBack: () -> Unit) = SettingsPage(stringResource(R.string.backup), onBack) { BackupContent() }
+
+@Composable
+private fun BackupContent() {
     val library = library()
     val settings = LocalViewSettings.current
     val showMessage = LocalMessages.current
@@ -121,12 +122,9 @@ internal fun BackupSection() {
         showMessage(Message(restoredText))
     }
 
-    Column {
-        SectionTitle(stringResource(R.string.backup))
-        Explanation(stringResource(R.string.backup_text))
-        BackupRow(Icons.Outlined.Save, stringResource(R.string.backup_save), working) { saving = true }
-        BackupRow(Icons.Outlined.Restore, stringResource(R.string.backup_restore), working) { restoring = true }
-    }
+    Explanation(stringResource(R.string.backup_text))
+    BackupRow(Icons.Outlined.Save, stringResource(R.string.backup_save), working) { saving = true }
+    BackupRow(Icons.Outlined.Restore, stringResource(R.string.backup_restore), working) { restoring = true }
 
     if (saving) {
         Explained(R.string.backup_save_text, onClose = { saving = false }) { model.pick { target.launch("clearsound-${LocalDate.now()}.json") } }

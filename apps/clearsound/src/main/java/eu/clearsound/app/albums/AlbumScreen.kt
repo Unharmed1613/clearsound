@@ -28,6 +28,7 @@ import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.playRequest
 import eu.clearsound.app.ui.ArtistImage
 import eu.clearsound.app.ui.ArtistLinks
+import eu.clearsound.app.ui.AppMenu
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.ListHeader
@@ -63,15 +64,15 @@ fun AlbumScreen(id: Long, onArtist: (Long) -> Unit, onBack: () -> Unit) {
     Scaffold(
         containerColor = LocalClearColors.current.page,
         topBar = {
-            ClearTopBar("", onBack) {
-                if (detail != null) {
-                    FavoriteAlbumButton(detail.album)
-                    TrackMenu(
+            ClearTopBar(
+                "", onBack,
+                menu = {
+                    if (detail == null) AppMenu() else TrackMenu(
                         stringResource(R.string.more_actions), detail.tracks.map { it.id }, detail.album.displayTitle(),
-                        menuOpen, { menuOpen = it },
+                        menuOpen, { menuOpen = it }, isPageMenu = true,
                     )
-                }
-            }
+                },
+            ) { if (detail != null) FavoriteAlbumButton(detail.album) }
         },
     ) { padding ->
         if (detail == null) return@Scaffold

@@ -60,12 +60,10 @@
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bit</string>
     <string name="favorite">Favorite: %1$s</string>
-    <string name="search">Search</string>
     <string name="search_hint">Artist, album or track</string>
     <string name="search_clear">Clear search</string>
     <string name="search_none">Nothing found for “%1$s”.</string>
     <string name="tracks">Tracks</string>
-    <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
@@ -241,6 +239,7 @@
     <string name="equalizer_electronic">Electronic</string>
     <string name="loudness">Even out volume</string>
     <string name="loudness_text">Works for files that contain volume information (ReplayGain or R128). Others stay as they are.</string>
+    <string name="listening_history">Listening history</string>
     <string name="keep_history">Keep listening history</string>
     <string name="clear_history">Clear listening history</string>
     <string name="clear_history_text">Clear your listening history? “Recently played” and “Often played” will be empty. Favorites and playlists stay.</string>

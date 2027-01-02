@@ -89,6 +89,12 @@ class AlbumViewTest {
         rule.onNodeWithText("List").assertIsSelected()
     }
 
+    @Test fun theViewStandsLeftOfFilterAndOrder() {
+        val buttons = listOf("View", "Filter", "Sort", "More actions")
+        val lefts = buttons.map { rule.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot.left }
+        assertEquals(lefts.sorted(), lefts)
+    }
+
     @Test fun onlyAlbumsOfferViews() {
         fun noViews() = rule.onAllNodesWithContentDescription("View").assertCountEquals(0)
         for (tab in listOf("Artists", "Lists", "Library")) {

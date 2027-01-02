@@ -58,12 +58,10 @@
     <string name="favorite_remove">Quitar de favoritos</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bits</string>
-    <string name="search">Buscar</string>
     <string name="search_hint">Artista, álbum o canción</string>
     <string name="search_clear">Borrar búsqueda</string>
     <string name="search_none">No se ha encontrado nada para «%1$s».</string>
     <string name="tracks">Canciones</string>
-    <string name="settings">Ajustes</string>
     <string name="back">Atrás</string>
     <string name="ok">Aceptar</string>
     <string name="cancel">Cancelar</string>
@@ -249,6 +247,7 @@
     <string name="equalizer_electronic">Electrónica</string>
     <string name="loudness">Igualar el volumen</string>
     <string name="loudness_text">Funciona con archivos que contienen información de volumen (ReplayGain o R128). Los demás quedan como están.</string>
+    <string name="listening_history">Historial de escucha</string>
     <string name="keep_history">Guardar historial de escucha</string>
     <string name="clear_history">Borrar historial de escucha</string>
     <string name="clear_history_text">¿Borrar tu historial de escucha? «Escuchadas recientemente» y «Escuchadas a menudo» quedarán vacías. Los favoritos y las listas de reproducción se conservan.</string>

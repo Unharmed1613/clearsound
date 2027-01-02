@@ -58,12 +58,10 @@
     <string name="favorite_remove">पसंदीदा से निकालें</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s बिट</string>
-    <string name="search">खोजें</string>
     <string name="search_hint">कलाकार, एल्बम या गाना</string>
     <string name="search_clear">खोज साफ़ करें</string>
     <string name="search_none">“%1$s” के लिए कुछ नहीं मिला।</string>
     <string name="tracks">गाने</string>
-    <string name="settings">सेटिंग</string>
     <string name="back">वापस</string>
     <string name="ok">ठीक है</string>
     <string name="cancel">रद्द करें</string>
@@ -239,6 +237,7 @@
     <string name="equalizer_electronic">इलेक्ट्रॉनिक</string>
     <string name="loudness">आवाज़ का स्तर समान करें</string>
     <string name="loudness_text">उन फ़ाइलों पर काम करता है जिनमें आवाज़ के स्तर की जानकारी (ReplayGain या R128) होती है। बाकी फ़ाइलें जैसी हैं वैसी रहती हैं।</string>
+    <string name="listening_history">सुनने का इतिहास</string>
     <string name="keep_history">सुनने का इतिहास रखें</string>
     <string name="clear_history">सुनने का इतिहास मिटाएँ</string>
     <string name="clear_history_text">सुनने का इतिहास मिटाएँ? “हाल ही में सुने गए” और “अक्सर सुने गए” खाली हो जाएँगे। पसंदीदा और प्लेलिस्ट बने रहेंगे।</string>

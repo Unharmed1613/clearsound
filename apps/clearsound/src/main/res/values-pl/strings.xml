@@ -58,12 +58,10 @@
     <string name="favorite_remove">Usuń z ulubionych</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s bit</string>
-    <string name="search">Szukaj</string>
     <string name="search_hint">Wykonawca, album lub utwór</string>
     <string name="search_clear">Wyczyść wyszukiwanie</string>
     <string name="search_none">Brak wyników dla „%1$s”.</string>
     <string name="tracks">Utwory</string>
-    <string name="settings">Ustawienia</string>
     <string name="back">Wstecz</string>
     <string name="ok">OK</string>
     <string name="cancel">Anuluj</string>
@@ -259,6 +257,7 @@
     <string name="equalizer_electronic">Elektronika</string>
     <string name="loudness">Wyrównaj głośność</string>
     <string name="loudness_text">Działa w przypadku plików z informacjami o głośności (ReplayGain lub R128). Inne pozostają bez zmian.</string>
+    <string name="listening_history">Historia słuchania</string>
     <string name="keep_history">Zapisuj historię słuchania</string>
     <string name="clear_history">Wyczyść historię słuchania</string>
     <string name="clear_history_text">Wyczyścić historię słuchania? „Ostatnio odtwarzane” i „Często odtwarzane” będą puste. Ulubione i playlisty zostaną.</string>

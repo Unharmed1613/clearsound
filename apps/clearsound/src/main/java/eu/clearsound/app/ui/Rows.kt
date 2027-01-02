@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -66,14 +67,20 @@ import eu.clearsound.core.library.ArtistRow
 import eu.clearsound.core.library.TrackRow
 import eu.clearsound.core.library.scan.ScanProgress
 
+/** [menu] stands at the far right, after the [actions]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClearTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
+fun ClearTopBar(
+    title: String, onBack: (() -> Unit)? = null, menu: @Composable () -> Unit = { AppMenu() }, actions: @Composable () -> Unit = {},
+) {
     val c = LocalClearColors.current
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
         navigationIcon = { if (onBack != null) BackButton(onBack) },
-        actions = { actions() },
+        actions = {
+            actions()
+            menu()
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = c.page, scrolledContainerColor = c.page, titleContentColor = c.heading,
             actionIconContentColor = c.mark, navigationIconContentColor = c.mark,
@@ -224,10 +231,14 @@ fun playNextAction(ids: List<Long>, name: String): () -> Unit {
     }
 }
 
-/** The button with three dots and its menu, for a track or a whole list called [name]. [extra] comes last. */
+/**
+ * The button with three dots and its menu, for a track or a whole list called [name]. [extra] comes after that.
+ * [isPageMenu]: it stands at the top of a page and ends with what belongs to the whole app.
+ */
 @Composable
 fun TrackMenu(
     label: String, ids: List<Long>, name: String, open: Boolean, onOpen: (Boolean) -> Unit, extra: List<MenuEntry> = emptyList(),
+    isPageMenu: Boolean = false,
 ) {
     val c = LocalClearColors.current
     val addToPlaylist = LocalAddToPlaylist.current
@@ -241,6 +252,10 @@ fun TrackMenu(
         }
         DropdownMenu(open, { onOpen(false) }, containerColor = c.raised) {
             MenuEntries(if (ids.isEmpty()) extra else forTracks + extra) { onOpen(false) }
+            if (isPageMenu) {
+                HorizontalDivider(color = c.soft)
+                MenuEntries(appEntries()) { onOpen(false) }
+            }
         }
     }
 }

@@ -58,12 +58,10 @@
     <string name="favorite_remove">从收藏中移除</string>
     <string name="sample_rate">%1$s kHz</string>
     <string name="bit_depth">%1$s 位</string>
-    <string name="search">搜索</string>
     <string name="search_hint">艺人、专辑或歌曲</string>
     <string name="search_clear">清除搜索</string>
     <string name="search_none">未找到与“%1$s”相关的内容。</string>
     <string name="tracks">歌曲</string>
-    <string name="settings">设置</string>
     <string name="back">返回</string>
     <string name="ok">确定</string>
     <string name="cancel">取消</string>
@@ -229,6 +227,7 @@
     <string name="equalizer_electronic">电子</string>
     <string name="loudness">均衡音量</string>
     <string name="loudness_text">适用于包含音量信息（ReplayGain 或 R128）的文件。其他文件保持不变。</string>
+    <string name="listening_history">收听记录</string>
     <string name="keep_history">保存收听记录</string>
     <string name="clear_history">清除收听记录</string>
     <string name="clear_history_text">清除收听记录？“最近播放”和“经常播放”将清空。收藏和播放列表会保留。</string>

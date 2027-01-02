@@ -21,6 +21,7 @@ import eu.clearsound.app.player.LocalPlayer
 import eu.clearsound.app.player.PlayFrom
 import eu.clearsound.app.player.currentTrack
 import eu.clearsound.app.player.playRequest
+import eu.clearsound.app.ui.AppMenu
 import eu.clearsound.app.ui.ClearTopBar
 import eu.clearsound.app.ui.Cover
 import eu.clearsound.app.ui.EmptyState
@@ -41,10 +42,10 @@ fun FavoritesScreen(onBack: () -> Unit) {
     Scaffold(
         containerColor = LocalClearColors.current.page,
         topBar = {
-            ClearTopBar(stringResource(R.string.tab_favorites), onBack) {
+            ClearTopBar(stringResource(R.string.tab_favorites), onBack, menu = {
                 val ids = state?.value?.map { it.id }.orEmpty()
-                if (ids.isNotEmpty()) FavoritesMenu(ids)
-            }
+                if (ids.isNotEmpty()) FavoritesMenu(ids) else AppMenu()
+            })
         },
     ) { padding ->
         val tracks = state?.value ?: return@Scaffold
@@ -73,6 +74,6 @@ private fun FavoritesMenu(ids: List<Long>) {
     var open by remember { mutableStateOf(false) }
     TrackMenu(
         stringResource(R.string.more_actions), ids, name, open, { open = it },
-        extra = listOf(MenuEntry(stringResource(R.string.export_playlist), export)),
+        extra = listOf(MenuEntry(stringResource(R.string.export_playlist), export)), isPageMenu = true,
     )
 }

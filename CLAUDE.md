@@ -26,7 +26,7 @@ Release: `:apps:clearsound:bundleRelease` signs with the key named by `appSignin
 
 ## Layout
 
-- `apps/clearsound`: the clearsound app (`eu.clearsound.app`). The start page is in `home`: `HomeRules` (pure functions, all numbers of the suggestions), `HomeViewModel` (picks when the app is opened, then only follows what is gone or renamed, and starts over when the play history is cleared; belongs to the activity) and `HomeScreen`. The saved navigation is keyed by the tabs of the bar (`AppNavigation`): when a page is removed but the tabs stay, change that key by hand, or the first start after an update crashes.
+- `apps/clearsound`: the clearsound app (`eu.clearsound.app`). The start page is in `home`: `HomeRules` (pure functions, all numbers of the suggestions), `HomeViewModel` (picks when the app is opened, then only follows what is gone or renamed, and starts over when the play history is cleared; belongs to the activity) and `HomeScreen`. The saved navigation is keyed by the tabs of the bar (`AppNavigation`): when a page is removed but the tabs stay, count `PAGES` up, or the first start after an update crashes. There is no settings page: `ui/AppMenu.kt` holds what belongs to the whole app (equalizer, music folders, listening history, favorites as files, backup, info), at the top right of every page; `ClearTopBar` brings it along, and a page with actions of its own passes its `TrackMenu` with `isPageMenu` instead. Only the shared info page has none.
 - `apps/clearbooks`: the clearbooks app (`eu.clearbooks.app`, debug label `dev clearbooks`), so far only the start screen and icon. No `INTERNET` permission.
 - `apps/clearpods`: the clearpods app (`eu.clearpods.app`, debug label `dev clearpods`), so far only the start screen and icon. Finished icon files: `docs/clearpods` (copies; the originals are made in the project folder).
 - `core/design`: clear-design colors and theme (`ClearTheme`, `LocalClearColors`). `ClearScheme.kt` is a copy of the template all clear apps share: change colors there first, never only here. Blue is for what is active, chosen or can be tapped; surfaces stay neutral.
@@ -37,6 +37,7 @@ A module is created when it gets code, not ahead of time. Domain terms: [GLOSSAR
 
 ## Rules
 
+- Nach jeder Änderung an Sprachen, Einstellungen, Infoseite, App-Farben, Store-Texten, Screenshots oder Website und nach jedem Upload oder neuen Stand im Play Store die Datei `C:\Users\localuser\Koofr\05 Projects\clearsound\clearsound-status.md` im selben Arbeitsgang aktualisieren, mit Datum.
 - Music folders only via the system folder picker (SAF), no media permission (ADR 0001).
 - Music files are never changed: read access only, never call `TagLib.save*`. The app only writes into the folder of its own that the user asked for (`mirror`, ADR 0006), and there only files it made itself.
 - Database changes need a Room migration from the first release on; commit the exported schema.

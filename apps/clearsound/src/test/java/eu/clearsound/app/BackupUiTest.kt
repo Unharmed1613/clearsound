@@ -11,18 +11,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import eu.clearsound.app.albums.AlbumView
 import eu.clearsound.app.albums.setAlbumView
 import eu.clearsound.app.player.setFinishesTitle
 import eu.clearsound.app.settings.EqualizerPreset
 import eu.clearsound.app.settings.EqualizerSetting
-import eu.clearsound.app.settings.SettingsScreen
+import eu.clearsound.app.settings.BackupScreen
 import eu.clearsound.app.settings.restoreSettings
 import eu.clearsound.app.settings.setEqualizer
 import eu.clearsound.app.settings.setKeepsHistory
@@ -67,14 +64,13 @@ class BackupUiTest {
 
     private fun show(activity: ComponentActivity) = activity.setContent {
         CompositionLocalProvider(LocalViewSettings provides settings, LocalMessages provides { messages += it.text }) {
-            ClearTheme { SettingsScreen({}) }
+            ClearTheme { BackupScreen({}) }
         }
     }
 
     private fun open() {
         rule.runOnUiThread { show(rule.activity) }
         rule.waitForIdle()
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Restore backup"))
     }
 
     private fun shows(text: String) = rule.onNodeWithText(text, substring = true).assertIsDisplayed()
@@ -116,6 +112,12 @@ class BackupUiTest {
         val before = settings.data.value
         restoreSettings(settings, mapOf("keep_history" to "yes", "albums_view" to true, "from_the_future" to true))
         assertEquals(before, settings.data.value)
+    }
+
+    /** It looks like the favorites as files, so each page says what it is for. */
+    @Test fun saysWhatItIsFor() {
+        open()
+        shows("One file for a new phone or after reinstalling the app")
     }
 
     @Test fun savingExplainsFirst() = runTest {
